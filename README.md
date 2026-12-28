@@ -7,7 +7,9 @@ they use the same core. Each app is installed and released on its own.
 | --- | --- | --- |
 | [AGT Dispatch](apps/dispatch/README.md), the community news feed | `apps/dispatch` | 8084 |
 
-The shared code is in `core/`, and features that only some apps have are in `libraries/`. The other AGT apps move in one at a time. The [roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
+The shared code is in `core/`, and features that only some apps have are in `libraries/`. The other AGT apps
+move in one at a time. The
+[roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
 
 To install an app, follow its README.
 
@@ -22,5 +24,7 @@ npm run test:e2e    # browser tests (once before: npx playwright install --with-
 ```
 
 To run one app's scripts, use its folder, or add `--workspace apps/dispatch`.
+
+To start a new app, see the [template](template/README.md): one command copies it, and the copy is a working app.
 
 The code is written with AI assistance and reviewed by the maintainer. Licensed under the [MIT License](LICENSE).

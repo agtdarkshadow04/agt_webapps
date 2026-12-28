@@ -1,14 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base } from '@playwright/test';
-import type { Page } from '@playwright/test';
+/** Shared by the browser tests (TEST-6): the core's helpers, and Dispatch's own values. `playwright.config.ts` reads them too. */
+export * from '@agt/core/testing/browser';
 
-/** Shared values of the browser tests (TEST-6). `playwright.config.ts` reads them too. */
 export const E2E_PORT = 18084;
-export const E2E_SETUP_PASSWORD = 'e2e-setup-password-0123';
-export const E2E_ADMIN = { username: 'e2e-admin', password: 'correct horse battery staple' };
-/** Signed-in browser state saved by the setup project. */
-export const ADMIN_STATE = 'tests/e2e/.auth/admin.json';
-export const WIDTHS = [300, 520, 640, 760, 1180];
 /** The fake AGT IAM (libraries/agt-sign-in/testing/fake-iam.ts) and the API key the app sends it (IAM-11). */
 export const E2E_IAM_PORT = 4182;
 export const E2E_IAM_API_KEY = 'e2e-iam-api-key-0123';
@@ -20,47 +13,3 @@ export const E2E_DIRECTORY_PORT = 4184;
 /** The origin the test config.yaml lets frame the embed (EMB-3); embed.spec.ts serves its host page there itself. */
 export const E2E_EMBED_HOST_PORT = 4185;
 export const E2E_EMBED_HOST_ORIGIN = `http://127.0.0.1:${E2E_EMBED_HOST_PORT}`;
-
-/**
- * Collects console errors, uncaught page errors and CSP violations for every test, and fails the test if there are
- * any (TEST-6: no console errors and no CSP violations).
- */
-export const test = base.extend<{ pageProblems: string[] }>({
-  pageProblems: [async ({ page }, use) => {
-    const problems: string[] = [];
-    page.on('console', (message) => {
-      // The browser logs every 4xx response as "Failed to load resource"; a test that expects one (a wrong password,
-      // the signed-out session check) checks it itself. Script errors and 5xx responses always count.
-      if (message.type() !== 'error' || /^Failed to load resource: the server responded with a status of 4\d\d/.test(message.text())) return;
-      problems.push(`console: ${message.text()}`);
-    });
-    page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-    await page.addInitScript(() => {
-      document.addEventListener('securitypolicyviolation', (event) => {
-        console.error(`CSP violation: ${event.violatedDirective} ${event.blockedURI}`);
-      });
-    });
-    await use(problems);
-    expect(problems, 'console errors or CSP violations').toEqual([]);
-  }, { auto: true }],
-});
-
-export { expect };
-
-/** True if the page scrolls horizontally (UI-12), once it has taken up a changed window: a shown tooltip moves in a frame. */
-export function hasHorizontalScroll(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => { requestAnimationFrame(resolve); });
-    return document.documentElement.scrollWidth > window.innerWidth;
-  });
-}
-
-/** No WCAG 2.2 AA problem that axe can find on the page as it is now. */
-export async function expectNoAxeViolations(page: Page, label: string) {
-  // Measure the settled page: a dialog fading in is semi-transparent, which axe would report as low contrast.
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}

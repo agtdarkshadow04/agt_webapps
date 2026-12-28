@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
@@ -7,7 +7,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { build } from 'esbuild';
 import { latestVersions, schemaVersions } from '@agt/core/server/schema';
 import { SCHEMA, openDatabase } from '../db';
 import { LOG_SCHEMA_VERSION } from '@agt/core/server/logs';
@@ -22,12 +21,8 @@ describe('the server process (SRV-8)', () => {
 
   after(() => rmSync(dir, { recursive: true, force: true }));
 
-  before(async () => {
-    await build({
-      entryPoints: ['server/index.ts'], bundle: true, platform: 'node', target: 'node26', format: 'esm',
-      alias: { '@agt/core': '../../core', '@agt/agt-sign-in': '../../libraries/agt-sign-in', '@agt/discord': '../../libraries/discord', '@agt/markdown-editor': '../../libraries/markdown-editor' },
-      packages: 'external', loader: { '.sql': 'text' }, outfile: entry, logLevel: 'silent',
-    });
+  before(() => {
+    execFileSync(process.execPath, ['../../core/build/bundle.mjs', 'server', entry]);
   });
 
   /** Starts the bundled server with its own data directory and config, and resolves with its exit code and output. */

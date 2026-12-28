@@ -1,0 +1,81 @@
+/* What every page is made of: controls and links in the text, and a panel that says what the page cannot show. */
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+a,
+input,
+select,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: var(--agt-orange);
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  color: rgba(255, 180, 81, 0.67);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.23em;
+}
+
+.state-panel {
+  margin-bottom: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: rgba(17, 17, 17, 0.91);
+  box-shadow: var(--shadow);
+}
+
+.state-panel h1 {
+  margin: 0 0 0.75rem;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.state-panel h2 {
+  margin: 0.45rem 0;
+  color: #fff;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  text-transform: uppercase;
+  /* Long words wrap at large text sizes instead of widening the page (UI-12, A11Y-6). */
+  overflow-wrap: anywhere;
+}
+
+.state-panel p {
+  max-width: 48rem;
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.back-link {
+  color: var(--agt-orange);
+  font-weight: 700;
+}
+
+/* One checkbox with its label. */
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.checkbox-field input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--agt-red-orange);
+}

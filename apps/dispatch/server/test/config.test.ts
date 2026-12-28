@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { checkConfigExample } from '@agt/core/testing/checks';
 import { ConfigError } from '@agt/core/server/config';
 import { DEFAULT_PORT, EDITABLE_SETTINGS, loadConfig, parseConfigText, resolveConfig } from '../config';
 
@@ -33,14 +34,7 @@ describe('config.yaml validation', () => {
     assert.deepEqual(loadConfig(path.join(dir, 'config.yaml'), {}).file, {});
   });
 
-  it('ships an example config that parses and documents every dashboard setting', () => {
-    const text = readFileSync('config.example.yaml', 'utf8');
-    const uncommented = text.split('\n').map((line) => line.replace(/^(\s*)# ?(?=[a-zA-Z]+:)/, '$1')).join('\n');
-    parseConfigText(uncommented);
-    for (const key of Object.keys(EDITABLE_SETTINGS)) {
-      assert.ok(text.includes(`${key.split('.').pop()}:`), `${key} is documented`);
-    }
-  });
+  checkConfigExample(parseConfigText, Object.keys(EDITABLE_SETTINGS));
 
   it('has the Dispatch defaults for the site and news settings (plan §10)', () => {
     assert.equal(EDITABLE_SETTINGS['site.title'].default, 'AGT Dispatch');

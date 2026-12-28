@@ -1,0 +1,35 @@
+@import '@agt/core/ui/styles.css';
+@import '@agt/markdown-editor/ui/editor.css';
+
+/* The app's own rules only: the look every app shares is the core's, and nothing here changes it. */
+
+.note-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-list li {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.note-list li:last-child {
+  border-bottom: 0;
+}
+
+.note-list a {
+  color: var(--agt-orange);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.note-list p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.note-more {
+  margin-top: 1rem;
+}

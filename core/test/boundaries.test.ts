@@ -12,7 +12,7 @@ const foldersIn = (folder: string) => (existsSync(folder) ? readdirSync(folder, 
 const apps = foldersIn('../apps');
 const parts = ['.', ...foldersIn('../libraries').map((name) => path.join('../libraries', name))];
 
-const filesOf = (part: string) => ['lib', 'server', 'ui'].map((folder) => path.join(part, folder)).filter((folder) => existsSync(folder))
+const filesOf = (part: string) => ['lib', 'server', 'testing', 'ui'].map((folder) => path.join(part, folder)).filter((folder) => existsSync(folder))
   .flatMap((folder) => readdirSync(folder, { recursive: true, encoding: 'utf8' }).map((name) => path.join(folder, name)))
   .filter((name) => /\.(ts|tsx|sql|css)$/.test(name));
 
@@ -25,7 +25,8 @@ describe('the boundaries of the core and the libraries', () => {
       const root = path.resolve(part);
       const files = filesOf(part);
       assert.ok(files.length > 0, part);
-      const { dependencies } = JSON.parse(readFileSync(path.join(part, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
+      const { dependencies, devDependencies = {} } = JSON.parse(readFileSync(path.join(part, 'package.json'), 'utf8')) as Record<
+        'dependencies' | 'devDependencies', Record<string, string>>;
       const suite = Object.keys(dependencies).filter((name) => name.startsWith('@agt/'));
       assert.deepEqual(suite, part === '.' ? [] : ['@agt/core'], part);
       for (const file of files) {
@@ -35,7 +36,9 @@ describe('the boundaries of the core and the libraries', () => {
             assert.ok(target.startsWith(`${root}${path.sep}`), `${file} imports ${source}, outside its package`);
           } else if (!isBuiltin(source)) {
             const name = source.split('/').slice(0, source.startsWith('@') ? 2 : 1).join('/');
-            assert.ok(name in dependencies, `${file} imports ${name}, which its package.json does not list`);
+            // Only tests use `testing/`.
+            const listed = name in dependencies || (path.relative(part, file).startsWith('testing') && name in devDependencies);
+            assert.ok(listed, `${file} imports ${name}, which its package.json does not list`);
           }
         }
       }

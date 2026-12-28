@@ -11,12 +11,13 @@
     "./lib/*": "./lib/*.ts",
     "./server/*": "./server/*.ts",
     "./ui/*.css": "./ui/*.css",
-    "./ui/*": "./ui/*.tsx"
+    "./ui/*": "./ui/*.tsx",
+    "./testing/*": "./testing/*.ts"
   },
   "scripts": {
     "lint": "tsc --pretty false",
     "check": "npm run lint && npm test",
-    "test": "esbuild test/*.test.ts --bundle --platform=node --target=node26 --format=esm --packages=external --loader:.sql=text --outdir=.test-build --out-extension:.js=.mjs && node --test .test-build/*.test.mjs"
+    "test": "node build/bundle.mjs test test"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -39,6 +40,8 @@
     "yazl": "^3.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.0.8",

@@ -15,7 +15,7 @@
   "scripts": {
     "lint": "tsc --pretty false",
     "check": "npm run lint && npm test",
-    "test": "esbuild test/*.test.ts --bundle --platform=node --target=node26 --format=esm --alias:@agt/core=../../core --packages=external --loader:.sql=text --outdir=.test-build --out-extension:.js=.mjs && node --test .test-build/*.test.mjs"
+    "test": "node ../../core/build/bundle.mjs test test"
   },
   "dependencies": {
     "@agt/core": "*",

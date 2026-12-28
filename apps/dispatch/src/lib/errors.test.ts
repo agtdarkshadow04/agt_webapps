@@ -1,36 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ADMIN_TRANSLATIONS } from '../admin/i18n';
-import { LOCALES, TRANSLATIONS } from '../translations';
+import { TRANSLATIONS } from '../translations';
+import { checkErrorTexts } from '@agt/core/testing/translations';
 import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES, fieldError } from './errors';
 
 // Translated errors (AGT web app spec I18N-6, TEST-4).
 
-const placeholders = (template: string) => (template.match(/\{\{\w+\}\}/g) ?? []).sort();
-
 describe('translated errors (I18N-6)', () => {
-  it('every locale has a string for every error and field code, with the same placeholders', () => {
-    for (const { value: locale } of LOCALES) {
-      const publicStrings = TRANSLATIONS[locale] as Record<string, string>;
-      const adminStrings = ADMIN_TRANSLATIONS[locale] as Record<string, string>;
-      const english = { ...TRANSLATIONS.en, ...ADMIN_TRANSLATIONS.en } as Record<string, string>;
-      const keys = [
-        ...ERROR_CODES.map((code) => [publicStrings, `error.${code}`] as const),
-        ...FIELD_CODES.map((code) => [publicStrings, `field.${code}`] as const),
-        ...ADMIN_ERROR_CODES.map((code) => [adminStrings, `error.${code}`] as const),
-      ];
-      for (const [strings, key] of keys) {
-        assert.ok(strings[key]?.trim(), `${locale}: ${key} is missing`);
-        assert.deepEqual(placeholders(strings[key]), placeholders(english[key]), `${locale}: ${key} placeholders`);
-      }
-    }
-    // Field strings name the field, except the ones that only make sense on their own.
-    for (const code of FIELD_CODES) {
-      if (code === 'same_as_setup_password') continue;
-      assert.ok(TRANSLATIONS.en[`field.${code}` as keyof typeof TRANSLATIONS.en].includes('{{field}}'), code);
-    }
-  });
+  checkErrorTexts({ errors: ERROR_CODES, adminErrors: ADMIN_ERROR_CODES, fields: FIELD_CODES }, TRANSLATIONS.en, ADMIN_TRANSLATIONS.en);
 
   it('translates error codes with their params, and falls back to the message for unknown codes', () => {
     const t = TRANSLATIONS.de as Record<string, string>;

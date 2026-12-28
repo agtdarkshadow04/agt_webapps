@@ -22,15 +22,19 @@ const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(
 
 const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
-/** The classes of the frame, the dialogs, the actions, the messages, the chips, the reading page, the members, the images, the dashboard and the Markdown editor; `icon`, `button` and the like are general names. */
-const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
+/** Names an app may use in its own selectors too. */
+const general = new Set(['icon', 'is-open', 'button', 'button-primary', 'danger', 'field', 'field-help', 'error-note']);
+/** The classes of the page, the frame, the dialogs, the actions, the messages, the chips, the reading page, the members, the images, the dashboard and the Markdown editor, without the general names. */
+const frame = new Set([...classesIn(read('ui/page.css')), ...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
   ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/members.css')), ...classesIn(read('ui/images.css')), ...classesIn(read('ui/admin/admin.css')),
   ...classesIn(read('../libraries/markdown-editor/ui/editor.css'))]
-  .filter((name) => !['icon', 'is-open', 'eyebrow', 'button', 'button-primary', 'danger', 'field', 'field-help', 'error-note'].includes(name)));
+  .filter((name) => !general.has(name)));
 
-const appStyles = readdirSync('../apps').flatMap((app) => {
-  const src = path.join('../apps', app, 'src');
-  if (!existsSync(src)) return [];
+/** The folder of every app, and of the template, which new apps start from. */
+const apps = ['../template', ...readdirSync('../apps').map((name) => path.join('../apps', name))].filter((app) => existsSync(path.join(app, 'src')));
+
+const appStyles = apps.flatMap((app) => {
+  const src = path.join(app, 'src');
   return readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.css')).map((name) => path.join(src, name));
 });
 
@@ -55,16 +59,29 @@ describe('the shared look', () => {
     }
   });
 
+  it('styles its own parts: no class that a shared component uses is left to an app', () => {
+    const own = new Set(appStyles.flatMap((file) => [...classesIn(readFileSync(file, 'utf8'))]));
+    const folders = ['ui', ...readdirSync('../libraries').map((name) => path.join('../libraries', name, 'ui'))].filter((folder) => existsSync(folder));
+    for (const folder of folders) {
+      for (const name of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.tsx'))) {
+        const text = readFileSync(path.join(folder, name), 'utf8');
+        for (const [, plain, computed] of text.matchAll(/className=(?:"([^"]*)"|\{[^}]*?[`']([^`']*)[`'])/g)) {
+          for (const used of (plain ?? computed).split(/\s+/)) assert.ok(!own.has(used) || general.has(used), `${folder}/${name}: only an app styles .${used}`);
+        }
+      }
+    }
+  });
+
   it('comes first in every app', () => {
-    for (const app of readdirSync('../apps')) {
-      assert.match(readFileSync(path.join('../apps', app, 'src/styles.css'), 'utf8'),
+    for (const app of apps) {
+      assert.match(readFileSync(path.join(app, 'src/styles.css'), 'utf8'),
         /^@import '@agt\/core\/ui\/styles\.css';\n/, app);
     }
   });
 
   it('is used for every dialog, menu, icon button, chip, title bar, rendered text, member account and image list: an app builds none of its own', () => {
-    const files = readdirSync('../apps').flatMap((app) => readdirSync(path.join('../apps', app, 'src'), { recursive: true, encoding: 'utf8' })
-      .filter((name) => name.endsWith('.tsx')).map((name) => path.join('../apps', app, 'src', name)));
+    const files = apps.flatMap((app) => readdirSync(path.join(app, 'src'), { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.tsx')).map((name) => path.join(app, 'src', name)));
     assert.ok(files.length > 0);
     for (const file of files) {
       assert.doesNotMatch(readFileSync(file, 'utf8'), /aria-modal|useDialog|role="(alert)?dialog"|window\.(confirm|alert|prompt)\(/,
@@ -89,8 +106,8 @@ describe('the shared look', () => {
   });
 
   it('is used for the whole Admin dashboard: an app adds only its own tabs', () => {
-    for (const app of readdirSync('../apps')) {
-      const admin = path.join('../apps', app, 'src/admin');
+    for (const app of apps) {
+      const admin = path.join(app, 'src/admin');
       assert.match(readFileSync(path.join(admin, 'main.tsx'), 'utf8'), /from '@agt\/core\/ui\/admin\/AdminApp'/, app);
       for (const name of readdirSync(admin, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.tsx'))) {
         const text = readFileSync(path.join(admin, name), 'utf8');

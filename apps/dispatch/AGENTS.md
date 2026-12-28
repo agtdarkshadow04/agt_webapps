@@ -54,7 +54,7 @@ npm run dev         # Vite dev server on :5173, proxies /api/ to :8084
 Run a single test file:
 
 ```bash
-npx esbuild server/test/backup.test.ts --bundle --platform=node --target=node26 --format=esm --alias:@agt/core=../../core --alias:@agt/agt-sign-in=../../libraries/agt-sign-in --alias:@agt/discord=../../libraries/discord --alias:@agt/markdown-editor=../../libraries/markdown-editor --packages=external --loader:.sql=text --outdir=.test-build/server --out-extension:.js=.mjs && node --test .test-build/server/backup.test.mjs
+node ../../core/build/bundle.mjs test server/test/backup.test.ts
 npx playwright test tests/e2e/pages.spec.ts -g "name"   # one browser test file, or one test (after npm run build)
 ```
 

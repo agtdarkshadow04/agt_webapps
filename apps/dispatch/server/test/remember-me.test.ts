@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
-import { buildApp } from '../app';
+import { buildApp } from '@agt/core/server/app';
+import { DISPATCH } from '../app';
 import { parseConfigText, resolveConfig } from '../config';
 import { rememberedSessionRenews } from '@agt/core/server/members';
 import { tokenHash } from '@agt/core/server/session';
@@ -153,7 +154,7 @@ describe('turning Remember me down (MEM-11)', () => {
     const { test, cookie } = await remembered();
     const text = 'session:\n  rememberMe: false\n';
     test.context.config = resolveConfig(parseConfigText(text), text, test.context.config.filePath, test.dir);
-    const restarted = await buildApp(test.context);
+    const restarted = await buildApp(DISPATCH, test.context);
     await restarted.close();
     assert.equal(row(test, cookie)!.remembered, 0);
     near(expiresIn(test, cookie), 12 * HOUR);
