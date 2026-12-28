@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatBytes, imageFileProblem, imageMarkdown, insertBlock, parseUploadUrl, uploadIdsIn, uploadPath } from './uploads';
+import { formatBytes, imageFileProblem, imageMarkdown, insertBlock, parseUploadUrl, uploadIdsIn, uploadPath } from '../lib/uploads';
 
 const A = '0b6f3c1e-8a2d-4c7e-9f10-2a3b4c5d6e7f';
 const B = '9d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';

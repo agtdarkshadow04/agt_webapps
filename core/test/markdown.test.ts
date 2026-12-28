@@ -2,17 +2,19 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Markdown } from '../components/Markdown';
+import { headingsOf } from '../lib/markdown';
+import { CORE_TRANSLATIONS } from '../lib/translations';
+import { Markdown } from '../ui/Markdown';
 
-// The one Markdown renderer (SEC-11, SEC-12, SEC-13), ported with its tests from the AGT Event Calendar.
+// The one Markdown renderer (SEC-11, SEC-12, SEC-13).
 
-const LABELS = { image: 'Image', footnotes: 'Notes', footnoteBack: 'Retour à la référence' };
+const T = CORE_TRANSLATIONS.fr;
 
-const render = (markdown: string) => renderToStaticMarkup(createElement(Markdown, { children: markdown, labels: LABELS }));
+const render = (markdown: string) => renderToStaticMarkup(createElement(Markdown, { children: markdown, t: T }));
 
 /** Asserts that the markup contains no live elements that could run or load scripts. */
 function assertInert(markup: string) {
-  const html = markup.replace(/^<div class="markdown-body">/, '').replace(/<\/div>$/, '');
+  const html = markup.replace(/^<div class="article-text">/, '').replace(/<\/div>$/, '');
   for (const tag of ['script', 'iframe', 'object', 'embed', 'style', 'svg', 'form', 'div', 'b']) {
     assert.equal(new RegExp(`<${tag}[\\s>]`, 'i').test(html), false, `no <${tag}> element in ${html}`);
   }
@@ -125,5 +127,39 @@ describe('Markdown rendering', () => {
     const soft = render('Sign-ups are open.\n[Join](https://example.org/j "button:primary")');
     assert.doesNotMatch(soft, /markdown-button-row/);
     assert.match(soft, /<p>Sign-ups are open\.\n<a [^>]*class="markdown-button button button-primary"/);
+  });
+});
+
+describe('headings', () => {
+  const idsIn = (html: string) => [...html.matchAll(/<h[1-6] id="([^"]+)"/g)].map((match) => match[1]);
+
+  it('lists the headings of a text with the ids the page gives them', () => {
+    const text = [
+      '## Before you *start*', '', '```', '# not a heading', '```', '', '### Finding a [portal](https://example.org)', '',
+      'Set in lines', '============', '', '## Before you start', '', '## Before you start 2', '', '## Où aller ?', '', '## 前往', '', '## हिन्दी', '',
+      '> ### Quoted', '', '## `code` and ![a map](https://example.org/a.png)', '', '## !!!', '', '##', '', '## <b>Bold</b>', '',
+      'A claim.[^1]', '', '[^1]: # In a note',
+    ].join('\n');
+    const headings = headingsOf(text);
+    assert.deepEqual(headings, [
+      { depth: 2, text: 'Before you start', id: 'section-before-you-start' },
+      { depth: 3, text: 'Finding a portal', id: 'section-finding-a-portal' },
+      { depth: 1, text: 'Set in lines', id: 'section-set-in-lines' },
+      { depth: 2, text: 'Before you start', id: 'section-before-you-start-2' },
+      { depth: 2, text: 'Before you start 2', id: 'section-before-you-start-2-2' },
+      { depth: 2, text: 'Où aller ?', id: 'section-où-aller' },
+      { depth: 2, text: '前往', id: 'section-前往' },
+      { depth: 2, text: 'हिन्दी', id: 'section-हिन्दी' },
+      { depth: 3, text: 'Quoted', id: 'section-quoted' },
+      { depth: 2, text: 'code and a map', id: 'section-code-and-a-map' },
+      { depth: 2, text: '!!!', id: 'section-heading' },
+      { depth: 2, text: '<b>Bold</b>', id: 'section-bboldb' },
+    ]);
+    // The footnotes' own heading has its own id; every other id on the page is in the list, in the same order.
+    assert.deepEqual(idsIn(render(text)).filter((id) => id !== 'footnote-label'), headings.map(({ id }) => id));
+  });
+
+  it('are none for a text without any', () => {
+    assert.deepEqual(headingsOf('Just text.\n\n    # indented code'), []);
   });
 });

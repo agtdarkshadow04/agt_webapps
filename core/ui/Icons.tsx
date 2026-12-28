@@ -436,3 +436,13 @@ export function AlertIcon({ className }: Omit<IconProps, 'children'>) {
     </Icon>
   );
 }
+
+/** A pane beside a text (Lucide `panel-left`). */
+export function ContentsIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M9 3v18" />
+    </Icon>
+  );
+}

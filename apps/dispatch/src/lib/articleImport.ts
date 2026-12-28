@@ -7,8 +7,9 @@
 import { localUploadPath, localUploadLinks, parseArticleMarkdown } from './articleMarkdown';
 import { isIsoDate } from './articles';
 import type { FieldError } from './errors';
-import { parseUploadUrl } from './uploads';
-import { safeHttpUrl, validateArticleInput } from './validation';
+import { parseUploadUrl } from '@agt/core/lib/uploads';
+import { safeHttpUrl } from '@agt/core/lib/urls';
+import { validateArticleInput } from './validation';
 import type { ArticleFields } from './writingApi';
 
 /** The most files one import takes, and the largest file it reads. */

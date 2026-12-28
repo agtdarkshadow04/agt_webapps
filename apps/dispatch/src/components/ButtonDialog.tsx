@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Dialog } from '@agt/core/ui/Dialog';
-import { BUTTON_ALIGNMENTS, BUTTON_STYLES, BUTTON_TEXT_MAX, buttonInputErrors, buttonMarkdown } from '../lib/buttons';
-import type { ButtonAlignment, ButtonStyle } from '../lib/buttons';
+import { BUTTON_ALIGNMENTS, BUTTON_STYLES, BUTTON_TEXT_MAX, buttonInputErrors, buttonMarkdown } from '@agt/core/lib/markdownButtons';
+import type { ButtonAlignment, ButtonStyle } from '@agt/core/lib/markdownButtons';
 import { fieldErrorText } from '@agt/core/lib/errors';
 import type { Translations } from '../translations';
 import { TextField } from '@agt/core/ui/TextField';

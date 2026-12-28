@@ -3,7 +3,7 @@
  * My images (UPL-5) and the Admin's Images tab (UPL-4).
  */
 import { apiRequest } from '@agt/core/lib/client';
-import type { UploadMimeType } from './uploads';
+import type { UploadMimeType } from '@agt/core/lib/uploads';
 
 /** An uploaded image, as `POST /api/member/uploads` answers: unused until an article uses it. */
 export interface Upload {

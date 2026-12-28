@@ -1,0 +1,294 @@
+/* A page's title bar, the contents pane, the text of an article, and the page that puts them together. */
+
+.title-bar {
+  padding: 0.6rem 0 1.1rem;
+}
+
+.title-bar-title {
+  margin: 0;
+  color: var(--agt-orange);
+  font-size: clamp(1.85rem, 1.4rem + 1.9vw, 2.9rem);
+  font-weight: 500;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Only the page moves focus here, for screen readers and the next Tab: it is no control, so it shows no ring. */
+.title-bar-title:focus {
+  outline: none;
+}
+
+.title-bar .chips {
+  margin-top: 0.9rem;
+}
+
+.title-bar-facts {
+  margin: 0.9rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.6rem;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.title-bar-facts > div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.title-bar-facts dt {
+  color: var(--muted);
+}
+
+.title-bar-facts dd {
+  margin: 0;
+}
+
+/* Contents pane. */
+.contents-pane {
+  position: sticky;
+  top: calc(var(--header-height, 0px) + var(--action-bar-height, 0px) + 0.8rem);
+  max-height: calc(100vh - var(--header-height, 0px) - var(--action-bar-height, 0px) - 4rem);
+  padding: 0.8rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.contents-pane h2 {
+  margin: 0.2rem 0 0.5rem;
+  color: var(--heading);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.contents-pane ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents-pane ol ol {
+  padding-left: 0.9rem;
+}
+
+.contents-pane a {
+  padding: 0.42rem 0.5rem;
+  display: block;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.contents-pane a:hover {
+  color: var(--agt-orange);
+}
+
+.contents-pane a[aria-current='true'] {
+  border-color: var(--agt-orange);
+  color: var(--agt-orange);
+  background: color-mix(in srgb, var(--agt-orange) 7%, transparent);
+}
+
+.contents-pane a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Article text: rendered Markdown (SEC-12). */
+.article-text {
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.article-text > :first-child {
+  margin-top: 0;
+}
+
+.article-text :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--agt-orange);
+  font-family: 'NMS Futura', Inter, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.2;
+  /* A heading chosen in the contents pane stops below what stays at the top of the window. */
+  scroll-margin-top: calc(var(--header-height, 0px) + var(--action-bar-height, 0px) + 1rem);
+}
+
+.article-text h1 {
+  font-size: 2.2rem;
+}
+
+.article-text h2 {
+  margin: 2.4rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.7rem;
+}
+
+.article-text h3 {
+  margin: 1.8rem 0 0.7rem;
+  font-size: 1.28rem;
+}
+
+.article-text :is(h4, h5, h6) {
+  margin: 1.5rem 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.article-text a:not(.button) {
+  color: var(--agt-orange);
+}
+
+.article-text code {
+  padding: 0.12rem 0.3rem;
+  border-radius: 0.25rem;
+  color: var(--code-text);
+  background: var(--surface-soft);
+}
+
+.article-text pre {
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.article-text pre code {
+  padding: 0;
+  color: var(--text);
+  background: none;
+}
+
+.article-text blockquote {
+  margin-inline: 0;
+  padding: 0.25rem 1rem;
+  border-left: 3px solid var(--line-strong);
+  background: color-mix(in srgb, var(--agt-red-orange) 8%, transparent);
+}
+
+.article-text table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.article-text :is(th, td) {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--line-soft);
+  text-align: start;
+}
+
+.article-text th {
+  color: var(--agt-orange);
+  background: var(--surface-soft);
+}
+
+.article-text img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.markdown-image-fallback {
+  color: var(--muted);
+}
+
+/* Links titled `button:primary`, `button:secondary` or `button:subtle` (lib/markdownButtons.ts). A paragraph of buttons
+   only is a row, centred or aligned as its first button's title says. */
+.markdown-button {
+  margin: 0.2rem 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'NMS Futura', Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.markdown-button.button-primary,
+.markdown-button.button:hover {
+  color: #fff;
+}
+
+.markdown-button-subtle {
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--agt-orange);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  font-weight: 700;
+}
+
+.markdown-button-subtle:hover,
+.markdown-button-subtle:focus-visible {
+  text-decoration: underline;
+}
+
+.markdown-button-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.markdown-button-row-left {
+  justify-content: flex-start;
+}
+
+.markdown-button-row-right {
+  justify-content: flex-end;
+}
+
+/* The page of one article. */
+.reader {
+  max-width: 77.5rem;
+  margin-inline: auto;
+}
+
+.reader-body {
+  margin-top: 1.1rem;
+}
+
+.reader-text {
+  max-width: 47rem;
+  min-width: 0;
+}
+
+.reader-body.has-contents {
+  display: grid;
+  grid-template-columns: minmax(0, min(15rem, 30%)) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4rem;
+}
+
+@media (max-width: 760px) {
+  .reader-body.has-contents {
+    display: block;
+  }
+
+  .contents-pane {
+    position: static;
+    max-height: none;
+    margin-bottom: 1.4rem;
+  }
+}
+
+@media print {
+  .contents-pane {
+    display: none;
+  }
+}

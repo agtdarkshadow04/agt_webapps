@@ -32,6 +32,12 @@ to restore it there. Changes made since the upgrade are lost.
 With a **local installation (systemd)**: download a backup, stop the service, install with Docker Compose, and restore
 the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/config.yaml`, without `storage`.
 
+### Added
+
+- **Contents beside an article:** a list of its headings that leads to each one and marks the one being read. A button hides
+  it; on phones it starts hidden. An address can name a heading, so a link can lead straight to it
+  ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+
 ### Changed
 
 - **The repository** is [`agt_webapps`](https://github.com/agtdarkshadow04/agt_webapps), with Dispatch in `apps/dispatch`. Its release
@@ -61,6 +67,12 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - **Statuses, levels and filters are the same rounded labels everywhere**, in the same colors in the article list, the
   import and the Admin dashboard ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **An article's page has a new layout.** The title comes first, as its author wrote it, then the category and level, and
+  a row with the author, civilization, dates and location. **Edit** and **Download as Markdown** are in a bar of icons above
+  the text, which can stay pinned like the article list's. **Back to the front page** is now below the text. The text, and
+  its preview while writing, have the look every AGT app will share
+  ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- The titles of the author, sign-in, writing and **My images** pages have the same look, no longer in capitals.
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.
 - **Every write under `/api/` is checked for the `x-agt-request: 1` header first.** Without it, first-run setup and the
@@ -75,6 +87,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 
 ### Fixed
 
+- A footnote's link in the preview no longer empties a new article or drops unsaved changes.
 - **An interrupted restore no longer starts as an empty app.** If the app was killed or lost power in the middle of a
   restore, the next start could create an empty database without a warning. The app now refuses to start, and names the
   backup it made just before the restore and the README section that explains how to put it back. A restore that had

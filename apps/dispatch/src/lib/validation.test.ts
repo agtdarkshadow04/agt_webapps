@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isUuidV4, safeHttpUrl } from './validation';
+import { isUuidV4 } from './validation';
 
 describe('isUuidV4', () => {
   it('accepts only RFC 9562 version 4 UUIDs (DATA-6)', () => {
@@ -12,14 +12,3 @@ describe('isUuidV4', () => {
   });
 });
 
-describe('safeHttpUrl', () => {
-  it('keeps absolute http and https URLs only (SEC-13)', () => {
-    assert.equal(safeHttpUrl(' https://history.nms-agt.com '), 'https://history.nms-agt.com/');
-    assert.equal(safeHttpUrl('http://example.com/a?b=c'), 'http://example.com/a?b=c');
-    assert.equal(safeHttpUrl('javascript:alert(1)'), null);
-    assert.equal(safeHttpUrl('ftp://example.com'), null);
-    assert.equal(safeHttpUrl('/relative'), null);
-    assert.equal(safeHttpUrl('https://user:pass@example.com'), null, 'no credentials');
-    assert.equal(safeHttpUrl(''), null);
-  });
-});

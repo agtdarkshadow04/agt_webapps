@@ -5,7 +5,7 @@ import { ApiError } from '@agt/core/lib/client';
 import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { uploadImage } from '../lib/imageApi';
 import type { Upload } from '../lib/imageApi';
-import { formatBytes, imageFileProblem, UPLOAD_ACCEPT } from '../lib/uploads';
+import { formatBytes, imageFileProblem, UPLOAD_ACCEPT } from '@agt/core/lib/uploads';
 import { ARTICLE_LIMITS } from '../lib/validation';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';

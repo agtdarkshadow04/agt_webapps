@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { MemberSession } from '../lib/api';
 import { ApiError } from '@agt/core/lib/client';
@@ -8,6 +8,7 @@ import { errorsOf, iamCredentialError } from '../lib/validation';
 import type { FieldError } from '../lib/validation';
 import type { Translations } from '../translations';
 import { TextField } from '@agt/core/ui/TextField';
+import { TitleBar } from '@agt/core/ui/TitleBar';
 import { UserIcon } from '@agt/core/ui/Icons';
 
 interface SignInPageProps {
@@ -29,15 +30,11 @@ const noErrors: Errors = { form: '', fields: {} };
  * are created by the Admin, AGT members at their first sign-in; there is no other registration.
  */
 export function SignInPage({ translations: t, agtSignIn, iamUrl, rememberMe, onSignedIn }: SignInPageProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const [method, setMethod] = useState<'local' | 'agt'>('local');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Errors>(noErrors);
   const agt = agtSignIn && method === 'agt';
   const labels: Record<string, string> = { username: t.usernameLabel, password: t.passwordLabel, travellerName: t.travellerNameLabel };
-
-  // A new view moves focus to its heading (A11Y-3).
-  useEffect(() => headingRef.current?.focus(), []);
 
   const show = (problems: FieldError[] | unknown) => {
     if (Array.isArray(problems)) {
@@ -76,8 +73,7 @@ export function SignInPage({ translations: t, agtSignIn, iamUrl, rememberMe, onS
 
   return (
     <section className="sign-in-page" aria-labelledby="sign-in-title">
-      <p className="eyebrow">{t.signInEyebrow}</p>
-      <h1 id="sign-in-title" ref={headingRef} tabIndex={-1}>{t.signIn}</h1>
+      <TitleBar id="sign-in-title" title={t.signIn} />
       <p>{agt ? t.signInAgtText : t.signInText}</p>
       {agtSignIn && (
         <fieldset className="sign-in-methods">

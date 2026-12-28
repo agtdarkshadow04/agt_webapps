@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminImageFile, cleanUpImages, deleteAdminImage, imageSummary, listAdminImages } from '../lib/imageApi';
 import type { AdminImage, ImageSummary } from '../lib/imageApi';
-import { formatBytes } from '../lib/uploads';
+import { formatBytes } from '@agt/core/lib/uploads';
 import { formatTranslation } from '../translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { ImageBrowser } from '../components/ImageList';

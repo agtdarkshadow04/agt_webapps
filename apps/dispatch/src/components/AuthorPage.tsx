@@ -5,7 +5,9 @@ import { errorText } from '@agt/core/lib/errors';
 import { formatTranslation } from '../translations';
 import { ArticleTable } from './ArticleTable';
 import type { ArticleListProps } from './ArticleTable';
+import { Chip } from '@agt/core/ui/Chip';
 import { NavLink } from '@agt/core/ui/NavLink';
+import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePagedArticles } from './usePagedArticles';
 
 interface AuthorPageProps extends ArticleListProps {
@@ -25,8 +27,8 @@ export function AuthorPage({ id, readerKey, onHome, ...list }: AuthorPageProps) 
     t, `${readerKey}|${id}`, (cursor, signal) => getAuthorPage(id, cursor, signal),
   );
 
-  // Focus moves to the page's heading once it is shown (A11Y-3).
-  useEffect(() => { if (state.kind !== 'loading') headingRef.current?.focus(); }, [state.kind]);
+  // The title bar takes focus once the page is shown (A11Y-3); so does the heading of a failed page.
+  useEffect(() => { if (state.kind === 'error') headingRef.current?.focus(); }, [state.kind]);
 
   const back = <NavLink href="/" onNavigate={onHome} className="back-link">{t.backToFrontPage}</NavLink>;
 
@@ -45,12 +47,8 @@ export function AuthorPage({ id, readerKey, onHome, ...list }: AuthorPageProps) 
   const { author } = state.first;
   return (
     <section className="author-page" aria-labelledby="author-heading">
-      <p>{back}</p>
-      <section className="intro">
-        <p className="eyebrow">{t.authorEyebrow}</p>
-        <h1 id="author-heading" ref={headingRef} tabIndex={-1}>{author.name}</h1>
-        <p>{formatTranslation(t.authorArticleCount, { count: author.articleCount })}</p>
-      </section>
+      <TitleBar id="author-heading" title={author.name} chips={<Chip>{t.authorEyebrow}</Chip>}
+        facts={[{ label: t.authorArticleCount, value: author.articleCount }]} />
       <section className="article-section" aria-labelledby="author-articles-heading">
         <h2 id="author-articles-heading">{formatTranslation(t.authorArticlesHeading, { name: author.name })}</h2>
         <ArticleTable {...list} articles={state.items} labelledBy="author-articles-heading" />
@@ -59,6 +57,7 @@ export function AuthorPage({ id, readerKey, onHome, ...list }: AuthorPageProps) 
           <button className="button button-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>{t.showMoreArticles}</button>
         )}
       </section>
+      <p>{back}</p>
     </section>
   );
 }
