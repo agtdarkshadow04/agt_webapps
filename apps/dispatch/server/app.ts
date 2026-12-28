@@ -7,7 +7,6 @@ import type { AppStartup } from '@agt/core/server/startup';
 import type { FastifyInstance } from 'fastify';
 import { fieldError } from '../src/lib/errors';
 import type { PublicSettings } from '../src/lib/api';
-import { registerAdminRoutes } from './adminRoutes';
 import { registerArticleExportRoutes } from './articleExport';
 import { registerArticleRoutes } from './articleRoutes';
 import { scheduleArticleJob } from './articleWorkflow';
@@ -16,7 +15,7 @@ import { memberAuthentication } from './authentication';
 import { BACKUP } from './backup';
 import { registerCivilizationRoutes } from './civilizations';
 import { APP_NAME, loadConfig } from './config';
-import { backupLimits, isDefinedInConfig, retentionLimits, setting, SETTING_KEYS } from './context';
+import { setting } from './context';
 import type { AppContext } from './context';
 import { readDiscordWebhooks, registerDiscordRoutes } from './discord';
 import { registerDiscoveryRoutes } from './discoveryRoutes';
@@ -26,6 +25,7 @@ import { registerImageRoutes } from './images';
 import { registerMemberRoutes } from './memberRoutes';
 import { applyRememberMeLimits } from './members';
 import { API_DESCRIPTION, errorResponses } from './openapi';
+import { deleteIamMemberSessions } from './repository';
 import { PublicSettingsSchema } from './schemas';
 import { logUnavailable } from './startup';
 
@@ -47,7 +47,7 @@ function iamSignIn(context: AppContext): PublicSettings['iam'] {
   return available && context.config.iam.baseUrl ? { signIn: true, url: context.config.iam.baseUrl } : { signIn: false };
 }
 
-async function register(fastify: FastifyInstance, context: AppContext): Promise<void> {
+function register(fastify: FastifyInstance, context: AppContext): void {
   const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
   // MEM-11 at startup: the effective Remember me values, `config.yaml` included, limit the stored sessions.
   applyRememberMeLimits(context);
@@ -62,7 +62,6 @@ async function register(fastify: FastifyInstance, context: AppContext): Promise<
     },
   }, async () => publicSettings(context));
 
-  await app.register(async (admin) => registerAdminRoutes(admin, context));
   registerMemberRoutes(app, context);
   registerArticleRoutes(app, context);
   registerDiscoveryRoutes(app, context);
@@ -77,7 +76,6 @@ async function register(fastify: FastifyInstance, context: AppContext): Promise<
 export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
   ...BACKUP,
   name: APP_NAME,
-  settings: { keys: SETTING_KEYS, isDefinedInConfig, backupLimits, retentionLimits },
   loadConfig,
   ownContext: (env) => ({
     // A webhook URL that is set but is not one refuses startup, naming the variable, never its value (DSC-1).
@@ -90,6 +88,12 @@ export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
   fieldError,
   authentication: memberAuthentication,
   embedPages: (context) => [{ path: EMBED_PATH, file: 'embed.html', allowedOrigins: context.config.embed.allowedOrigins }],
+  onSettingsChange: (context, before) => {
+    // IAM-8: turning AGT sign-in off ends every AGT member's sessions in the same write.
+    if (before['iam.enabled'] === true && !setting(context, 'iam.enabled')) deleteIamMemberSessions(context.db);
+    // MEM-11: turning Remember me off or lowering its days limits the remembered sessions in the same write.
+    applyRememberMeLimits(context, { enabled: before['session.rememberMe'] === true, days: Number(before['session.rememberMeDays']) });
+  },
   register,
 };
 

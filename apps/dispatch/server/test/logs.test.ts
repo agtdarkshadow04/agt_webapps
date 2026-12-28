@@ -7,7 +7,7 @@ import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { outcomeFor } from '@agt/core/server/audit';
 import { parseConfigText, resolveConfig } from '../config';
-import { retentionLimits } from '../context';
+import { SETTINGS } from '../context';
 import type { AppContext } from '../context';
 import { OperationLock } from '@agt/core/server/dataWrite';
 import { MIGRATIONS, openDatabase } from '../db';
@@ -459,7 +459,7 @@ describe('log retention', () => {
     logs.writeAudit(auditEntry({ action: 'ancient', at: old }));
     logs.writeServer({ level: 'info', source: 'test', message: 'recent' });
 
-    const result = runRetention(logs, () => retentionLimits(test.context), test.app.log)!;
+    const result = runRetention(logs, () => SETTINGS.retentionLimits(test.context), test.app.log)!;
     assert.equal(result.server.byAge, 1);
     assert.equal(result.audit.byAge, 1);
     assert.equal(logs.listAudit({ action: 'ancient' }, 10).items.length, 0);
@@ -467,7 +467,7 @@ describe('log retention', () => {
     const recorded = logs.listServer({ source: 'retention' }, 10).items;
     assert.equal(recorded.length, 1, 'a run that deletes something is recorded');
     assert.match(recorded[0].message, /deleted 2 entries/);
-    assert.equal(runRetention(logs, () => retentionLimits(test.context), test.app.log)!.server.byAge, 0);
+    assert.equal(runRetention(logs, () => SETTINGS.retentionLimits(test.context), test.app.log)!.server.byAge, 0);
     assert.equal(logs.listServer({ source: 'retention' }, 10).items.length, 1, 'a run that deletes nothing is not recorded');
   });
 

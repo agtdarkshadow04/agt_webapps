@@ -20,10 +20,11 @@ import type { ListStatus } from './repository';
 import { getAdmin } from '@agt/core/server/repository/admin';
 import { setting } from './context';
 import { DEFAULT_SORT } from '../src/lib/articleSort';
+import { NoContent } from '@agt/core/server/schemas';
 import {
   AdminArticleListQuery, AdminArticlePageSchema, ArticleApproveSchema, ArticleCountsSchema, ArticleCreateSchema, ArticleNoteSchema,
   ArticleReplaceSchema, ArticleVersionQuery, ArticleVersionSchema, CivilizationListSchema, DeletionRequestBodySchema, IdParams, ManagedArticleListQuery,
-  ManagedArticlePageSchema, ManagedArticleResultSchema, ManagedArticleSchema, NoContent, RevisionActionSchema, RevisionProposeSchema,
+  ManagedArticlePageSchema, ManagedArticleResultSchema, ManagedArticleSchema, RevisionActionSchema, RevisionProposeSchema,
   SimilarArticlesQuery, SimilarArticlesSchema,
 } from './schemas';
 

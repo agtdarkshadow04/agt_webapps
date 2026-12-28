@@ -8,13 +8,16 @@ import { HttpError } from '../../server/http';
 import type { AppStartup } from '../../server/startup';
 import { NOTES, settings } from './notesApp';
 
+/** What the app's `onSettingsChange` saw. The title "Fail" makes it throw. */
+export const settingsChanges: { before: unknown; after: unknown }[] = [];
+
 export interface ExampleContext extends CoreContext { apiKey: string | null }
 
 const errorResponses = {
   default: Type.Object({
     error: Type.String(), message: Type.String(),
     fields: Type.Optional(Type.Array(Type.Object({ field: Type.String(), code: Type.String(), params: Type.Optional(Type.Record(Type.String(), Type.Number())) }))),
-    params: Type.Optional(Type.Record(Type.String(), Type.Number())),
+    params: Type.Optional(Type.Record(Type.String(), Type.Union([Type.String(), Type.Number()]))),
   }),
 };
 
@@ -30,6 +33,11 @@ export const EXAMPLE: AppDefinition<ExampleContext> & AppStartup<ExampleContext>
     { path: '/embed', file: 'embed.html', allowedOrigins: ['https://example.org'] },
     { path: '/closed', file: 'closed.html', allowedOrigins: [] },
   ],
+  onSettingsChange: (context, before) => {
+    const after = settings.setting(context, 'site.title');
+    if (after === 'Fail') throw new Error('The change failed');
+    settingsChanges.push({ before: before['site.title'], after });
+  },
   register: (app) => {
     app.get('/api/broken', { config: { writesData: false } }, () => { throw new Error('It broke'); });
     app.get('/api/limited', { config: { writesData: false, rateLimit: { max: 1, timeWindow: 60_000 } } }, () => ({ ok: true }));

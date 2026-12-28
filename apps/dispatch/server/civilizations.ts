@@ -18,9 +18,9 @@ import type { FetchReason } from './listFetch';
 import { SECURITY } from '@agt/core/server/openapi';
 import { errorResponses } from './openapi';
 import * as repo from './repository';
+import { NoContent } from '@agt/core/server/schemas';
 import {
   AdminCivilizationListSchema, CivilizationChangeResultSchema, CivilizationSelectionBodySchema, CivilizationSyncResultSchema, IdParams,
-  NoContent,
 } from './schemas';
 
 declare module 'fastify' {

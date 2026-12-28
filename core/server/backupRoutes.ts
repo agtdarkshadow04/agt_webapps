@@ -12,9 +12,8 @@ import type { CoreContext } from './context';
 import { HttpError, readMultipart } from './http';
 import { SECURITY, binaryResponse } from './openapi';
 import { restoreBackup } from './restore';
+import { Nullable } from './schemas';
 import { endSession, recoverySessionOf } from './session';
-
-const Nullable = <T extends TSchema>(schema: T) => Type.Union([schema, Type.Null()]);
 
 const RestoreFormSchema = Type.Object({
   backup: Type.String({ format: 'binary', description: 'Backup ZIP downloaded from GET /api/admin/backup.' }),
