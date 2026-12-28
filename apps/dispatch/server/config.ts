@@ -7,7 +7,7 @@ import type { CoreConfig } from '@agt/core/server/config';
 import type { SettingDefinition } from '@agt/core/server/settings';
 import { MEMBER_ROLES } from '../src/lib/api';
 import type { MemberRole } from '../src/lib/api';
-import { MAX_IMAGE_BYTES } from '../src/lib/uploads';
+import { MAX_IMAGE_BYTES } from '@agt/core/lib/uploads';
 
 /** The news settings (plan §10). */
 const NEWS_LIMITS = {

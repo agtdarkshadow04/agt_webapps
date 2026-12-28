@@ -20,7 +20,7 @@ import type { ListFilters } from './lib/articleList';
 import type { HeaderDialog, PageName, View } from './lib/pages';
 import { roleAtLeast } from './lib/api';
 import { settingsStore } from './lib/settings';
-import { safeHttpUrl } from './lib/validation';
+import { safeHttpUrl } from '@agt/core/lib/urls';
 import { formatTranslation, getTranslations } from './translations';
 import { AccountDialog } from './components/AccountDialog';
 import { ArticlePage } from './components/ArticlePage';
@@ -33,7 +33,7 @@ import { SignInPage } from './components/SignInPage';
 import { EmbedDialog } from './components/EmbedDialog';
 import { StatsDialog } from './components/StatsDialog';
 import { WritePage, canWrite } from './components/WritePage';
-import { MAX_IMAGE_BYTES } from './lib/uploads';
+import { MAX_IMAGE_BYTES } from '@agt/core/lib/uploads';
 import { clearNotices } from '@agt/core/lib/notices';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
@@ -50,6 +50,9 @@ const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
 
 /** Links from the settings are shown only as absolute http(s) URLs (SEC-13). */
 const linkOrNull = (value: string) => safeHttpUrl(value);
+
+/** The address of the view shown, without the fragment. */
+const currentAddress = () => window.location.pathname + window.location.search;
 
 function App() {
   const [settings, setSettings] = useState(settingsStore.load);
@@ -82,9 +85,24 @@ function App() {
   const returnedHome = useRef(false);
   const translations = getTranslations(settings.locale);
 
+  const shownAddress = useRef(currentAddress());
+  const setAddress = useCallback((change: 'pushState' | 'replaceState', href: string) => {
+    window.history[change](null, '', href);
+    shownAddress.current = currentAddress();
+  }, []);
+
   // No router (STACK-2): the query string names the view (FE-4); history navigation follows the URL.
   useEffect(() => {
-    const follow = () => { clearNotices(); nextWriteKey(); setHeaderDialog(null); setView(viewFromSearch(window.location.search)); };
+    const follow = () => {
+      // A link within the page, such as a heading or a footnote, only changes the fragment: the page stays as it is.
+      const same = shownAddress.current === currentAddress();
+      shownAddress.current = currentAddress();
+      if (same) return;
+      clearNotices();
+      nextWriteKey();
+      setHeaderDialog(null);
+      setView(viewFromSearch(window.location.search));
+    };
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
   }, [nextWriteKey]);
@@ -93,12 +111,18 @@ function App() {
     // A message belongs to the page it was made for; one for the next page is shown after navigating.
     clearNotices();
     returnAfterSignIn.current = null;
-    window.history.pushState(null, '', viewHref(next));
+    setAddress('pushState', viewHref(next));
     nextWriteKey();
     setHeaderDialog(null);
     setView(next);
     window.scrollTo(0, 0);
   }, [nextWriteKey]);
+
+  /** Keeps the action bar of the article list and of an article below the header. */
+  const pinToolbar = (pinned: boolean) => setSettings((now) => {
+    const { pinToolbar: _was, ...rest } = now;
+    return pinned ? { ...rest, pinToolbar: true } : rest;
+  });
 
   const openSignIn = useCallback(() => navigate({ kind: 'page', page: 'login' }), [navigate]);
   const openArticle = useCallback((id: string) => navigate({ kind: 'article', id }), [navigate]);
@@ -119,7 +143,7 @@ function App() {
   // A signed-in member who reaches `?page=login` (Back, a bookmark) gets the front page, not a second sign-in.
   useEffect(() => {
     if (member && view.kind === 'page' && view.page === 'login') {
-      window.history.replaceState(null, '', '/');
+      setAddress('replaceState', '/');
       setView({ kind: 'home' });
     }
   }, [member, view]);
@@ -205,7 +229,7 @@ function App() {
   const closeDialog = () => {
     setHeaderDialog(null);
     if (linkDialog) {
-      window.history.replaceState(null, '', '/');
+      setAddress('replaceState', '/');
       setView({ kind: 'home' });
     }
   };
@@ -387,7 +411,7 @@ function App() {
             // A first save that ends after the member left this page changes nothing: they are elsewhere now.
             if (writeKeyRef.current !== pageKey) return;
             // The same page goes on editing the saved draft (same key); the header's Write an article starts anew.
-            window.history.replaceState(null, '', writeHref(id));
+            setAddress('replaceState', writeHref(id));
             setView({ kind: 'write', id });
           })(writeKey)}
           onChanged={refreshCounts}
@@ -403,6 +427,8 @@ function App() {
           <ArticlePage
             id={view.id}
             readerKey={readerKey}
+            pinToolbar={settings.pinToolbar === true}
+            onPinToolbar={pinToolbar}
             translations={translations}
             locale={settings.locale}
             offsetMinutes={offsetMinutes}
@@ -443,10 +469,7 @@ function App() {
           publicUrl={publicSettings.publicUrl}
           moderationCount={moderationCount}
           pinToolbar={settings.pinToolbar === true}
-          onPinToolbar={(pinned) => setSettings((now) => {
-            const { pinToolbar: _was, ...rest } = now;
-            return pinned ? { ...rest, pinToolbar: true } : rest;
-          })}
+          onPinToolbar={pinToolbar}
         />
       ) : (
         <p className="loading-note" role="status">{translations.loadingArticles}</p>

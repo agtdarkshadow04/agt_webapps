@@ -4,8 +4,8 @@ import { isAbortError } from '@agt/core/lib/client';
 import { getEmbedHeadlines } from '../lib/embed';
 import type { EmbedHeadlines, EmbedOptions } from '../lib/embed';
 import { articleHref } from '../lib/pages';
-import { parseUploadUrl } from '../lib/uploads';
-import { safeHttpUrl } from '../lib/validation';
+import { parseUploadUrl } from '@agt/core/lib/uploads';
+import { safeHttpUrl } from '@agt/core/lib/urls';
 import { formatTranslation, getTranslations } from '../translations';
 import type { Locale } from '../translations';
 

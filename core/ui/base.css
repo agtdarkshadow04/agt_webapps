@@ -30,6 +30,7 @@
   --notice-text: #ffcc66;     /* warnings, and what waits for someone */
   --success-text: #7bdba8;    /* confirmations, and what is published or on */
   --info-text: #7fc4ff;       /* information */
+  --code-text: #ffb79e;       /* code within a text */
   --radius-sm: 0.55rem;       /* buttons, inputs */
   --radius: 0.85rem;          /* panels, cards */
   --radius-lg: 1.15rem;       /* modals */

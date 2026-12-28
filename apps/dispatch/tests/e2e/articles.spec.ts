@@ -138,7 +138,9 @@ test.describe('reading', () => {
     const heading = page.getByRole('heading', { level: 1, name: 'E2E markdown article' });
     await expect(heading).toBeFocused();
     const article = page.getByRole('article');
-    await expect(article).toContainText('By E2E Reporter, AGT Bureau of Zoological Research');
+    const facts = article.locator('.title-bar-facts');
+    await expect(facts).toContainText('AuthorE2E Reporter');
+    await expect(facts).toContainText('CivilizationAGT Bureau of Zoological Research');
     await expect(article.getByText('Earth date')).toBeVisible();
     await expect(article.getByText('AGT date')).toBeVisible();
     await expect(article).toContainText('Calypso');

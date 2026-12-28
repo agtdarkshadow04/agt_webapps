@@ -129,7 +129,7 @@ test('a Reporter inserts an image and uploads a cover, and the published article
   const cover = page.locator('.article-cover').getByRole('img', { name: 'The Euclid hub at dawn' });
   await expect(cover).toBeVisible();
   expect(await cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
-  await expect(page.locator('.markdown-body').getByRole('img', { name: 'A [map] of Euclid' })).toBeVisible();
+  await expect(page.locator('.article-text').getByRole('img', { name: 'A [map] of Euclid' })).toBeVisible();
   await expectNoAxeViolations(page, 'an article with a cover');
   await expectNoScroll(page, 'an article with a cover');
 });

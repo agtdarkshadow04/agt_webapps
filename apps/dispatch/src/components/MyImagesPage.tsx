@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { TitleBar } from '@agt/core/ui/TitleBar';
 import { deleteMyImage, listMyImages } from '../lib/imageApi';
 import type { MemberImage } from '../lib/imageApi';
 import type { Translations } from '../translations';
@@ -22,11 +22,9 @@ const toItem = (image: MemberImage): ImageListItem => ({
  * while `uploads.membersManage` is on (`403 member_images_closed` otherwise).
  */
 export function MyImagesPage({ translations: t, locale, offsetMinutes }: MyImagesPageProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => headingRef.current?.focus(), []);
   return (
     <section className="images-page" aria-labelledby="images-title">
-      <h1 id="images-title" ref={headingRef} tabIndex={-1}>{t.myImages}</h1>
+      <TitleBar id="images-title" title={t.myImages} />
       <p>{t.myImagesIntro}</p>
       <ImageBrowser translations={t} locale={locale} offsetMinutes={offsetMinutes} headingId="images-title"
         load={listMyImages} toItem={toItem} remove={deleteMyImage} linkHref={(url) => url} empty={t.noImages} />

@@ -1,6 +1,6 @@
 /** What a backup of Dispatch holds beyond the core's own data (BAK-2, BAK-3). The core does the rest. */
 import type { BackupDefinition } from '@agt/core/server/backup';
-import { STORED_UPLOAD_NAME } from '../src/lib/uploads';
+import { STORED_UPLOAD_NAME } from '@agt/core/lib/uploads';
 import { SETTINGS } from './context';
 import { SCHEMA } from './db';
 import { cancelPendingDiscordMessages, contentCounts, removeUploadRows, storedUploads } from './repository';

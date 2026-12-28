@@ -1,9 +1,9 @@
-import { safeHttpUrl } from './validation';
+import { safeHttpUrl } from './urls';
 
 /**
  * Inline buttons (#34): an ordinary Markdown link whose title names its style, `[Text](https://… "button:primary")`,
  * and optionally its alignment (#47), `"button:primary:left"`, `:center` or `:right`. No HTML and no new syntax: the
- * renderer (`src/components/Markdown.tsx`) styles such a link as a button, and every other renderer shows a normal
+ * renderer (`ui/Markdown.tsx`) styles such a link as a button, and every other renderer shows a normal
  * link. It stays an `<a>` under the same rules as every link (SEC-13).
  */
 

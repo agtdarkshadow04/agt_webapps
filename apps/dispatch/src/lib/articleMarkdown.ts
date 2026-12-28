@@ -9,7 +9,7 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { parse, stringify } from 'yaml';
 import { articleSummary, isIsoDate } from './articles';
-import { parseUploadUrl } from './uploads';
+import { parseUploadUrl } from '@agt/core/lib/uploads';
 
 /** The header's keys, in the order they are written. `author` and `published` are written only, never read. */
 export const HEADER_KEYS = ['title', 'summary', 'releaseDate', 'location', 'category', 'civilization', 'level', 'cover', 'coverAlt', 'author', 'published'] as const;

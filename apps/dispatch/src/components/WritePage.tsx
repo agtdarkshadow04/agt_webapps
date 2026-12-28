@@ -13,8 +13,8 @@ import type { ArticleFields } from '../lib/writingApi';
 import { createArticle, decideRevision, getCivilizations, getManagedArticle, proposeRevision, transitionArticle, updateArticle } from '../lib/writingApi';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
-import { insertInline } from '../lib/buttons';
-import { imageMarkdown, insertBlock } from '../lib/uploads';
+import { insertInline } from '@agt/core/lib/markdownButtons';
+import { imageMarkdown, insertBlock } from '@agt/core/lib/uploads';
 import { ButtonDialog } from './ButtonDialog';
 import { ArticleHistory, latestNote } from './ArticleHistory';
 import { ActionBar, ActionBarSeparator } from '@agt/core/ui/ActionBar';
@@ -23,7 +23,10 @@ import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { EditorPanelDialog } from './EditorPanelDialog';
 import { ButtonShapeIcon, CoverImageIcon, EyeIcon, EyeOffIcon, GuideIcon, ImagePlusIcon, SaveIcon, SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from './ImageDialog';
-import { Markdown, SafeImage } from './Markdown';
+import { Chip } from '@agt/core/ui/Chip';
+import { Markdown, SafeImage } from '@agt/core/ui/Markdown';
+import { TitleBar } from '@agt/core/ui/TitleBar';
+import { StatusChip } from './ArticleLists';
 import type { RichImageSettings } from './RichMarkdownEditor';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
@@ -195,8 +198,8 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
   }, []);
 
   useEffect(() => {
-    if (!loading) headingRef.current?.focus();
-  }, [loading]);
+    if (loadError) headingRef.current?.focus();
+  }, [loadError]);
 
   const approved = article !== null && APPROVED.includes(article.status);
   const canEdit = article === null || article.actions.includes('edit');
@@ -413,8 +416,8 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
 
   return (
     <section className="write-page" aria-labelledby="write-title">
-      <p className="eyebrow">{article ? t[`status.${article.status}` as keyof Translations] : t.statusNew}</p>
-      <h1 id="write-title" ref={headingRef} tabIndex={-1}>{heading}</h1>
+      <TitleBar id="write-title" title={heading}
+        chips={article ? <StatusChip article={article} translations={t} /> : <Chip>{t.statusNew}</Chip>} />
       {!editable && <p className="admin-notice">{t.readOnlyArticle}</p>}
       {proposing && <p className="admin-notice">{t.proposeEditNotice}</p>}
       {editorApproved && article?.status === 'published' && <p className="admin-notice">{t.editInPlaceNotice}</p>}
@@ -482,9 +485,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
                 <aside className="write-preview preview-panel" aria-labelledby="write-preview-title">
                   <h2 id="write-preview-title">{t.preview}</h2>
                   <h3 className="write-preview-title">{form.title.trim() || t.untitled}</h3>
-                  <Markdown labels={{ image: t.markdownImage, footnotes: t.markdownFootnotes, footnoteBack: t.markdownFootnoteBack }}>
-                    {form.body}
-                  </Markdown>
+                  <Markdown t={t}>{form.body}</Markdown>
                 </aside>
               )}
             </div>

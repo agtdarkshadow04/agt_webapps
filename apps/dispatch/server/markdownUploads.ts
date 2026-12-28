@@ -1,16 +1,7 @@
-import remarkGfm from 'remark-gfm';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
-import { uploadIdsIn } from '../src/lib/uploads';
+import { parseMarkdown } from '@agt/core/lib/markdown';
+import type { MarkdownNode } from '@agt/core/lib/markdown';
+import { uploadIdsIn } from '@agt/core/lib/uploads';
 
-/** A Markdown syntax tree node, as far as this module reads it. */
-interface MarkdownNode {
-  type: string;
-  url?: string;
-  children?: MarkdownNode[];
-}
-
-const parser = unified().use(remarkParse).use(remarkGfm);
 const BASE = 'http://local.invalid/';
 
 /**
@@ -57,6 +48,6 @@ export function uploadIdsInMarkdown(body: string): string[] {
     if (typeof node.url === 'string') for (const id of uploadIdsInUrl(node.url)) ids.add(id);
     for (const child of node.children ?? []) visit(child);
   };
-  visit(parser.parse(body) as MarkdownNode);
+  visit(parseMarkdown(body));
   return [...ids];
 }

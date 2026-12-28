@@ -142,7 +142,7 @@ test('a Reporter inserts buttons in both modes, and the published article shows 
   // A visitor reads it: links styled as buttons, in a new tab with noopener noreferrer, the row centred.
   await page.request.post('/api/member/logout', { headers: CSRF });
   await page.goto(`/?article=${article.id}`);
-  const markdown = page.locator('.markdown-body');
+  const markdown = page.locator('.article-text');
   const primary = markdown.getByRole('link', { name: 'Sign [up]' });
   await expect(primary).toHaveAttribute('href', 'https://example.org/join');
   await expect(primary).toHaveAttribute('target', '_blank');
@@ -230,7 +230,7 @@ test('a row of buttons follows its first button\'s alignment, and the dialog wri
 
   await page.request.post('/api/member/logout', { headers: CSRF });
   await page.goto(`/?article=${article.id}`);
-  const markdown = page.locator('.markdown-body');
+  const markdown = page.locator('.article-text');
   const rows = markdown.locator('p.markdown-button-row');
   await expect(rows).toHaveCount(2);
   const right = rows.filter({ has: page.getByRole('link', { name: 'Right one' }) });

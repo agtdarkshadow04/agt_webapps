@@ -4,6 +4,7 @@
  *
  * Everything in this module is pure: no DOM, no Node APIs.
  */
+import { safeHttpUrl } from '@agt/core/lib/urls';
 import { isIsoDate } from './articles';
 import { fieldError } from './errors';
 import type { FieldError } from './errors';
@@ -20,18 +21,6 @@ const UUID_V4_PATTERN =
 /** RFC 9562 version 4 UUID: version nibble `4`, variant bits `10xx` (DATA-6). */
 export function isUuidV4(value: string): boolean {
   return UUID_V4_PATTERN.test(value);
-}
-
-/** An absolute `http:` or `https:` URL without credentials, normalized, or null (SEC-13). */
-export function safeHttpUrl(value: string): string | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  try {
-    const url = new URL(trimmed);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password ? url.href : null;
-  } catch {
-    return null;
-  }
 }
 
 // ------------------------------------------------------------------ members (spec §9.4, §9.5; #6)

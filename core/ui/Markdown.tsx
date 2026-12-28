@@ -2,13 +2,15 @@ import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { buttonRowAlignment, buttonStyleOf } from '../lib/buttons';
-import type { HastNode } from '../lib/buttons';
+import { remarkHeadingIds, remarkHtmlAsText } from '../lib/markdown';
+import { buttonRowAlignment, buttonStyleOf } from '../lib/markdownButtons';
+import type { HastNode } from '../lib/markdownButtons';
+import type { CoreTranslations } from '../lib/translations';
 import { parseUploadUrl } from '../lib/uploads';
-import { safeHttpUrl } from '../lib/validation';
+import { safeHttpUrl } from '../lib/urls';
 
 /**
- * The one Markdown renderer (SEC-12), as the AGT Event Calendar's. Article bodies can never load or run scripts:
+ * The one Markdown renderer (SEC-12). What members write can never load or run scripts:
  *  - raw HTML is never turned into elements: `remarkHtmlAsText` turns every raw-HTML node into plain text, which
  *    React escapes (never add rehype-raw, never use dangerouslySetInnerHTML, SEC-11);
  *  - `urlTransform` keeps only absolute http(s) URLs (SEC-13), this app's exact upload paths `/uploads/<id>.<ext>`
@@ -17,29 +19,10 @@ import { safeHttpUrl } from '../lib/validation';
  *  - a link titled `button:primary`, `button:secondary` or `button:subtle` is styled as a button (#34), still an `<a>`
  *    under the same rules; a paragraph of buttons only shows them as a row, aligned as its first button's title says
  *    (`:left`, `:center` or `:right`, #47; centred without one);
+ *  - headings get the ids `headingsOf()` of `lib/markdown.ts` lists, for the contents pane;
  *  - footnotes get the reader's own heading and back-link labels;
  *  - images load from their own hosts lazily, with no referrer, and a broken one shows its alt text (plan §5.2).
  */
-
-interface MdNode { type: string; value?: string; children?: MdNode[] }
-
-const PHRASING_PARENTS = new Set(['paragraph', 'heading', 'emphasis', 'strong', 'delete', 'link', 'linkReference', 'tableCell']);
-
-export function remarkHtmlAsText() {
-  const visit = (node: MdNode) => {
-    if (!node.children) return;
-    const phrasing = PHRASING_PARENTS.has(node.type);
-    node.children = node.children.map((child) => {
-      if (child.type !== 'html') {
-        visit(child);
-        return child;
-      }
-      const text: MdNode = { type: 'text', value: child.value ?? '' };
-      return phrasing ? text : { type: 'paragraph', children: [text] };
-    });
-  };
-  return (tree: MdNode) => visit(tree);
-}
 
 /**
  * A link within the article, such as GFM's footnote references and back-links: `#` and a fragment of letters, digits,
@@ -76,16 +59,8 @@ export function SafeImage({ src, alt, fallbackAlt, className = 'markdown-image' 
   );
 }
 
-export interface MarkdownLabels {
-  /** The alt text of an image without one. */
-  image: string;
-  /** The heading of the footnotes section. */
-  footnotes: string;
-  /** The accessible name of a footnote's link back to its reference. */
-  footnoteBack: string;
-}
-
-export function Markdown({ children, labels }: { children: string; labels: MarkdownLabels }) {
+/** Rendered Markdown. It looks the same wherever an app shows it: on a page and in a preview. */
+export function Markdown({ t, children }: { t: CoreTranslations; children: string }) {
   const components: Components = {
     a: ({ href, title, children: linkChildren, node: _node, ...rest }) => {
       // Footnotes stay on the page, with the attributes GFM gives them (their ids and ARIA labels).
@@ -102,13 +77,13 @@ export function Markdown({ children, labels }: { children: string; labels: Markd
       const className = align === null ? undefined : align === 'center' ? 'markdown-button-row' : `markdown-button-row markdown-button-row-${align}`;
       return <p className={className}>{paragraphChildren}</p>;
     },
-    img: ({ src, alt }) => <SafeImage src={typeof src === 'string' ? src : undefined} alt={alt} fallbackAlt={labels.image} />,
+    img: ({ src, alt }) => <SafeImage src={typeof src === 'string' ? src : undefined} alt={alt} fallbackAlt={t.markdownImage} />,
   };
   return (
-    <div className="markdown-body">
+    <div className="article-text">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkHtmlAsText]}
-        remarkRehypeOptions={{ footnoteLabel: labels.footnotes, footnoteBackLabel: labels.footnoteBack }}
+        remarkPlugins={[remarkGfm, remarkHtmlAsText, remarkHeadingIds]}
+        remarkRehypeOptions={{ footnoteLabel: t.markdownFootnotes, footnoteBackLabel: t.markdownFootnoteBack }}
         urlTransform={markdownUrlTransform}
         components={components}
       >

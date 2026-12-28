@@ -453,6 +453,8 @@ A visitor who follows a link to members' articles (a review link from Discord, s
 - **Editors' view:** without filters, the List shows Editors and Chief Editors every article within their security
   level except other members' drafts, so they find others' scheduled, published and unpublished articles to edit,
   and Chief Editors also submitted, changes-requested and rejected ones.
+- **Contents of an article:** beside the text, a list of its headings leads to each one and marks the one being read. The
+  first button of the bar above the text hides and shows it; on phones it starts hidden.
 - **Edit on the article page:** an article's page shows **Edit** to whoever may edit it, and **Propose an edit** to
   its Reporter, as the article list's rows do.
 - **Markdown export:** **Download as Markdown** on an article's page and in a row's **More actions** menu, and **Export**

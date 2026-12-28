@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatTimestamp } from '../lib/articles';
 import { errorText } from '@agt/core/lib/errors';
 import type { ImagePage, ImageUse } from '../lib/imageApi';
-import { formatBytes, imageTypeName, UNUSED_UPLOAD_HOURS } from '../lib/uploads';
+import { formatBytes, imageTypeName, UNUSED_UPLOAD_HOURS } from '@agt/core/lib/uploads';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';

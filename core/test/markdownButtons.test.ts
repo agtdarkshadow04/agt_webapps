@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BUTTON_TEXT_MAX, buttonInputErrors, buttonMarkdown, buttonOf, buttonRowAlignment, buttonStyleOf, insertInline, isButtonRow } from './buttons';
-import type { HastNode } from './buttons';
+import { BUTTON_TEXT_MAX, buttonInputErrors, buttonMarkdown, buttonOf, buttonRowAlignment, buttonStyleOf, insertInline, isButtonRow } from '../lib/markdownButtons';
+import type { HastNode } from '../lib/markdownButtons';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Markdown } from '../components/Markdown';
+import { CORE_TRANSLATIONS } from '../lib/translations';
+import { Markdown } from '../ui/Markdown';
 
-const LABELS = { image: 'Image', footnotes: 'Notes', footnoteBack: 'Back to reference' };
 
 const link = (title?: string): HastNode => ({ type: 'element', tagName: 'a', properties: title === undefined ? {} : { title }, children: [] });
 const text = (value: string): HastNode => ({ type: 'text', value });
@@ -72,7 +72,7 @@ describe('inline buttons (#34)', () => {
   it('renders a button inserted after "!" or "\\" as a button, not an image or literal text', () => {
     const button = buttonMarkdown('Join', 'https://example.org/join', 'primary');
     for (const before of ['Join us!', 'Path a\\']) {
-      const html = renderToStaticMarkup(createElement(Markdown, { children: insertInline(before, before.length, before.length, button).text, labels: LABELS }));
+      const html = renderToStaticMarkup(createElement(Markdown, { children: insertInline(before, before.length, before.length, button).text, t: CORE_TRANSLATIONS.en }));
       assert.match(html, /<a href="https:\/\/example\.org\/join" class="markdown-button button button-primary"/, before);
       assert.doesNotMatch(html, /<img|\[Join\]/, before);
     }
@@ -80,7 +80,7 @@ describe('inline buttons (#34)', () => {
 });
 
 describe('button alignment (#47)', () => {
-  const html = (markdown: string) => renderToStaticMarkup(createElement(Markdown, { children: markdown, labels: LABELS }));
+  const html = (markdown: string) => renderToStaticMarkup(createElement(Markdown, { children: markdown, t: CORE_TRANSLATIONS.en }));
 
   it('reads an optional alignment after the style; anything else is an ordinary link', () => {
     assert.deepEqual(buttonOf('button:primary'), { style: 'primary', align: 'center' });

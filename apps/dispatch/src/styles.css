@@ -47,15 +47,7 @@ a {
   max-width: 58rem;
   margin-bottom: 2rem;
 }
-.intro h1 {
-  margin: 0.55rem 0 0.7rem;
-  color: #fff;
-  font-size: clamp(2rem, 5vw, 4.25rem);
-  line-height: 0.98;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
-}
-.intro > p:not(.member-links) {
+.intro > p {
   max-width: 48rem;
   margin: 0;
   color: var(--muted);
@@ -77,7 +69,6 @@ a {
 }
 
 /* Long words in headings wrap at large text sizes instead of widening the page (UI-12, A11Y-6). */
-.intro h1,
 .state-panel h2 {
   overflow-wrap: anywhere;
 }
@@ -92,14 +83,6 @@ a {
   gap: 1rem;
 }
 
-.sign-in-page h1 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(1.8rem, 5vw, 3rem);
-  line-height: 1.05;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
 
 .sign-in-page p {
   margin: 0;
@@ -134,12 +117,6 @@ a {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-}
-
-.article-download {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
 }
 
 .account-details {
@@ -200,10 +177,6 @@ a {
 
 /* ------------------------------------------------------------------ reading (#7, plan §6) */
 
-.member-links {
-  margin: 1rem 0 0;
-}
-.member-links a,
 .back-link,
 .article-link {
   color: var(--agt-orange);
@@ -324,100 +297,6 @@ a {
   }
 }
 
-.article-page {
-  max-width: 52rem;
-}
-.article-header h1 {
-  margin: 0.45rem 0 0.6rem;
-  color: #fff;
-  font-size: clamp(1.7rem, 4.5vw, 3rem);
-  line-height: 1.08;
-  overflow-wrap: anywhere;
-}
-.article-byline {
-  margin: 0;
-  color: var(--text);
-  font-weight: 700;
-}
-.article-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.75rem;
-  margin: 1rem 0 0;
-}
-.article-facts dt {
-  color: var(--muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.article-facts dd {
-  margin: 0.1rem 0 0;
-  overflow-wrap: anywhere;
-}
-.article-updated {
-  margin: 0.75rem 0 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.markdown-body {
-  margin-top: 1.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.markdown-body h1,
-.markdown-body h2,
-.markdown-body h3,
-.markdown-body h4 {
-  color: #fff;
-  line-height: 1.2;
-}
-.markdown-body a {
-  color: var(--agt-orange);
-}
-.markdown-body blockquote {
-  margin: 1rem 0;
-  padding-left: 1rem;
-  border-left: 3px solid var(--line-strong);
-  color: var(--muted);
-}
-.markdown-body code {
-  padding: 0.1rem 0.3rem;
-  border-radius: 0.3rem;
-  background: var(--surface-raised);
-  font-size: 0.9em;
-}
-.markdown-body pre {
-  overflow-x: auto;
-  padding: 0.9rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-}
-.markdown-body pre code {
-  padding: 0;
-  background: none;
-}
-.markdown-body table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
-}
-.markdown-body th,
-.markdown-body td {
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--line);
-}
-.markdown-image {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-sm);
-}
-.markdown-image-fallback {
-  color: var(--muted);
-}
 .article-missing h1 {
   margin: 0 0 0.75rem;
   color: #fff;
@@ -507,7 +386,6 @@ a {
   min-width: 0;
 }
 
-.write-page h1,
 .article-lists h1 {
   margin: 0;
   color: #fff;
@@ -1110,51 +988,7 @@ a {
   gap: 0.4rem;
 }
 
-/* Inline buttons (#34): links titled `button:primary|secondary|subtle`, still links (SEC-13). Primary and secondary
-   use the AGT `.button` look; subtle is a quiet, text-like link. A paragraph of buttons only is a centred row. The
-   Insert button dialog's preview (`.button-preview`) shows the same classes. */
-:is(.markdown-body, .button-preview) .markdown-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0.2rem 0;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  text-align: center;
-  text-decoration: none;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-:is(.markdown-body, .button-preview) .markdown-button.button-primary,
-:is(.markdown-body, .button-preview) .markdown-button.button:hover {
-  color: #fff;
-}
-:is(.markdown-body, .button-preview) .markdown-button-subtle {
-  padding: 0.45rem 0.75rem;
-  border-radius: var(--radius-sm);
-  color: var(--agt-orange);
-  background: rgba(255, 255, 255, 0.04);
-  font-weight: 700;
-}
-:is(.markdown-body, .button-preview) .markdown-button-subtle:hover,
-.markdown-body .markdown-button-subtle:focus-visible {
-  text-decoration: underline;
-}
-.markdown-body p.markdown-button-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-}
-/* A row aligned by its first button's title (#47). */
-.markdown-body p.markdown-button-row-left,
-.button-preview.button-preview-left {
-  justify-content: flex-start;
-}
-.markdown-body p.markdown-button-row-right,
-.button-preview.button-preview-right {
-  justify-content: flex-end;
-}
+/* The Insert button dialog's preview of the button. */
 .button-preview {
   margin: 0;
   padding: 1rem;
@@ -1162,6 +996,12 @@ a {
   justify-content: center;
   border: 1px dashed var(--line);
   border-radius: var(--radius-sm);
+}
+.button-preview.button-preview-left {
+  justify-content: flex-start;
+}
+.button-preview.button-preview-right {
+  justify-content: flex-end;
 }
 /* Embed headlines (#36): the options side by side while they fit, and the code in a monospace box. */
 .embed-options {

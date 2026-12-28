@@ -40,6 +40,8 @@ export function ActionBar({ t, label, pinned = false, onPin, children }: ActionB
       const fits = window.innerHeight >= MIN_HEIGHT && header + box.height <= window.innerHeight / 3;
       // In place, the bar is below where it sticks; stuck, it is exactly there while the page has scrolled.
       setState(!fits ? '' : window.scrollY > 0 && box.top <= header + 0.5 ? ' is-pinned is-stuck' : ' is-pinned');
+      // What the page scrolls to has to stop below the bar.
+      document.documentElement.style.setProperty('--action-bar-height', `${fits ? box.height : 0}px`);
       element.style.setProperty('--bleed-left', `${box.left}px`);
       element.style.setProperty('--bleed-width', `${document.documentElement.clientWidth}px`);
     };
@@ -55,6 +57,7 @@ export function ActionBar({ t, label, pinned = false, onPin, children }: ActionB
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       if (pending) window.cancelAnimationFrame(pending);
+      document.documentElement.style.removeProperty('--action-bar-height');
     };
   }, [pinned]);
   return (

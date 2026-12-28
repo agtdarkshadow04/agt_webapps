@@ -135,10 +135,10 @@ test.describe('discovery', () => {
 
   test('bylines link to author pages, which show only what the reader may read', async ({ page }) => {
     await page.goto(`/?article=${ids.open}`);
-    await page.locator('.article-byline').getByRole('link', { name: 'Zephyr Reporter' }).click();
+    await page.locator('.title-bar-facts').getByRole('link', { name: 'Zephyr Reporter' }).click();
     await expect(page).toHaveURL(new RegExp(`\\?author=${authorId}$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Zephyr Reporter' })).toBeFocused();
-    await expect(page.getByText('Articles you can read: 2')).toBeVisible();
+    await expect(page.locator('.title-bar-facts')).toHaveText('Articles you can read2');
     const table = page.getByRole('table', { name: 'Articles by Zephyr Reporter' });
     await expect(table.getByRole('link', { name: 'Zephyrine trade summit' })).toBeVisible();
     await expect(table).not.toContainText('Zephyrine secret annex');
@@ -147,15 +147,15 @@ test.describe('discovery', () => {
 
     // A deleted member's byline is text, and a made-up author has no page.
     await page.goto(`/?article=${ids.former}`);
-    await expect(page.locator('.article-byline')).toHaveText('By Gone Writer');
-    await expect(page.locator('.article-byline').getByRole('link')).toHaveCount(0);
+    await expect(page.locator('.title-bar-facts')).toContainText('AuthorGone Writer');
+    await expect(page.locator('.title-bar-facts').getByRole('link')).toHaveCount(0);
     await page.goto('/?author=5f0c3a1e-2b4d-4c6e-8f10-123456789abc');
     await expect(page.getByRole('heading', { level: 1, name: 'Author not found' })).toBeFocused();
     await expectNoAxeViolations(page, 'missing author');
 
     await signIn(page.request, 'zephyr.reader');
     await page.goto(`/?author=${authorId}`);
-    await expect(page.getByText('Articles you can read: 3')).toBeVisible();
+    await expect(page.locator('.title-bar-facts')).toHaveText('Articles you can read3');
     await expect(page.getByRole('link', { name: 'Zephyrine secret annex' })).toBeVisible();
   });
 
