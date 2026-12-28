@@ -11,7 +11,8 @@ import { fieldError } from '../src/lib/errors';
 import { isUuidV4 } from '../src/lib/validation';
 import type { AppContext } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY, errorResponses } from './openapi';
+import { SECURITY } from '@agt/core/server/openapi';
+import { errorResponses } from './openapi';
 import * as repo from './repository';
 import { EmbedHeadlinesQuery, EmbedHeadlinesSchema } from './schemas';
 

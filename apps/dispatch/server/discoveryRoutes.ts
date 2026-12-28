@@ -17,7 +17,8 @@ import { ATOM_ENTRIES, atomFeed } from './atomFeed';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY, errorResponses } from './openapi';
+import { SECURITY } from '@agt/core/server/openapi';
+import { errorResponses } from './openapi';
 import * as repo from './repository';
 import { ArticleSearchQuery, ArticleSearchSchema, ArticleStatsSchema, AuthorPageQuery, AuthorPageSchema, SearchChoicesSchema, binaryResponse } from './schemas';
 

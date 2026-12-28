@@ -105,6 +105,8 @@ export const LOG_SETTINGS = {
 
 /** The resolved values of the shared sections. An app adds its own. */
 export interface CoreConfig<File extends CoreConfigFile = CoreConfigFile> {
+  /** The app's package name, e.g. `agt-example`. Its cookies, variables and files are named after it (NAME-2). */
+  app: string;
   /** The parsed file, used to know which keys the operator defined. */
   file: File;
   /** Raw text of the config file exactly as mounted, or null when absent. */
@@ -128,6 +130,12 @@ export interface CoreConfig<File extends CoreConfigFile = CoreConfigFile> {
 }
 
 export class ConfigError extends Error {}
+
+/** An environment variable of the app (CFG-2), e.g. `AGT_EXAMPLE_SETUP_PASSWORD`. */
+export const envName = (app: string, name: string): string => `${app.replaceAll('-', '_').toUpperCase()}_${name}`;
+
+/** A cookie of the app (NAME-2), e.g. `agt_example_session`. */
+export const cookieName = (app: string, name: string): string => `${app.replaceAll('-', '_')}_${name}`;
 
 /** True for `localhost`, `127.0.0.0/8` and `::1` (IAM-2). */
 export function isLoopbackHost(hostname: string): boolean {
@@ -200,6 +208,7 @@ export function resolveCoreConfig<File extends CoreConfigFile>(
     windowMinutes: value?.windowMinutes ?? windowMinutes,
   });
   return {
+    app: defaults.app,
     file,
     rawText,
     filePath,

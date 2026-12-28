@@ -3,7 +3,7 @@ import { after, describe, it } from 'node:test';
 import { buildApp } from '../app';
 import { parseConfigText, resolveConfig } from '../config';
 import { rememberedSessionRenews } from '../members';
-import { tokenHash } from '../session';
+import { tokenHash } from '@agt/core/server/session';
 import { CSRF, MEMBER_PASSWORD, cookieFrom, createMember, createTestServer, memberCookie, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

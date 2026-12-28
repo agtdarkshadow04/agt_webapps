@@ -19,7 +19,7 @@ import { iamDisabled, iamStatus, iamUnavailable, invalidCredentials } from './ia
 import type { IamTraveller, IamVerifier } from './iam';
 import { checkMemberPassword, hashPassword } from '@agt/core/server/passwords';
 import * as repo from './repository';
-import { tokenHash } from './session';
+import { tokenHash } from '@agt/core/server/session';
 
 export interface MemberSessionResult {
   token: string;

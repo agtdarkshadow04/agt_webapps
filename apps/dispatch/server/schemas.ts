@@ -42,7 +42,6 @@ export const ErrorBodySchema = Type.Object({
   })),
 }, { description: 'Error response.' });
 
-export const OkSchema = Type.Object({ ok: Type.Literal(true) });
 export const IdParams = Type.Object({ id: Type.String({ maxLength: 64 }) }, { additionalProperties: false });
 export const NoContent = Type.Null({ description: 'No content.' });
 export const BinaryFile = Type.String({ format: 'binary' });
@@ -88,17 +87,6 @@ export const SettingsUpdateSchema = Type.Object({
     description: 'Setting key → new value, or null to reset it to its default.',
   }),
 }, { additionalProperties: false });
-
-// ------------------------------------------------------------------ auth & setup
-
-export const SetupStatusSchema = Type.Object({ adminExists: Type.Boolean(), setupPasswordConfigured: Type.Boolean() });
-export const UsernameSchema = Type.Object({ username: Type.String() });
-export const SessionSchema = Type.Object({
-  username: Nullable(Type.String()),
-  setupPasswordStillSet: Type.Boolean({ description: 'True while the setup password is still in the environment.' }),
-  csrfHeader: Type.String(),
-  version: Type.String({ description: 'The app version (SemVer), as in `package.json`.' }),
-});
 
 // ------------------------------------------------------------------ backup & restore
 

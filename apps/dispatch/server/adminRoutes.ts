@@ -3,21 +3,20 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
-import { fieldError } from '../src/lib/errors';
 import { setAudit } from '@agt/core/server/audit';
-import { CSRF_HEADER, endSession, recoverySessionOf, startSession } from './session';
+import { endSession, recoverySessionOf } from '@agt/core/server/session';
 import { discardBackup, downloadBackup, previewRestore, restoreBackup } from './backup';
 import type { AppContext } from './context';
 import { checkSettingChanges, setting, settingOrDefault, settingStates } from './context';
 import { HttpError, readMultipart } from '@agt/core/server/http';
 import { registerLogRoutes } from './logRoutes';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, checkAdminPassword, hashPassword } from '@agt/core/server/passwords';
-import { SECURITY, errorResponses } from './openapi';
+import { SECURITY } from '@agt/core/server/openapi';
+import { errorResponses } from './openapi';
 import { applyRememberMeLimits, rememberMeValues } from './members';
-import { deleteAllSessions, deleteIamMemberSessions, getAdmin, updateAdminPassword } from './repository';
+import { deleteIamMemberSessions } from './repository';
 import { deleteSetting, setSetting } from '@agt/core/server/repository/settings';
 import {
-  binaryResponse, OkSchema, RestoreFormSchema, RestoreReportSchema, SessionSchema, SettingStateSchema, SettingsUpdateSchema,
+  binaryResponse, RestoreFormSchema, RestoreReportSchema, SettingStateSchema, SettingsUpdateSchema,
 } from './schemas';
 
 /** OpenAPI metadata shared by admin routes. */
@@ -30,64 +29,7 @@ const write = (operationId: string, tags: string[], summary: string) =>
 export async function registerAdminRoutes(fastify: FastifyInstance, context: AppContext): Promise<void> {
   const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
 
-  // The session and CSRF checks are the one authentication hook's (server/authentication.ts, AUTH-9).
-
-  // ------------------------------------------------------------- account
-
-  // Like every admin route except login, logout needs a valid session (AUTH-9), checked by the hook above.
-  app.post('/api/admin/logout', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'logout', tags: ['auth'], summary: 'Ends the current admin session.',
-      security: SECURITY.adminWrite,
-      response: { 200: OkSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    endSession(context, request, reply);
-    return { ok: true as const };
-  });
-
-  app.get('/api/admin/session', {
-    config: { writesData: false },
-    schema: {
-      ...read('getSession', ['admin'], 'Returns the signed-in admin, whether the setup password is still set, and the app version.'),
-      response: { 200: SessionSchema, ...errorResponses },
-    },
-  }, async () => ({
-    // While a restore is failed, only the recovery session gets here, and the data is not read (BAK-11).
-    username: context.operation.state === 'restore_failed'
-      ? context.operation.recovery?.username ?? null
-      : getAdmin(context.db)?.username ?? null,
-    setupPasswordStillSet: Boolean(context.setupPassword),
-    csrfHeader: CSRF_HEADER,
-    version: context.version,
-  }));
-
-  app.post('/api/admin/password', {
-    schema: {
-      ...write('changePassword', ['admin'], 'Changes the admin password and ends all other sessions.'),
-      body: Type.Object({
-        currentPassword: Type.String({ maxLength: MAX_PASSWORD_LENGTH }),
-        newPassword: Type.String({ maxLength: MAX_PASSWORD_LENGTH }),
-      }, { additionalProperties: false }),
-      response: { 200: OkSchema, ...errorResponses },
-    },
-    config: { writesData: true, rateLimit: { max: context.config.rateLimits.login.max, timeWindow: context.config.rateLimits.login.windowMinutes * 60_000 } },
-  }, async (request, reply) => {
-    const admin = getAdmin(context.db);
-    if (!admin || !(await checkAdminPassword(request.log, request.body.currentPassword, admin.password_hash))) {
-      throw new HttpError(401, 'invalid_credentials', 'The current password is incorrect.');
-    }
-    if (request.body.newPassword.length < MIN_PASSWORD_LENGTH) {
-      const error = fieldError('newPassword', 'too_short', 'The new password', { min: MIN_PASSWORD_LENGTH });
-      throw new HttpError(400, 'validation_failed', error.message, [error]);
-    }
-    updateAdminPassword(context.db, await hashPassword(request.body.newPassword));
-    deleteAllSessions(context.db);
-    setAudit(request, { targetType: 'admin' });
-    startSession(context, request, reply);
-    return { ok: true as const };
-  });
+  // The session and CSRF checks are the one authentication hook's (the core's authentication.ts, AUTH-9).
 
   // ------------------------------------------------------------- settings
 

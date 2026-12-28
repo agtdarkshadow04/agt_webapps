@@ -1,21 +1,20 @@
 /**
- * The one authentication hook (AUTH-9, MEM-5). A route's mode comes from its path:
- * - `/api/admin/*` (except the Admin's sign-in): the Admin's session cookie only;
- * - `/api/member/*` (except the two sign-in routes, which need only the CSRF header): the member cookie only;
+ * Dispatch's own modes of the core's authentication hook (AUTH-9, MEM-5), which handles the Admin's routes itself:
+ * - `/api/member/*`: the member cookie only, except the two sign-in routes, which need only the CSRF header;
  * - `/api/articles*` (#7): `viewer`, the member cookie if a valid one is sent (never renewed), else a visitor, who
  *   reads level 0. A wrong or ended cookie is not an error there: the reader just reads as a visitor. The image
  *   route `/uploads/:name` (#9) is a viewer route too.
- * One cookie never grants the other, and a request carrying both is judged by the route's mode alone. Every
- * state-changing request to these routes needs the CSRF header (SEC-5). Handlers read `request.member` and never
- * inspect cookies.
+ * One cookie never grants the other, and a request carrying both is judged by the route's mode alone. Handlers read
+ * `request.member` and never inspect cookies.
  */
-import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { AdminMember } from '../src/lib/api';
 import { setAudit } from '@agt/core/server/audit';
+import type { AppAuthentication } from '@agt/core/server/authentication';
 import type { AppContext } from './context';
 import { HttpError } from '@agt/core/server/http';
 import { MemberAuthService } from './members';
-import { hasValidSession, memberToken, memberTokenHash, requireCsrfHeader, setMemberCookie, tokenHash } from './session';
+import { tokenHash } from '@agt/core/server/session';
+import { memberToken, memberTokenHash, setMemberCookie } from './session';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -32,36 +31,24 @@ const MEMBER_SIGN_IN_ROUTES = new Set(['/api/member/login', '/api/member/iam/log
 /** The image route (#9, SEC-9): `viewer`, so it never reads the Admin cookie and never answers `401` (MEM-5). */
 export const UPLOAD_ROUTE = '/uploads/:name';
 
-export type AuthMode = 'none' | 'csrf' | 'admin' | 'member' | 'viewer';
+export type AuthMode = 'csrf' | 'member' | 'viewer';
 
-/** The authentication mode of a route path. */
-export function authMode(route: string): AuthMode {
-  if (route === '/api/admin/login' || MEMBER_SIGN_IN_ROUTES.has(route)) return 'csrf';
-  if (route.startsWith('/api/admin/')) return 'admin';
+/** The mode of a route that is not the Admin's, or null when it needs none. */
+export function authMode(route: string): AuthMode | null {
+  if (MEMBER_SIGN_IN_ROUTES.has(route)) return 'csrf';
   if (route.startsWith('/api/member/')) return 'member';
   if (route === '/api/articles' || route.startsWith('/api/articles/') || route.startsWith('/api/authors/') || route === UPLOAD_ROUTE) return 'viewer';
-  return 'none';
+  return null;
 }
 
-const isWrite = (request: FastifyRequest) => request.method !== 'GET' && request.method !== 'HEAD';
-
-export function registerAuthentication(app: FastifyInstance, context: AppContext): void {
-  app.addHook('onRequest', async (request, reply) => {
-    const route = request.routeOptions.url ?? request.url.split('?')[0];
-    const mode = authMode(route);
-    // The Admin's sign-in checks its own CSRF header and credentials (AUTH-9).
-    if (mode === 'none' || route === '/api/admin/login') return;
-    // Every write needs the CSRF header (SEC-5), a viewer route's included should one ever take a write.
-    if (isWrite(request)) requireCsrfHeader(request);
+export const memberAuthentication = (context: AppContext): AppAuthentication<AuthMode> => ({
+  mode: authMode,
+  authenticate: (mode, request, reply) => {
     if (mode === 'viewer') {
       // The session is looked up without renewing it, and a visitor reads level 0. A route that needs a member
       // checks `request.viewer` itself.
       request.viewer = new MemberAuthService(context).session(memberTokenHash(request));
       if (request.viewer) setAudit(request, { actorType: 'member', actor: request.viewer.username });
-      return;
-    }
-    if (mode === 'admin' && !hasValidSession(context, request)) {
-      throw new HttpError(401, 'unauthorized', 'Sign in as the admin to continue.');
     }
     if (mode === 'member') {
       const token = memberToken(request);
@@ -74,5 +61,5 @@ export function registerAuthentication(app: FastifyInstance, context: AppContext
       // LOG-10: member requests name the member.
       setAudit(request, { actorType: 'member', actor: member.username });
     }
-  });
-}
+  },
+});
