@@ -118,13 +118,15 @@ test('the editor bar: the mode switch, the Markdown guide and the preview beside
 test('the editor bar\'s icons: tooltips, the Article details dialog, its errors, and Save and Submit', async ({ page }) => {
   await signInAs(page.request, reporter);
   await page.goto('/?page=write');
-  const bar = page.locator('.editor-toolbar-actions');
+  const bar = page.locator('.action-bar');
   // Every icon has a tooltip that matches its accessible name; the old text buttons and fields are gone from the page.
   for (const name of ['Insert image', 'Insert button', 'Cover image', 'Article details', 'Markdown guide', 'Show preview', 'Save draft', 'Submit for review']) {
     const control = bar.getByRole(name === 'Markdown guide' ? 'link' : 'button', { name, exact: true });
-    await expect(control).toHaveAttribute('title', name);
+    await control.hover();
+    await expect(control.locator('.tooltip')).toHaveText(name);
+    await expect(control.locator('.tooltip')).toHaveAttribute('aria-hidden', 'true');
     await expect(control.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-    // The icon sits in the middle of its round button, the link as much as the buttons (#60).
+    // The icon sits in the middle of its button, the link as much as the buttons (#60).
     const gaps = await control.evaluate((element) => {
       const outer = element.getBoundingClientRect();
       const icon = element.querySelector('svg')!.getBoundingClientRect();
@@ -160,8 +162,7 @@ test('the editor bar\'s icons: tooltips, the Article details dialog, its errors,
   await expect(details.getByText('Release date is required.')).toBeVisible();
   await details.getByRole('button', { name: 'Done' }).click();
   const marked = bar.getByRole('button', { name: 'Article details: check the marked fields' });
-  await expect(marked).toHaveClass(/has-error/);
-  await expect(marked).toHaveAttribute('title', 'Article details: check the marked fields');
+  await expect(marked).toHaveClass(/is-flagged/);
   await marked.click();
   await details.getByLabel('Release date').fill('2999-01-01');
   await details.getByRole('button', { name: 'Done' }).click();
@@ -169,7 +170,7 @@ test('the editor bar\'s icons: tooltips, the Article details dialog, its errors,
 
   await bar.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Article details', exact: true })).not.toHaveClass(/has-error/);
+  await expect(bar.getByRole('button', { name: 'Article details', exact: true })).not.toHaveClass(/is-flagged/);
   // The bar wraps at every width instead of scrolling the page.
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
@@ -197,7 +198,7 @@ test('a read-only article still opens its Cover image and Article details, with 
 
   await page.goto(`/?page=write&id=${article.id}`);
   await expect(page.getByText('You cannot change this article in its current status.')).toBeVisible();
-  const bar = page.locator('.editor-toolbar-actions');
+  const bar = page.locator('.action-bar');
   await expect(page.getByLabel('Title')).toBeDisabled();
   await expect(bar.getByRole('button', { name: 'Insert image' })).toBeDisabled();
   await expect(bar.getByRole('button', { name: 'Save draft' })).toHaveCount(0);
@@ -294,7 +295,7 @@ test('visual mode: images at the caret, check lists, and headings 1–3 stored a
   // The page's own Insert image goes to the caret too, without leaving visual mode.
   await caretAtEnd(page, editor.getByText('Last paragraph.'));
   await page.keyboard.press('Enter');
-  await page.locator('.editor-toolbar-actions').getByRole('button', { name: 'Insert image' }).click();
+  await page.locator('.action-bar').getByRole('button', { name: 'Insert image' }).click();
   const pageDialog = page.getByRole('dialog', { name: 'Insert image' });
   await pageDialog.getByLabel('Image file').setInputFiles({ name: 'route.png', mimeType: 'image/png', buffer: PNG });
   await pageDialog.getByLabel('Image description').fill('The route home');

@@ -231,9 +231,9 @@ test('a Chief Editor uses the Moderation shortcut and Categories, deletes two ar
 
   // Moderation, the toolbar's toggle beside Filters (#60), filters the list to what waits: Submitted, Proposed edit
   // and Deletion requested. Pressed again, it removes that Status filter and keeps the words.
-  const moderation = page.locator('.toolbar-row').getByRole('button', { name: /^Moderation/ });
+  const moderation = page.locator('.action-bar').getByRole('button', { name: /^Moderation/ });
   await expect(moderation).toHaveAttribute('aria-pressed', 'false');
-  const toolbarNames = await page.locator('.toolbar-row button').evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim() || button.getAttribute('aria-label')));
+  const toolbarNames = await page.locator('.action-bar button').evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim() || button.getAttribute('aria-label')));
   expect(toolbarNames.indexOf(toolbarNames.find((name) => name?.startsWith('Moderation'))!)).toBe(toolbarNames.indexOf('Filters') + 1);
   await moderation.click();
   await expect(page).toHaveURL(/\?page=search&status=submitted%2Cproposed%2Cdeletion_requested$/);
@@ -252,7 +252,7 @@ test('a Chief Editor uses the Moderation shortcut and Categories, deletes two ar
   await expect(moderation).toHaveAttribute('aria-pressed', 'false');
   await moderation.click();
   await expect(moderation).toHaveAttribute('aria-pressed', 'true');
-  // Pressed and focused from the keyboard, its icon stays dark on orange (WCAG 1.4.11), as the pinned toolbar's does.
+  // Pressed and focused from the keyboard, its icon stays orange, as the pinned toolbar's does.
   for (const toggle of [moderation, page.getByRole('button', { name: 'Pin the toolbar' })]) {
     if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
     await toggle.focus();
@@ -260,7 +260,7 @@ test('a Chief Editor uses the Moderation shortcut and Categories, deletes two ar
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     expect(await toggle.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
-    await expect(toggle).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(toggle).toHaveCSS('color', 'rgb(255, 180, 81)');
   }
   await page.getByRole('button', { name: 'Pin the toolbar' }).click();
 
@@ -322,11 +322,11 @@ test('the List is the only layout: a Feed saved by an earlier build is ignored, 
 
 test('the toolbar scrolls away unless the reader pins it below the header, which Settings keeps', async ({ page }) => {
   await signIn(page.request, chief);
-  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto('/');
   await expect(selectBox(page, chiefTitles[0])).toBeVisible();
   const pin = page.getByRole('button', { name: 'Pin the toolbar' });
-  const toolbar = page.locator('.list-toolbar');
+  const toolbar = page.locator('.action-bar');
   const header = page.locator('.site-header');
   const toolbarTop = async () => (await toolbar.boundingBox())?.y ?? 0;
   const headerBottom = async () => { const box = await header.boundingBox(); return (box?.y ?? 0) + (box?.height ?? 0); };
@@ -346,19 +346,19 @@ test('the toolbar scrolls away unless the reader pins it below the header, which
     const style = getComputedStyle(element, '::before');
     return { content: style.content, width: Number.parseFloat(style.width), page: document.documentElement.clientWidth };
   });
-  await expect(toolbar).not.toHaveClass(/\bstuck\b/);
+  await expect(toolbar).not.toHaveClass(/\bis-stuck\b/);
   expect((await backdrop()).content).toBe('none');
   await page.evaluate(() => window.scrollTo(0, 300));
   await expect.poll(async () => Math.abs(await toolbarTop() - await headerBottom())).toBeLessThan(2);
   // Stuck, the header's backdrop spans the window behind it, without a sideways scroll.
-  await expect(toolbar).toHaveClass(/\bstuck\b/);
+  await expect(toolbar).toHaveClass(/\bis-stuck\b/);
   const stuck = await backdrop();
   expect(stuck.content).not.toBe('none');
   expect(Math.abs(stuck.width - stuck.page)).toBeLessThan(1);
   expect(await hasHorizontalScroll(page)).toBe(false);
   await expectNoAxeViolations(page, 'the pinned toolbar');
   await selectBox(page, chiefTitles[0]).check();
-  await expect(page.locator('.list-toolbar .action-bar')).toBeVisible();
+  await expect(page.locator('.action-bar .selection-count')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 300));
   await expect.poll(async () => Math.abs(await toolbarTop() - await headerBottom())).toBeLessThan(2);
   await selectBox(page, chiefTitles[0]).uncheck();
@@ -371,7 +371,7 @@ test('the toolbar scrolls away unless the reader pins it below the header, which
   await expect(pin).toHaveAttribute('aria-pressed', 'false');
   await page.evaluate(() => window.scrollTo(0, 300));
   expect(await toolbarTop()).toBeLessThan(await headerBottom() - 10);
-  await expect(toolbar).not.toHaveClass(/\bstuck\b/);
+  await expect(toolbar).not.toHaveClass(/\bis-stuck\b/);
 });
 
 test('below 760 px each row is two lines with its checkbox, and 300 px with 2× text does not scroll', async ({ page }) => {
@@ -564,4 +564,62 @@ test('an empty front page says nothing has been published yet, not that a search
   await search(page).fill('nothing');
   await search(page).press('Enter');
   await expect(page.getByText('No articles match this search.')).toBeVisible();
+});
+
+test('tooltips show on hover and keyboard focus inside the window, and a low window never pins the bar', async ({ page }) => {
+  await signIn(page.request, chief);
+  await page.goto('/');
+  await expect(selectBox(page, chiefTitles[0])).toBeVisible();
+  const tooltip = page.locator('.tooltip');
+  const inside = () => tooltip.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0 && box.bottom <= window.innerHeight;
+  });
+  // The last button of the header and of the bar, whose tooltips would otherwise pass the window's edge.
+  const settings = page.getByRole('button', { name: 'Settings' });
+  await settings.hover();
+  await expect(tooltip).toHaveText('Settings');
+  await page.setViewportSize({ width: 300, height: 700 });
+  const pin = page.getByRole('button', { name: 'Pin the toolbar' });
+  await pin.hover();
+  await expect(tooltip).toHaveText('Pin the toolbar');
+  expect(await inside()).toBe(true);
+  // The pointer can move onto the tooltip, and a click on it presses nothing; Escape hides it.
+  await tooltip.hover();
+  await expect(tooltip).toHaveText('Pin the toolbar');
+  await tooltip.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.mouse.move(0, 600);
+  await pin.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(tooltip).toHaveText('Pin the toolbar');
+  await expectNoAxeViolations(page, 'a tooltip');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toHaveCount(0);
+
+  // A menu opens with Arrow Down too, and stays inside a narrow window.
+  await page.setViewportSize({ width: 300, height: 700 });
+  const more = menuOf(page, chiefTitles[0]);
+  await more.focus();
+  await page.keyboard.press('ArrowDown');
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  const box = (await menu.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(300);
+  await page.keyboard.press('Escape');
+
+  // Pinned, the bar scrolls away as usual while the window is too low for it.
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await pin.click();
+  const bar = page.locator('.action-bar');
+  await expect(bar).toHaveClass(/\bis-pinned\b/);
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await expect(bar).not.toHaveClass(/\bis-pinned\b/);
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await pin.click();
 });

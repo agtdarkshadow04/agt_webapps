@@ -25,6 +25,8 @@
   --footer-text: #050505;     /* text on it: 11.55:1 */
   --line: rgba(255, 5, 0, 0.22);        /* default borders */
   --line-strong: rgba(255, 5, 0, 0.55); /* emphasized borders, button borders */
+  --line-soft: rgba(247, 243, 238, 0.14); /* neutral lines: action bars, menus */
+  --error-text: #ff6b5e;      /* errors and dangerous actions as text */
   --radius-sm: 0.55rem;       /* buttons, inputs */
   --radius: 0.85rem;          /* panels, cards */
   --radius-lg: 1.15rem;       /* modals */

@@ -5,10 +5,13 @@ import type { CoreTranslations } from '../lib/translations';
 import { HeaderButton } from './HeaderButton';
 import { BugIcon, SettingsIcon, UserIcon } from './Icons';
 import { NavLink } from './NavLink';
+import { useTooltip } from './useTooltip';
+
+type SignedIn = { name: string; /** Translated. */ role: string; dialog: { id: string; open: boolean }; onOpen: () => void };
 
 /** The Account button: of the signed-in member, or a visitor's way to the sign-in page. */
 export type HeaderAccount =
-  | { name: string; /** Translated. */ role: string; dialog: { id: string; open: boolean }; onOpen: () => void }
+  | SignedIn
   | { signInHref: string; onSignIn: () => void; /** Whether the sign-in page is the one shown. */ current: boolean };
 
 export interface SiteHeaderProps {
@@ -22,6 +25,23 @@ export interface SiteHeaderProps {
   account?: HeaderAccount;
   supportUrl: string;
   settings: { dialog: { id: string; open: boolean }; onOpen: () => void };
+}
+
+function AccountButton({ t, account }: { t: CoreTranslations; account: SignedIn }) {
+  const { handlers, tooltip, hide } = useTooltip(formatTranslation(t.accountOf, { name: account.name, role: account.role }), account.dialog.open);
+  return (
+    <button {...handlers} className="header-button account-button" type="button" onClick={() => { hide(); account.onOpen(); }}
+      aria-haspopup="dialog" aria-expanded={account.dialog.open} aria-controls={account.dialog.id}>
+      <UserIcon />
+      {/* No aria-label: the accessible name starts with the visible name and role (WCAG 2.5.3). */}
+      <span className="account-button-text">
+        <span className="account-button-name">{account.name}</span>
+        <span className="account-button-role">{account.role}</span>
+      </span>
+      <span className="sr-only">{t.account}</span>
+      {tooltip}
+    </button>
+  );
 }
 
 /**
@@ -55,30 +75,12 @@ export function SiteHeader({ t, productName, onHome, buttons, account, supportUr
         <div className="header-actions">
           {buttons}
           {account && ('name' in account ? (
-            <button
-              className="header-button account-button"
-              type="button"
-              onClick={account.onOpen}
-              title={formatTranslation(t.accountOf, { name: account.name, role: account.role })}
-              aria-haspopup="dialog"
-              aria-expanded={account.dialog.open}
-              aria-controls={account.dialog.id}
-            >
-              <UserIcon />
-              {/* No aria-label: the accessible name starts with the visible name and role (WCAG 2.5.3). */}
-              <span className="account-button-text">
-                <span className="account-button-name">{account.name}</span>
-                <span className="account-button-role">{account.role}</span>
-              </span>
-              <span className="sr-only">{t.account}</span>
-            </button>
+            <AccountButton t={t} account={account} />
           ) : (
             <HeaderButton className="account-button" icon={<UserIcon />} label={t.signIn} href={account.signInHref}
               onNavigate={account.onSignIn} current={account.current} />
           ))}
-          <a className="header-button bug-link" href={supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t.reportBug} title={t.reportBug}>
-            <BugIcon />
-          </a>
+          <HeaderButton className="bug-link" icon={<BugIcon />} label={t.reportBug} href={supportUrl} />
           <HeaderButton className="settings-button" icon={<SettingsIcon />} label={t.settings} dialog={settings.dialog} onClick={settings.onOpen} />
         </div>
       </div>

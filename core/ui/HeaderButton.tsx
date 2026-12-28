@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink } from './NavLink';
+import { useTooltip } from './useTooltip';
 
 interface HeaderButtonProps {
   icon: ReactNode;
@@ -18,9 +19,9 @@ interface OpensDialog extends HeaderButtonProps {
 }
 
 interface OpensView extends HeaderButtonProps {
-  /** The address of the view, opened in place by `onNavigate`. */
+  /** The address of the view, opened in place by `onNavigate`; without it, another site, opened in a new tab. */
   href: string;
-  onNavigate: () => void;
+  onNavigate?: () => void;
   /** Whether that view is the one shown. */
   current?: boolean;
 }
@@ -28,11 +29,12 @@ interface OpensView extends HeaderButtonProps {
 /** One button of the header, the same in every app: it opens a dialog, or a view of the app. */
 export function HeaderButton(props: OpensDialog | OpensView) {
   const { icon, label, count, className } = props;
+  const { handlers, tooltip, hide } = useTooltip(label, 'dialog' in props && props.dialog.open);
   const shared = {
+    ...handlers,
     className: `header-button${className ? ` ${className}` : ''}`,
     // With a badge the name is hidden text instead, so that the visible number is part of it (WCAG 2.5.3).
     'aria-label': count ? undefined : label,
-    title: label,
   };
   const content = (
     <>
@@ -43,13 +45,15 @@ export function HeaderButton(props: OpensDialog | OpensView) {
           <span className="header-button-count" aria-hidden="true">{count}</span>
         </>
       ) : null}
+      {tooltip}
     </>
   );
   if ('href' in props) {
+    if (!props.onNavigate) return <a {...shared} href={props.href} target="_blank" rel="noopener noreferrer">{content}</a>;
     return <NavLink {...shared} href={props.href} onNavigate={props.onNavigate} aria-current={props.current ? 'page' : undefined}>{content}</NavLink>;
   }
   return (
-    <button {...shared} type="button" onClick={props.onClick} aria-haspopup="dialog" aria-expanded={props.dialog.open} aria-controls={props.dialog.id}>
+    <button {...shared} type="button" onClick={() => { hide(); props.onClick(); }} aria-haspopup="dialog" aria-expanded={props.dialog.open} aria-controls={props.dialog.id}>
       {content}
     </button>
   );

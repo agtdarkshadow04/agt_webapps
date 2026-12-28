@@ -17,7 +17,9 @@ import { insertInline } from '../lib/buttons';
 import { imageMarkdown, insertBlock } from '../lib/uploads';
 import { ButtonDialog } from './ButtonDialog';
 import { ArticleHistory, latestNote } from './ArticleHistory';
+import { ActionBar, ActionBarSeparator } from '@agt/core/ui/ActionBar';
 import { FormField } from '@agt/core/ui/FormField';
+import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { EditorPanelDialog } from './EditorPanelDialog';
 import { ButtonShapeIcon, CoverImageIcon, EyeIcon, EyeOffIcon, GuideIcon, ImagePlusIcon, SaveIcon, SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from './ImageDialog';
@@ -406,10 +408,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
   const panelButton = (name: 'cover' | 'details', label: string, icon: ReactNode, names: string[]) => {
     const invalid = names.some((field) => fields[field]);
     const accessible = invalid ? formatTranslation(t.editorNeedsAttention, { name: label }) : label;
-    return (
-      <button type="button" className={`button button-secondary button-icon${invalid ? ' has-error' : ''}`} title={accessible}
-        aria-label={accessible} aria-haspopup="dialog" onClick={() => setPanel(name)}>{icon}</button>
-    );
+    return <QuietButton icon={icon} label={accessible} flagged={invalid} aria-haspopup="dialog" onClick={() => setPanel(name)} />;
   };
 
   return (
@@ -440,39 +439,28 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
             <h2 id="write-body-title">{t.fieldBody}</h2>
             {/* The editor bar, as the AGT Knowledge Base's (#48): the mode switch, then icons for the insertions, the Cover image
                 and Article details dialogs, the guide, the preview, Save and Submit, each named by its tooltip and label. */}
-            <div className="editor-toolbar">
+            <ActionBar t={t} label={t.fieldBody}>
               <div className="segmented-control" role="group" aria-label={t.editorMode}>
                 <button type="button" className={mode === 'plain' ? 'active' : undefined} aria-pressed={mode === 'plain'} disabled={locked}
                   onClick={() => setMode('plain')}>{t.editorPlain}</button>
                 <button type="button" className={mode === 'visual' ? 'active' : undefined} aria-pressed={mode === 'visual'} disabled={locked}
                   onClick={() => setMode('visual')}>{t.editorVisual}</button>
               </div>
-              <div className="editor-toolbar-actions">
-                <button type="button" className="button button-secondary button-icon" title={t.insertImage} aria-label={t.insertImage} disabled={locked}
-                  onClick={() => setImageDialog('body')}><ImagePlusIcon /></button>
-                <button type="button" className="button button-secondary button-icon" title={t.insertButton} aria-label={t.insertButton} disabled={locked}
-                  onClick={() => setButtonDialog(true)}><ButtonShapeIcon /></button>
-                {!proposing && panelButton('cover', t.coverImage, <CoverImageIcon />, COVER_FIELDS)}
-                {panelButton('details', t.articleDetails, <SlidersIcon />, DETAIL_FIELDS)}
-                <a className="button button-secondary button-icon" href={MARKDOWN_GUIDE_URL} target="_blank" rel="noopener noreferrer"
-                  title={t.editorGuide} aria-label={t.editorGuide}><GuideIcon /></a>
-                <button type="button" className="button button-secondary button-icon" aria-pressed={showPreview}
-                  title={showPreview ? t.hidePreview : t.showPreview} aria-label={showPreview ? t.hidePreview : t.showPreview}
-                  onClick={() => setShowPreview((shown) => !shown)}>
-                  {showPreview ? <EyeOffIcon /> : <EyeIcon />}
-                </button>
-                {canSubmit && (
-                  <button className="button button-secondary button-icon" type="button" title={saveLabel} aria-label={saveLabel} disabled={locked}
-                    onClick={() => void save(false)}><SaveIcon /></button>
-                )}
-                {editable && (
-                  <button className={`button button-icon ${canSubmit || proposing ? 'button-primary' : 'button-secondary'}`} type="submit"
-                    title={submitLabel} aria-label={submitLabel} disabled={locked}>
-                    {canSubmit || proposing ? <SendIcon /> : <SaveIcon />}
-                  </button>
-                )}
-              </div>
-            </div>
+              <QuietButton icon={<ImagePlusIcon />} label={t.insertImage} disabled={locked} onClick={() => setImageDialog('body')} />
+              <QuietButton icon={<ButtonShapeIcon />} label={t.insertButton} disabled={locked} onClick={() => setButtonDialog(true)} />
+              <ActionBarSeparator />
+              {!proposing && panelButton('cover', t.coverImage, <CoverImageIcon />, COVER_FIELDS)}
+              {panelButton('details', t.articleDetails, <SlidersIcon />, DETAIL_FIELDS)}
+              <ActionBarSeparator />
+              <QuietLink icon={<GuideIcon />} label={t.editorGuide} href={MARKDOWN_GUIDE_URL} />
+              <QuietButton icon={showPreview ? <EyeOffIcon /> : <EyeIcon />} label={showPreview ? t.hidePreview : t.showPreview}
+                aria-pressed={showPreview} onClick={() => setShowPreview((shown) => !shown)} />
+              {editable && <ActionBarSeparator />}
+              {canSubmit && <QuietButton icon={<SaveIcon />} label={saveLabel} disabled={locked} onClick={() => void save(false)} />}
+              {editable && (
+                <QuietButton icon={canSubmit || proposing ? <SendIcon /> : <SaveIcon />} label={submitLabel} main type="submit" disabled={locked} />
+              )}
+            </ActionBar>
             <div className={showPreview ? 'editor-workspace with-preview' : 'editor-workspace'}>
               <div className="write-input editor-input-panel">
                 {mode === 'plain' ? (
