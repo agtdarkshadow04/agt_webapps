@@ -1,5 +1,5 @@
 <!--
-Release PR checklist (AGT web app spec VER-12, TEST-6 to TEST-9). Open it with
+Release PR checklist (docs/guide.md, Versions and releases). Open it with
 https://github.com/agtdarkshadow04/agt_webapps/compare/main...<branch>?template=release.md
 The release PR only dates the version's CHANGELOG heading. Do not tag while any item below fails: fix it in a new PR first.
 -->
@@ -8,26 +8,26 @@ The release PR only dates the version's CHANGELOG heading. Do not tag while any 
 
 Changes the `## [X.Y.Z] - Unreleased` heading in the app's `CHANGELOG.md` to today's date, nothing else.
 
-## Dependency review (STACK-6)
+## Dependency review
 
 - `package-lock.json` changes since the previous release (new packages, major version changes):
 - `npm audit --omit=dev`:
 
-## Browser tests (TEST-6)
+## Browser tests
 
 - [ ] `npm run test:e2e` passes in CI on the release commit: <link to the run>
 
-## Manual accessibility check (TEST-7)
+## Manual accessibility check
 
 - [ ] Every public and admin flow works with the keyboard alone, with a visible focus indicator.
 - [ ] A screen reader (NVDA with Firefox, or VoiceOver with Safari) announces the main flows, dialogs and status messages sensibly.
-- [ ] Every colour pair added since the last release meets the A11Y-1 contrast ratios.
+- [ ] Every colour pair added since the last release has enough contrast (guide, Accessibility).
 - [ ] The UI works at 200 % browser zoom, at the 2× font scale, and with `prefers-reduced-motion` on.
 - [ ] Every locale renders, including Thai, Chinese, Hindi and Japanese in the fallback fonts.
 
 Checked by, with browser and screen reader versions:
 
-## Installation smoke tests (TEST-8), from a clean checkout of the release commit, following the README
+## Installation smoke tests, from a clean checkout of the release commit, following the README
 
 CI runs the first on every pull request (the `docker` job): link its run on the release commit.
 
@@ -38,7 +38,7 @@ CI runs the first on every pull request (the `docker` job): link its run on the 
 
 Results (OS, Docker and Node versions, anything unexpected):
 
-## Upgrade and rollback test (TEST-9), from the second release on (1.0.0 has no previous release)
+## Upgrade and rollback test, from the second release on (1.0.0 has no previous release)
 
 - [ ] Installed the previous release tag with Docker, completed setup, changed at least one dashboard setting, and downloaded a backup.
 - [ ] Upgraded to the release commit as the README's *Upgrading* section and this version's upgrade notes say.

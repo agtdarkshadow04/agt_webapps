@@ -1,7 +1,6 @@
 # Agent guide — AGT Template
 
-Read the suite's [`AGENTS.md`](../AGENTS.md) first: its rules hold here, and it says what the core and the libraries do.
-This file has only what is the app's own.
+Read the suite's [`AGENTS.md`](../AGENTS.md) and its [guide](../docs/guide.md) first: their rules hold here. This file has only what is the app's own.
 
 <!-- template -->
 This is the starting point for new apps (`scripts/new-app.mjs` in the suite's root copies it) and the core's test app.
