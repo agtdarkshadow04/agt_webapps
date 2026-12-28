@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { MoreIcon } from './Icons';
+import { MoreIcon } from '@agt/core/ui/Icons';
 
 export interface RowMenuItem {
   key: string;

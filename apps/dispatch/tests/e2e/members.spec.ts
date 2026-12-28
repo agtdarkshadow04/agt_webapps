@@ -67,7 +67,7 @@ test.describe('members', () => {
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Signed in as E2E Reporter.' })).toBeVisible();
-    const account = page.getByRole('button', { name: 'Your account: E2E Reporter Reporter' });
+    const account = page.getByRole('button', { name: 'E2E Reporter Reporter Account' });
     await expect(account).toContainText('E2E Reporter');
     await expectNoScroll(page, 'the feed, signed in');
 
@@ -170,7 +170,7 @@ test.describe('members', () => {
       await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
       await remember.check();
       await page.getByRole('button', { name: 'Sign in' }).click();
-      const account = page.getByRole('button', { name: 'Your account: E2E Remember Reader' });
+      const account = page.getByRole('button', { name: 'E2E Remember Reader Account' });
       await expect(account).toBeVisible();
       const cookie = (await memberContext.cookies()).find((entry) => entry.name === 'agt_dispatch_member_session');
       expect(cookie?.expires ?? -1).toBeGreaterThan(Date.now() / 1000 + 29 * 86400);
@@ -179,7 +179,7 @@ test.describe('members', () => {
       const otherContext = await browser.newContext();
       const other = await otherContext.newPage();
       await signIn(other, 'e2e.remember', PASSWORD);
-      await expect(other.getByRole('button', { name: 'Your account: E2E Remember Reader' })).toBeVisible();
+      await expect(other.getByRole('button', { name: 'E2E Remember Reader Account' })).toBeVisible();
       await account.click();
       await page.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Sign out on all devices' }).click();
       const confirm = page.getByRole('alertdialog', { name: 'Sign out on all devices' });
@@ -195,7 +195,7 @@ test.describe('members', () => {
       await signIn(page, 'e2e.remember', PASSWORD);
       await expect(account).toBeVisible();
       await signIn(other, 'e2e.remember', PASSWORD);
-      const otherAccount = other.getByRole('button', { name: 'Your account: E2E Remember Reader' });
+      const otherAccount = other.getByRole('button', { name: 'E2E Remember Reader Account' });
       await expect(otherAccount).toBeVisible();
       expect((await other.request.post('/api/member/logout', { headers })).status()).toBe(204);
       await otherAccount.click();
@@ -208,7 +208,7 @@ test.describe('members', () => {
 
       // The Admin signs a member out from the Members tab.
       await signIn(other, 'e2e.remember', PASSWORD);
-      await expect(other.getByRole('button', { name: 'Your account: E2E Remember Reader' })).toBeVisible();
+      await expect(other.getByRole('button', { name: 'E2E Remember Reader Account' })).toBeVisible();
       await admin.goto('/admin');
       await admin.getByRole('tab', { name: 'Members' }).click();
       const row = admin.getByRole('listitem').filter({ hasText: 'e2e.remember' });
@@ -219,7 +219,7 @@ test.describe('members', () => {
       await adminConfirm.getByRole('button', { name: 'Sign out on all devices' }).click();
       await expect(admin.getByRole('status').filter({ hasText: 'E2E Remember was signed out on all devices.' })).toBeVisible();
       // The page still shows the member: Sign out after the session has ended signs them out without an error.
-      await other.getByRole('button', { name: 'Your account: E2E Remember Reader' }).click();
+      await other.getByRole('button', { name: 'E2E Remember Reader Account' }).click();
       await other.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Sign out', exact: true }).click();
       await expect(other.getByRole('status').filter({ hasText: 'You are signed out.' })).toBeVisible();
       await expect(other.getByRole('link', { name: 'Sign in' })).toBeVisible();

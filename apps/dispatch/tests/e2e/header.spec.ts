@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Browser, Page } from '@playwright/test';
 import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
 
-// The header (#55, docs/PLAN.md §15.1, §15.2): Write, Import, Moderation, Categories and Statistics buttons before the
-// support link, the account button and Settings, all on one row at every UI-12 width and at 300 px with the 2× text
+// The header (#55, docs/PLAN.md §15.1, §15.2): Write, Import, Categories and Statistics buttons before the standard
+// Account, Bug report and Settings buttons of every AGT app, all on one row at every UI-12 width and at 300 px with the 2× text
 // size; Moderation filters the article list; the Categories and Statistics dialogs pass axe (WCAG 2.2 AA) and fit
 // every width, and the former pages' links open them (FE-4).
 
@@ -67,6 +67,8 @@ async function expectOneRow(page: Page, label: string) {
     const tops = await page.locator('.header-actions > a, .header-actions > button').evaluateAll((elements) =>
       elements.map((element) => Math.round((element.getBoundingClientRect().top + element.getBoundingClientRect().height / 2) / 8)));
     expect(new Set(tops).size, `${label}: the header buttons on one row at ${width}px`).toBe(1);
+    const sizes = await page.locator('.header-button .icon').evaluateAll((icons) => icons.map((icon) => Math.round(Number.parseFloat(getComputedStyle(icon).width) * 10) / 10));
+    expect([...new Set(sizes)], `${label}: the header icons at ${width}px`).toEqual([width > 760 ? 20 : 19.2]);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 }
@@ -74,19 +76,19 @@ async function expectOneRow(page: Page, label: string) {
 test('a visitor gets Statistics, the support link, Sign in and Settings', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible();
-  expect(await headerNames(page)).toEqual(['Statistics', 'Contact AGT Support', 'Sign in', 'Open settings']);
+  expect(await headerNames(page)).toEqual(['Statistics', 'Sign in', 'Report a bug or get support', 'Settings']);
   await expectOneRow(page, 'the visitor\'s header');
 });
 
 test('a Chief Editor gets Write, Import, Moderation and Categories too, and the dialogs fit every width', async ({ page }) => {
   await signIn(page);
   await page.goto('/');
-  await expect(page.getByRole('banner').getByRole('button', { name: /^Your account:/ })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', { name: / Account$/ })).toBeVisible();
   const names = await headerNames(page);
   // Moderation is in the list's toolbar since #60, not the header.
-  expect(names.slice(0, 5)).toEqual(['Write an article', 'Import Markdown files', 'Categories', 'Statistics', 'Contact AGT Support']);
-  expect(names[5]).toMatch(/^Your account: Header Chief/);
-  expect(names[6]).toBe('Open settings');
+  expect(names.slice(0, 4)).toEqual(['Write an article', 'Import Markdown files', 'Categories', 'Statistics']);
+  expect(names[4]).toBe(`Header Chief ${RUN}Chief EditorAccount`);
+  expect(names.slice(5)).toEqual(['Report a bug or get support', 'Settings']);
   await expectOneRow(page, 'the Chief Editor\'s header');
   await expectNoAxeViolations(page, 'the header');
 

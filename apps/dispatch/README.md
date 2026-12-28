@@ -204,7 +204,7 @@ This is enforced on the server. No API path, migration, backup restore or bulk u
 | Key | Default | Description |
 | --- | --- | --- |
 | `site.title` | `AGT Dispatch` | Browser tab title. |
-| `site.supportUrl` | `https://www.nms-agt.com/support` | Support link in the header and footer. |
+| `site.supportUrl` | `https://www.nms-agt.com/support` | Where **Report a bug or get support** in the header and **Support** in the AGT Links bar lead. |
 | `news.frontPageDays` | `60` | Days `GET /api/articles/front-page` covers (1–365); the front page itself lists every article. |
 | `news.pageSize` | `25` | Articles per page of older articles and search results (10–100). |
 | `session.rememberMe` | `false` | Offer **Keep me signed in on this device** on the sign-in page. See [Remember me](#remember-me). |
@@ -506,7 +506,7 @@ list's search field and **Filters** search.
   them and loads none of their scripts. The address is built on `site.publicUrl`, or on the address the page was
   opened at when it is not set. Restricted articles offer **Copy link** only: the link opens only for members who
   may read the article.
-- **Atom feed:** `/api/articles.atom`, linked in the footer, carries the 50 most recently published level-0 articles (RFC 4287) for feed readers and bots,
+- **Atom feed:** `/api/articles.atom`, linked in the AGT Links bar, carries the 50 most recently published level-0 articles (RFC 4287) for feed readers and bots,
   newest first, with links on `site.publicUrl`. It exists only while `site.publicUrl` is set in `config.yaml`, since
   a feed needs absolute links; restricted articles are never in it, whoever asks.
 - **Search, author pages and statistics** cover only what the reader may read: a visitor searches and counts level-0
@@ -576,7 +576,7 @@ name, an answer over `civilizations.maxBytes`) changes nothing; its reason is sh
 
 ## Embed
 
-Other sites can show Dispatch's latest public headlines in a frame. **Embed headlines**, in the footer of every page
+Other sites can show Dispatch's latest public headlines in a frame. **Embed headlines**, in the AGT Links bar at the bottom of every page
 while some site may frame the embed, builds the code: choose the options below, then **Copy code** or **Open preview**
 (the embed with those options in a new tab); the dialog says on which sites the code works. Or write it yourself,
 with your own address:
@@ -795,7 +795,7 @@ Set `server.trustProxy` to `true` or to the proxy's address, so the app sees the
 
 ## Credits
 
-The app bundles these fonts unmodified (`public/` and `public/fonts/`), with their licence files where the licence requires one. The AGT logo is © Alliance of Galactic Travellers, all rights reserved, and is used only in AGT apps.
+The app bundles these fonts unmodified (`core/public/` and `core/public/fonts/`), with their licence files where the licence requires one. The AGT logo is © Alliance of Galactic Travellers, all rights reserved, and is used only in AGT apps.
 
 - **NMS Futura** (`NMSFuturaProBook_Kerned.ttf`), the interface font. By No Man's Sky Community Developers & Designers (NMSCD), designer Blend3rman; licence notice © 2020 Hector Javier Gonzalez Rivera. The original game typeface is by Hello Games (No Man's Sky). Licence: [SIL Open Font License 1.1](public/fonts/NMSFuturaProBook-OFL.txt). Source: [NMSCD/No-Mans-Sky-Universal-Font](https://github.com/NMSCD/No-Mans-Sky-Universal-Font/blob/master/assets/font/NMSFuturaProBook_Kerned/Web-TT/NMSFuturaProBook_Kerned.ttf).
 - **NMS Glyphs Mono** (`NMS-Glyphs-Mono-fixed2026.ttf`), the portal glyphs. © 2017 Hello Games & Stephan van der Feest; portal glyph designs by Hello Games (No Man's Sky). Licence: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Source: [No Man's Sky Wiki: File:NMS-Glyphs-Mono.ttf](https://nms.miraheze.org/wiki/File:NMS-Glyphs-Mono.ttf). It is used unmodified and only non-commercially; because of its licence, this app must not be used commercially.

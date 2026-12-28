@@ -9,7 +9,7 @@ import { errorText } from '../lib/errors';
 import { authorHref, searchHref } from '../lib/pages';
 import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
-import { NavLink } from './NavLink';
+import { NavLink } from '@agt/core/ui/NavLink';
 
 type StatsState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kind: 'ready'; stats: ArticleStats };
 

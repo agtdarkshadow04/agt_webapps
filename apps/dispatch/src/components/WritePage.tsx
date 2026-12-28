@@ -19,7 +19,7 @@ import { ButtonDialog } from './ButtonDialog';
 import { ArticleHistory, latestNote } from './ArticleHistory';
 import { FormField } from './FormField';
 import { EditorPanelDialog } from './EditorPanelDialog';
-import { ButtonShapeIcon, CoverImageIcon, EyeIcon, EyeOffIcon, GuideIcon, ImagePlusIcon, SaveIcon, SendIcon, SlidersIcon } from './Icons';
+import { ButtonShapeIcon, CoverImageIcon, EyeIcon, EyeOffIcon, GuideIcon, ImagePlusIcon, SaveIcon, SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from './ImageDialog';
 import { Markdown, SafeImage } from './Markdown';
 import type { RichImageSettings } from './RichMarkdownEditor';

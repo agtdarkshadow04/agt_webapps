@@ -11,7 +11,7 @@ import { createArticle, findSimilarArticles, getCivilizations } from '../lib/wri
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { FormField } from './FormField';
-import { useDialog } from './useDialog';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface ImportDialogProps {
   translations: Translations;
@@ -160,7 +160,7 @@ export function ImportDialog({ translations: t, locale, maxLevel, publicUrl, onC
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div className="settings-modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-dialog-title" ref={dialogRef}>
+      <div id="import-dialog" className="settings-modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-dialog-title" ref={dialogRef}>
         <header className="settings-modal-header">
           <h2 id="import-dialog-title">{t.importArticles}</h2>
         </header>

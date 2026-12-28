@@ -8,9 +8,9 @@ import {
   TIME_ZONE_OPTIONS,
 } from '../lib/settings';
 import type { AppSettings, FontScale, Locale } from '../lib/settings';
-import { SettingsIcon, XIcon } from './Icons';
+import { SettingsIcon, XIcon } from '@agt/core/ui/Icons';
 import { getTranslations } from '../translations';
-import { useDialog } from './useDialog';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface SettingsModalProps {
   settings: AppSettings;

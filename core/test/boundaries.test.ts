@@ -7,8 +7,8 @@ import { describe, it } from 'node:test';
 // The core never depends on an app and never names one: apps are built on the core, not the other way round.
 
 const CORE = path.resolve('.');
-const files = readdirSync('server', { recursive: true, encoding: 'utf8' })
-  .map((name) => path.join('server', name)).filter((name) => /\.(ts|tsx|sql|css)$/.test(name));
+const files = ['lib', 'server', 'ui'].flatMap((folder) => readdirSync(folder, { recursive: true, encoding: 'utf8' })
+  .map((name) => path.join(folder, name))).filter((name) => /\.(ts|tsx|sql|css)$/.test(name));
 const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
 const apps = readdirSync('../apps', { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 

@@ -14,7 +14,7 @@ import { formatTranslation } from '../translations';
 import { ArticleHistory, latestNote } from './ArticleHistory';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormField } from './FormField';
-import { NavLink } from './NavLink';
+import { NavLink } from '@agt/core/ui/NavLink';
 import { RevisionDiff } from './RevisionDiff';
 import { TextField } from './TextField';
 

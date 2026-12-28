@@ -8,7 +8,7 @@ import { headerCheckbox } from '../lib/articleList';
 import { ariaSort } from '../lib/articleSort';
 import type { ArticleSort, ListSort } from '../lib/articleSort';
 import type { Translations } from '../translations';
-import { NavLink } from './NavLink';
+import { NavLink } from '@agt/core/ui/NavLink';
 
 export interface ArticleListProps {
   translations: Translations;

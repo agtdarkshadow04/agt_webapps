@@ -1,0 +1,425 @@
+/*
+ * The frame of every public page: the skip link, the header with its buttons, the page area and the AGT Links footer
+ * (SiteFrame.tsx). An app imports it after base.css and never restyles its classes (core/test/look.test.ts).
+ */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1000;
+  padding: 0.7rem 1rem;
+  color: var(--heading);
+  border: 1px solid var(--agt-red);
+  border-radius: var(--radius-sm);
+  background: #111;
+  transform: translateY(-180%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(15px);
+}
+
+.header-content {
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.8rem clamp(1rem, 4vw, 3rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header-divider {
+  height: 1px;
+  background: var(--agt-red);
+  box-shadow: 0 0 12px rgba(255, 5, 0, 0.42);
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.85rem;
+}
+
+/* The public header's brand is the home link: it keeps the lockup's look, with the base focus outline. */
+a.brand-lockup {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The brand text shrinks with an ellipsis instead of widening the page (UI-12). */
+.brand-lockup > div,
+.brand-text {
+  min-width: 0;
+}
+
+.brand-text,
+.brand-text > .brand-name,
+.brand-text > .product-name {
+  display: block;
+}
+
+.agt-emblem {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: 0 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(255, 5, 0, 0.32));
+}
+
+.brand-name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--agt-orange);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.product-name {
+  margin: 0.18rem 0 0;
+  overflow: hidden;
+  color: rgba(255, 180, 81, 0.72);
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .header-content {
+    min-height: 4.35rem;
+    /* At large text sizes the buttons wrap instead of widening the page (UI-12, A11Y-6). */
+    flex-wrap: wrap;
+  }
+
+  .agt-emblem {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+.main-content {
+  width: min(100%, 1600px);
+  margin: 0 auto;
+  padding: clamp(2.2rem, 5vw, 4.5rem) clamp(0.75rem, 4vw, 3rem) 5rem;
+  flex: 1;
+}
+
+/* Header buttons: the row on the right of the header. The app's own buttons first, then the standard buttons in
+   this order: account (apps with members), bug report, settings. Every rule starts with .header-actions, so
+   it outranks an app's own generic rules (an .icon size, a .site-header a colour) that come later in the cascade. */
+
+.header-actions {
+  min-width: 0;
+  /* On the right on a row of its own too, where a narrow window wraps it below the brand. */
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.2rem;
+}
+
+.header-actions .header-button {
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 0.5rem;
+  color: var(--agt-red);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.header-actions .header-button:hover,
+.header-actions .header-button:active {
+  color: var(--agt-red);
+}
+
+/* A button of the view that is open. */
+.header-actions .header-button[aria-current='page'] {
+  color: var(--heading);
+}
+
+/* How many things wait behind the button. */
+.header-actions .header-button-count {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.7rem;
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  color: #000;
+  background: var(--agt-orange);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1.1rem;
+  text-align: center;
+}
+
+.header-actions .header-button .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.header-actions .header-button:hover .icon {
+  transform: rotate(360deg) scale(1.15);
+}
+
+.header-actions .header-button:active .icon {
+  transform: rotate(720deg) scale(0.9);
+}
+
+.header-actions .header-button.account-button {
+  max-width: 14rem;
+}
+
+.header-actions .header-button.account-button:hover .icon,
+.header-actions .header-button.account-button:active .icon {
+  transform: scale(1.15);
+}
+
+.header-actions .header-button.settings-button .icon {
+  transition: transform 0.3s ease;
+}
+
+.header-actions .header-button.settings-button:hover .icon {
+  transform: rotate(180deg) scale(1.15);
+}
+
+.header-actions .header-button.settings-button:active .icon {
+  transform: rotate(-90deg) scale(0.9);
+}
+
+.header-actions .account-button-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.header-actions .account-button-name {
+  max-width: 11rem;
+  overflow: hidden;
+  color: var(--heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-actions .account-button-role {
+  color: var(--muted);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .header-actions {
+    max-width: 100%;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+
+  .header-actions .header-button .icon {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  /* The account button keeps its icon; its name and role stay in the accessible name but are not shown (as .sr-only). */
+  .header-actions .account-button-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* Footer: a fixed, collapsible bar of AGT links. The in-flow .site-footer only reserves room at the end of
+   the page, so the tab never covers content; .footer-panel is the fixed bar. Every rule starts with .site-footer, so it
+   outranks an app's generic rules. */
+
+.site-footer {
+  min-height: 2.5rem;
+  flex: 0 0 auto;
+}
+
+.site-footer .footer-panel {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  color: var(--footer-text);
+  transform: translateY(100%);
+  transition: transform 0.3s ease-in-out;
+}
+
+.site-footer .footer-panel.is-open {
+  transform: none;
+}
+
+.site-footer .footer-toggle {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding: 0.35rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--footer-text);
+  background: var(--footer-bg);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: background 0.15s ease;
+}
+
+.site-footer .footer-toggle:hover {
+  background: color-mix(in srgb, var(--footer-bg), #000 6%);
+}
+
+.site-footer .footer-toggle-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.site-footer .footer-body {
+  max-height: 70vh;
+  padding: 0.9rem 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  border-top: 1px solid var(--line-strong);
+  background: var(--footer-bg);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.site-footer .footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-footer .footer-links a,
+.site-footer .footer-link-button {
+  min-height: 1.5rem; /* WCAG 2.5.8 target size */
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  text-transform: inherit;
+}
+
+.site-footer .footer-links a:hover,
+.site-footer .footer-link-button:hover {
+  text-decoration: underline;
+}
+
+.site-footer .footer-separator {
+  color: color-mix(in srgb, var(--footer-text) 45%, transparent);
+}
+
+.site-footer .footer-note,
+.site-footer .footer-copyright {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.site-footer .footer-note a {
+  color: inherit;
+}
+
+.site-footer .footer-copyright {
+  letter-spacing: 0.12em;
+}
+
+/* The focus ring in the footer's own colour: the orange ring would vanish on orange. It is inside the tab, so it never
+   falls on the page behind it. */
+.site-footer .footer-panel :focus-visible {
+  outline-color: var(--footer-text);
+}
+
+.site-footer .footer-toggle:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The page's selection colours are the footer's own: swap them. */
+.site-footer .footer-panel ::selection {
+  color: var(--footer-bg);
+  background: var(--footer-text);
+}
+
+@media (min-width: 760px) {
+  .site-footer .footer-links {
+    font-size: 0.8rem;
+  }
+}

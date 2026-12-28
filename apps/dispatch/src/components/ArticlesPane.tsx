@@ -32,8 +32,8 @@ import type { ArticleListProps, ColumnSort, RowSelection } from './ArticleTable'
 import { FormField } from './FormField';
 import {
   DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, PenIcon, PinIcon, ReloadIcon, SearchIcon, SendIcon, ShieldCheckIcon, TrashIcon, UndoIcon, XIcon,
-} from './Icons';
-import { NavLink } from './NavLink';
+} from '@agt/core/ui/Icons';
+import { NavLink } from '@agt/core/ui/NavLink';
 import { PanelDialog } from './PanelDialog';
 import { RowMenu } from './RowMenu';
 import type { RowMenuItem } from './RowMenu';

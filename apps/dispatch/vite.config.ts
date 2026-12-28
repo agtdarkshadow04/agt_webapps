@@ -4,6 +4,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
+  // The logo, fonts and their licences are the core's, served at their own addresses.
+  publicDir: resolve(import.meta.dirname, '../../core/public'),
   build: {
     outDir: 'dist',
     sourcemap: true,

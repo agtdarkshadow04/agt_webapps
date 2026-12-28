@@ -10,7 +10,7 @@ for (const width of WIDTHS) {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await hasHorizontalScroll(page), 'page').toBe(false);
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await hasHorizontalScroll(page), 'settings dialog').toBe(false);
   });
@@ -25,7 +25,7 @@ test('no horizontal scroll at 300 px with the 2× font scale', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).not.toBe('16px');
   expect(await hasHorizontalScroll(page), 'page at 2×').toBe(false);
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   expect(await hasHorizontalScroll(page), 'settings dialog at 2×').toBe(false);
 });
 

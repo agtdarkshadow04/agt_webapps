@@ -11,7 +11,7 @@ import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
 import { Byline } from './ArticleTable';
 import { Markdown, SafeImage } from './Markdown';
-import { NavLink } from './NavLink';
+import { NavLink } from '@agt/core/ui/NavLink';
 import { ShareLinks } from './ShareLinks';
 
 interface ArticlePageProps {

@@ -1,0 +1,88 @@
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { formatTranslation } from '../lib/translations';
+import type { CoreTranslations } from '../lib/translations';
+import { HeaderButton } from './HeaderButton';
+import { BugIcon, SettingsIcon, UserIcon } from './Icons';
+import { NavLink } from './NavLink';
+
+/** The Account button: of the signed-in member, or a visitor's way to the sign-in page. */
+export type HeaderAccount =
+  | { name: string; /** Translated. */ role: string; dialog: { id: string; open: boolean }; onOpen: () => void }
+  | { signInHref: string; onSignIn: () => void; /** Whether the sign-in page is the one shown. */ current: boolean };
+
+export interface SiteHeaderProps {
+  t: CoreTranslations;
+  productName: string;
+  /** Opens the front page in place. */
+  onHome: () => void;
+  /** The app's own `HeaderButton`s, before the standard ones. */
+  buttons?: ReactNode;
+  /** Left out by an app without members, and while the app does not know yet who is signed in. */
+  account?: HeaderAccount;
+  supportUrl: string;
+  settings: { dialog: { id: string; open: boolean }; onOpen: () => void };
+}
+
+/**
+ * The header of every AGT app: the brand, which links home, then the app's own buttons, and always last Account, Bug
+ * report and Settings, in this order.
+ */
+export function SiteHeader({ t, productName, onHome, buttons, account, supportUrl, settings }: SiteHeaderProps) {
+  const headerRef = useRef<HTMLElement>(null);
+  // `--header-height` places what stays below the header while the page scrolls: it wraps and grows with the text size.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return undefined;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty('--header-height', `${header.offsetHeight}px`));
+    observer.observe(header);
+    return () => { observer.disconnect(); root.style.removeProperty('--header-height'); };
+  }, []);
+
+  return (
+    <header className="site-header" ref={headerRef}>
+      <div className="header-content">
+        <NavLink className="brand-lockup" href="/" onNavigate={onHome}>
+          <img className="agt-emblem" src="/AgtOfficialLogo.webp" alt="" aria-hidden="true" />
+          <span className="brand-text">
+            <span className="brand-name">{t.brandName}</span>
+            <span className="product-name">{productName}</span>
+            <span className="sr-only">{t.homeLink}</span>
+          </span>
+        </NavLink>
+
+        <div className="header-actions">
+          {buttons}
+          {account && ('name' in account ? (
+            <button
+              className="header-button account-button"
+              type="button"
+              onClick={account.onOpen}
+              title={formatTranslation(t.accountOf, { name: account.name, role: account.role })}
+              aria-haspopup="dialog"
+              aria-expanded={account.dialog.open}
+              aria-controls={account.dialog.id}
+            >
+              <UserIcon />
+              {/* No aria-label: the accessible name starts with the visible name and role (WCAG 2.5.3). */}
+              <span className="account-button-text">
+                <span className="account-button-name">{account.name}</span>
+                <span className="account-button-role">{account.role}</span>
+              </span>
+              <span className="sr-only">{t.account}</span>
+            </button>
+          ) : (
+            <HeaderButton className="account-button" icon={<UserIcon />} label={t.signIn} href={account.signInHref}
+              onNavigate={account.onSignIn} current={account.current} />
+          ))}
+          <a className="header-button bug-link" href={supportUrl} target="_blank" rel="noopener noreferrer" aria-label={t.reportBug} title={t.reportBug}>
+            <BugIcon />
+          </a>
+          <HeaderButton className="settings-button" icon={<SettingsIcon />} label={t.settings} dialog={settings.dialog} onClick={settings.onOpen} />
+        </div>
+      </div>
+      <div className="header-divider" />
+    </header>
+  );
+}

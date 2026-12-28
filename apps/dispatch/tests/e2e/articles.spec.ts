@@ -188,7 +188,7 @@ test.describe('reading', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'E2E restricted briefing' })).toBeVisible();
     await page.getByRole('link', { name: 'Back to the front page' }).click();
 
-    await page.getByRole('button', { name: /Your account/ }).click();
+    await page.getByRole('button', { name: / Account$/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'You are signed out.' })).toBeVisible();
     await expect(page.getByText('E2E restricted briefing')).toHaveCount(0);
@@ -212,7 +212,7 @@ test.describe('a changing reader', () => {
       return handled;
     });
     await page.getByRole('button', { name: 'Show more articles' }).click();
-    await page.getByRole('button', { name: /Your account/ }).click();
+    await page.getByRole('button', { name: / Account$/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'You are signed out.' })).toBeVisible();
     await expect(rowOf(page, 'E2E recent expedition')).toBeVisible();
