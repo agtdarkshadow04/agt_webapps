@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+
+// Every app looks the same: the core holds the logo, the fonts and the shared styles, and an app only adds to them.
+
+/** SHA-256 of the logo, the fonts and their licences, which are kept as their makers supplied them. */
+const ASSETS: Record<string, string> = {
+  'AgtOfficialLogo.webp': '8bed1e5481a7ca2fc47728d67cebaa7a0e86412499b886d5755ed99bc9456674',
+  'NMSFuturaProBook_Kerned.ttf': '08ad168f7fe58780fcb11c9369c9762ab83f30356fe4192ed60050a216a9798b',
+  'NMS-Glyphs-Mono-fixed2026.ttf': 'bd996c81bd0c4660adf10087335ab9fd1ce420c2036ed2346676c68e8ce387fc',
+  'fonts/TwemojiCountryFlags.woff2': '9f04f14429bb6a9f415c7a4dd902a918d7e81a4f7526c415496fdb063954e3b8',
+  'fonts/NMSFuturaProBook-OFL.txt': 'e77bd97ea16773878878adbf0ac357fe1b355bdf50ca2042580240e0e0eba68c',
+  'fonts/TwemojiCountryFlags-LICENSE.md': 'f12e4dfd8d656f0134ae2d54ff9683a0fdb15dd9e7814352ff3cad80d1e28c3d',
+};
+
+const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const read = (file: string) => withoutComments(readFileSync(file, 'utf8'));
+const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(?=[^{}]*\{)/gi)].map((match) => match[1]));
+
+const base = read('ui/base.css');
+const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
+/** The frame's own classes; `icon` and `is-open` are general names. */
+const frame = new Set([...classesIn(read('ui/frame.css'))].filter((name) => !['icon', 'is-open'].includes(name)));
+
+const appStyles = readdirSync('../apps').flatMap((app) => {
+  const src = path.join('../apps', app, 'src');
+  if (!existsSync(src)) return [];
+  return readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.css')).map((name) => path.join(src, name));
+});
+
+describe('the shared look', () => {
+  it('ships the logo, the fonts and their licences unchanged', () => {
+    for (const [file, sha256] of Object.entries(ASSETS)) {
+      assert.equal(createHash('sha256').update(readFileSync(path.join('public', file))).digest('hex'), sha256, file);
+    }
+    // NMS Alphabet's licence forbids hosting it as a web font.
+    assert.equal(existsSync('public/nms-alphabet.ttf'), false);
+  });
+
+  it('is never redefined by an app: no token, no font and none of the frame', () => {
+    assert.ok(tokens.has('--agt-orange') && tokens.has('--footer-bg'), 'the tokens were read');
+    assert.ok(frame.has('site-header') && frame.has('header-button') && frame.has('footer-toggle'), 'the frame was read');
+    assert.ok(appStyles.length > 0);
+    for (const file of appStyles) {
+      const css = read(file);
+      assert.doesNotMatch(css, /@font-face/, `${file} declares a font`);
+      for (const [, name] of css.matchAll(/(--[\w-]+)\s*:/g)) assert.ok(!tokens.has(name), `${file} redefines ${name}`);
+      for (const name of classesIn(css)) assert.ok(!frame.has(name), `${file} restyles .${name}, which is the core's`);
+    }
+  });
+
+  it('comes first in every app', () => {
+    for (const app of readdirSync('../apps')) {
+      assert.match(readFileSync(path.join('../apps', app, 'src/styles.css'), 'utf8'),
+        /^@import '@agt\/core\/ui\/base\.css';\n@import '@agt\/core\/ui\/frame\.css';\n/, app);
+    }
+  });
+});

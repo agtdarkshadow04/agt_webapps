@@ -7,10 +7,10 @@ import { changeMemberPassword, memberSignOut } from '../lib/memberApi';
 import { newPasswordError } from '../lib/validation';
 import type { Translations } from '../translations';
 import { pageHref } from '../lib/pages';
-import { NavLink } from './NavLink';
+import { NavLink } from '@agt/core/ui/NavLink';
 import { TextField } from './TextField';
-import { UserIcon, XIcon } from './Icons';
-import { useDialog } from './useDialog';
+import { UserIcon, XIcon } from '@agt/core/ui/Icons';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface AccountDialogProps {
   member: MemberSession;

@@ -7,8 +7,8 @@ import type { EmbedOptions, EmbedTheme } from '../lib/embed';
 import { LOCALES, formatTranslation, getTranslations } from '../translations';
 import type { Locale, Translations } from '../translations';
 import { FormField } from './FormField';
-import { ExternalLinkIcon } from './Icons';
-import { useDialog } from './useDialog';
+import { ExternalLinkIcon } from '@agt/core/ui/Icons';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface EmbedDialogProps {
   translations: Translations;
@@ -78,7 +78,7 @@ export function EmbedDialog({ translations: t, locale, publicUrl, origins, onClo
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="settings-modal embed-modal" role="dialog" aria-modal="true" aria-labelledby="embed-dialog-title" ref={dialogRef}>
+      <div id="embed-dialog" className="settings-modal embed-modal" role="dialog" aria-modal="true" aria-labelledby="embed-dialog-title" ref={dialogRef}>
         <header className="settings-modal-header">
           <h2 id="embed-dialog-title">{t.embedHeadlines}</h2>
         </header>

@@ -40,6 +40,12 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   the other. A 1.x database is upgraded at the first start.
 - **Backups have format version 2**, with those separate versions in `manifest.json`. Backups of 1.x can still be
   restored; 1.x can't restore the new ones.
+- **The header ends with the same buttons as every AGT app:** Account, Bug report and Settings, in that order, after
+  Dispatch's own. On phones the buttons are on the right
+  ([agt_webapps#1](https://github.com/agtdarkshadow04/agt_webapps/issues/1)).
+- **The footer is now the AGT Links bar**, a tab at the bottom of the window. It opens the AGT links, the Atom feed,
+  **Embed headlines** and the copyright line, and closes with Escape or when the keyboard moves back to the page
+  ([agt_webapps#2](https://github.com/agtdarkshadow04/agt_webapps/issues/2)).
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.
 - **Every write under `/api/` is checked for the `x-agt-request: 1` header first.** Without it, first-run setup and the

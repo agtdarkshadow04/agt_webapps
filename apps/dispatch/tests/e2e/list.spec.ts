@@ -323,7 +323,7 @@ test('the List is the only layout: a Feed saved by an earlier build is ignored, 
   await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeAttached();
   await expect(page.locator('.list-table')).toBeVisible();
   await expect(page.getByRole('table', { name: 'Latest news' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await expect(settings.getByLabel('Language')).toBeVisible();
   await expect(settings.getByLabel('Article layout')).toHaveCount(0);

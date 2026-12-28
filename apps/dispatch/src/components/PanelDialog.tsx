@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { XIcon } from './Icons';
-import { useDialog } from './useDialog';
+import { XIcon } from '@agt/core/ui/Icons';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface PanelDialogProps {
   id: string;

@@ -176,6 +176,7 @@ test('the footer\'s Embed headlines builds, copies and previews the code', async
   const category = firstCategory();
   await page.goto('/');
   const opener = page.getByRole('contentinfo').getByRole('button', { name: 'Embed headlines' });
+  await page.getByRole('button', { name: 'AGT Links' }).click();
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Embed headlines' });
   await expect(dialog.getByText(`The code works on ${E2E_EMBED_HOST_ORIGIN}.`)).toBeVisible();
@@ -229,11 +230,13 @@ test('Embed headlines is hidden while no site may frame the embed, and says when
     await route.fulfill({ response, json: { ...await response.json(), embedOrigins: origins } });
   });
   await page.goto('/');
+  await page.getByRole('button', { name: 'AGT Links' }).click();
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Atom feed' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Embed headlines' })).toHaveCount(0);
 
   origins = ['*'];
   await page.reload();
+  await page.getByRole('button', { name: 'AGT Links' }).click();
   await page.getByRole('button', { name: 'Embed headlines' }).click();
   await expect(page.getByRole('dialog').getByText('The code works on any site.')).toBeVisible();
 });

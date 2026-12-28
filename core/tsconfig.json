@@ -1,18 +1,19 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "skipLibCheck": true,
     "isolatedModules": true,
     "esModuleInterop": true,
     "noEmit": true,
+    "jsx": "react-jsx",
     "strict": true,
     "types": ["node"],
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server", "test"]
+  "include": ["lib", "server", "test", "ui"]
 }

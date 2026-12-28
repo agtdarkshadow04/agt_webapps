@@ -10,7 +10,7 @@ import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { FormField } from './FormField';
 import { TextField } from './TextField';
-import { useDialog } from './useDialog';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface ImageDialogProps {
   translations: Translations;

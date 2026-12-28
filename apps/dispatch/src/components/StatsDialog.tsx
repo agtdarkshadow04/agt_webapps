@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import type { ListFilters } from '../lib/articleList';
 import type { Translations } from '../translations';
-import { ChartIcon, XIcon } from './Icons';
+import { ChartIcon, XIcon } from '@agt/core/ui/Icons';
 import { StatsPanel } from './StatsPanel';
-import { useDialog } from './useDialog';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface StatsDialogProps {
   readerKey: string;

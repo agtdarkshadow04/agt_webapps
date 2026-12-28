@@ -1,9 +1,10 @@
-@import './agt-base.css';
+@import '@agt/core/ui/base.css';
+@import '@agt/core/ui/frame.css';
 
 /*
- * AGT Dispatch styles. The AGT base stylesheet (UI-16) above holds the tokens, fonts, page background and
- * shared components (buttons, fields, modals, notes); this file only adds the app's own rules and never redefines a
- * token. Admin-only rules are in src/admin/admin.css.
+ * AGT Dispatch styles. The core's stylesheets above hold the look every app shares: the tokens, fonts, page background
+ * and shared components (base.css), and the header, footer and page frame (frame.css). This file only adds the app's own
+ * rules: it never redefines a token or restyles the frame. Admin-only rules are in src/admin/admin.css.
  */
 
 button,
@@ -24,49 +25,9 @@ a {
   color: var(--agt-orange);
 }
 
-.brand-lockup,
-.header-actions {
-  display: flex;
-  align-items: center;
-}
-
-.brand-lockup {
-  min-width: 0;
-  gap: 0.85rem;
-}
-
-/* The public header's brand is the home link (#37): it keeps the lockup's look, with the base focus outline. */
-a.brand-lockup {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* The brand text shrinks with an ellipsis instead of widening the page (UI-12). */
-.brand-lockup > div,
-.brand-text {
-  min-width: 0;
-}
-
-.brand-text,
-.brand-text > .brand-name,
-.brand-text > .product-name {
-  display: block;
-}
-
-.product-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.brand-name,
-.product-name,
 .eyebrow {
   margin: 0;
   text-transform: uppercase;
-}
-
-.eyebrow {
   color: rgba(255, 180, 81, 0.67);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.62rem;
@@ -74,40 +35,7 @@ a.brand-lockup {
   letter-spacing: 0.23em;
 }
 
-.header-actions {
-  flex: 0 0 auto;
-  justify-content: flex-end;
-  gap: 1.2rem;
-}
-
-/* The header's round icon links and buttons (UI-7). */
-.icon-link {
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--agt-red);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.icon-link .icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.icon-link:hover .icon {
-  transform: rotate(360deg) scale(1.15);
-}
-
-/* The Write button's own page is marked like a current link (#55). */
-.icon-link[aria-current='page'] {
-  color: #fff;
-}
-
-/* The Moderation button's count of what waits (#55): the accessible name carries it, so the badge is hidden. */
+/* A toolbar button's count (#55): the accessible name carries it, so the badge is hidden. */
 .badge-button {
   position: relative;
 }
@@ -136,77 +64,6 @@ a.brand-lockup {
   box-shadow: var(--shadow);
 }
 
-.app-shell {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-.skip-link {
-  position: fixed;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 1000;
-  padding: 0.7rem 1rem;
-  color: #fff;
-  border: 1px solid var(--agt-red);
-  border-radius: var(--radius-sm);
-  background: #111;
-  transform: translateY(-180%);
-  transition: transform 0.15s ease;
-}
-.skip-link:focus {
-  transform: translateY(0);
-}
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: rgba(0, 0, 0, 0.74);
-  backdrop-filter: blur(15px);
-}
-.header-content {
-  width: 100%;
-  min-height: 5rem;
-  padding: 0.8rem clamp(1rem, 4vw, 3rem);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.header-divider {
-  height: 1px;
-  background: var(--agt-red);
-  box-shadow: 0 0 12px rgba(255, 5, 0, 0.42);
-}
-.agt-emblem {
-  width: 2.8rem;
-  height: 2.8rem;
-  flex: 0 0 auto;
-  object-fit: contain;
-  filter: drop-shadow(0 0 10px rgba(255, 5, 0, 0.32));
-}
-.brand-name {
-  overflow: hidden;
-  color: var(--agt-orange);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.product-name {
-  margin-top: 0.18rem;
-  color: rgba(255, 180, 81, 0.72);
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 0.28em;
-}
-.main-content {
-  width: min(100%, 1600px);
-  margin: 0 auto;
-  padding: clamp(2.2rem, 5vw, 4.5rem) clamp(0.75rem, 4vw, 3rem) 5rem;
-  flex: 1;
-}
 .maintenance-notice {
   position: sticky;
   top: 0;
@@ -250,72 +107,6 @@ a.brand-lockup {
   margin: 0.45rem 0 0;
   color: var(--muted);
   line-height: 1.6;
-}
-.site-footer {
-  margin-top: auto;
-  color: #000;
-  background: var(--agt-orange);
-}
-.footer-content {
-  width: 100%;
-  padding: 3rem clamp(1.5rem, 4vw, 3rem);
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.footer-links {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  row-gap: 0.5rem;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.footer-separator {
-  margin-right: 0.5rem;
-  margin-left: 0.25rem;
-  color: rgba(0, 0, 0, 0.4);
-}
-.footer-copyright {
-  margin: 0;
-  font-size: 0.5625rem;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-align: center;
-  text-transform: uppercase;
-}
-.site-footer a {
-  color: inherit;
-  text-decoration: none;
-  transition: opacity 0.15s ease;
-}
-.site-footer a:hover {
-  opacity: 0.6;
-}
-.site-footer a:focus-visible {
-  outline-color: #000;
-}
-/* Embed headlines (#36): a button that opens a dialog, looking like the footer's links. */
-.site-footer .footer-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-.site-footer .footer-button:hover {
-  opacity: 0.6;
-}
-.site-footer .footer-button:focus-visible {
-  outline-color: #000;
 }
 .settings-modal {
   width: min(100%, 64rem);
@@ -476,24 +267,6 @@ a.brand-lockup {
   }
 }
 @media (max-width: 760px) {
-  .header-content {
-    min-height: 4.35rem;
-    /* At large font scales the actions wrap instead of widening the page (UI-12, A11Y-6). */
-    flex-wrap: wrap;
-  }
-
-  .agt-emblem {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
-  .header-actions {
-    /* Six buttons at the 2× text size wrap onto a second row rather than widen the page (#55, UI-12). */
-    max-width: 100%;
-    flex-wrap: wrap;
-    gap: 0.9rem;
-  }
-
   .settings-modal-footer {
     flex-wrap: wrap;
   }
@@ -520,37 +293,6 @@ a.brand-lockup {
 
 .member-status {
   margin-bottom: 1rem;
-}
-
-.account-button {
-  gap: 0.5rem;
-  max-width: 14rem;
-}
-
-.account-button-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.15;
-  text-align: left;
-}
-
-.account-button-name {
-  max-width: 11rem;
-  overflow: hidden;
-  color: #fff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.account-button-role {
-  color: var(--muted);
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .sign-in-page {
@@ -667,16 +409,6 @@ a.brand-lockup {
 }
 
 @media (max-width: 640px) {
-  /* The account button keeps its icon; its text is still read out, but not shown, on narrow screens. */
-  .account-button-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
   .account-details div {
     grid-template-columns: 1fr;
     gap: 0.15rem;

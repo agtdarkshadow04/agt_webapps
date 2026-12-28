@@ -1,4 +1,4 @@
-@import '../agt-base.css';
+@import '@agt/core/ui/base.css';
 
 /*
  * The embed (#12, plan §8): a headline list in another site's frame. It uses the base stylesheet's tokens and fonts

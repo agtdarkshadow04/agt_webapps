@@ -61,7 +61,7 @@ test('AGT sign-in: the choice of account, a sign-in, a refused tier, the Admin\'
 
     // An AGT sign-in, with a password that has quotes, a comma, + and \ (sent unchanged).
     await agtSignIn(page, 'Vega Editor', 'Vega "Star", +1\\');
-    const account = page.getByRole('button', { name: 'Your account: Vega Editor Editor' });
+    const account = page.getByRole('button', { name: 'Vega Editor Editor Account' });
     await expect(account).toBeVisible();
     await account.click();
     const dialog = page.getByRole('dialog', { name: 'Your account' });

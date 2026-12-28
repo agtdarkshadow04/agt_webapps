@@ -150,7 +150,7 @@ test('My images lists the member\'s uploads, filters unused ones and deletes one
   const spare = await uploaded.json() as { id: string };
 
   await page.goto('/');
-  await page.getByRole('button', { name: /^Your account:/ }).click();
+  await page.getByRole('button', { name: / Account$/ }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'My images' }).click();
   await expect(page).toHaveURL(/\?page=images$/);
   await expect(page.getByRole('heading', { level: 1, name: 'My images' })).toBeFocused();

@@ -5,7 +5,7 @@ import type { ButtonAlignment, ButtonStyle } from '../lib/buttons';
 import { fieldErrorText } from '../lib/errors';
 import type { Translations } from '../translations';
 import { TextField } from './TextField';
-import { useDialog } from './useDialog';
+import { useDialog } from '@agt/core/ui/useDialog';
 
 interface ButtonDialogProps {
   translations: Translations;

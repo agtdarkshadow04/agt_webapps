@@ -5,7 +5,7 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
 
 | Folder | What it holds |
 | --- | --- |
-| `core/` | `@agt/core`: what every app shares. `server/`: starting and running an app's server (`AppDefinition` in `app.ts` is what an app tells it about itself), the one table of routes (`route.ts`), from which access, limits, auditing and data writes follow, security headers, error handling, passwords, first-run setup and Admin sign-in, the API document, `config.yaml` and the dashboard settings with their routes, backup and restore with its lock and ZIP files, the server log and audit log with their routes, opening SQLite and running the separate lists of migrations of the core and the app (`schema.ts`). Apps import `@agt/core/server/<file>`, and esbuild bundles it into their server |
+| `core/` | `@agt/core`: what every app shares. `server/`: starting and running an app's server (`AppDefinition` in `app.ts` is what an app tells it about itself), the one table of routes (`route.ts`), from which access, limits, auditing and data writes follow, security headers, error handling, passwords, first-run setup and Admin sign-in, the API document, `config.yaml` and the dashboard settings with their routes, backup and restore with its lock and ZIP files, the server log and audit log with their routes, opening SQLite and running the separate lists of migrations of the core and the app (`schema.ts`). Apps import `@agt/core/server/<file>`, and esbuild bundles it into their server. `ui/`: the look and the parts of the pages: `base.css` (tokens, fonts, buttons, fields, dialogs, notes), `frame.css` and `SiteFrame.tsx` (the header with its standard buttons, the page area and the AGT Links footer), `HeaderButton`, `NavLink`, `useDialog` and every icon. `lib/`: code without React, so far the languages and the core's own strings. `public/`: the logo and the fonts, which every app serves (`publicDir` in its Vite config) |
 | `apps/dispatch/` | AGT Dispatch, the first app. The core is taken out of it step by step |
 | `.github/` | CI for every app, and the release checklist |
 
@@ -16,7 +16,9 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
 1. An app never copies or changes core code. If something is missing, add it to the core. The core never depends on an
    app or names one: an app passes in what the core needs (`core/test/boundaries.test.ts` checks it).
 2. When a second app needs a feature, the feature moves into a library.
-3. An app overrides the shared look or behaviour only with a documented deviation.
+3. An app overrides the shared look or behaviour only with a documented deviation. `core/test/look.test.ts` fails when an
+   app redefines a token or a font, or restyles the page frame, and the compiler refuses an app's string that replaces
+   one of the core's.
 4. Before building a part: reuse working code from the current apps, else a well-maintained package, else build it.
 5. A mistake that happens twice becomes an automatic check, not another rule here.
 

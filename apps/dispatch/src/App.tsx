@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { HeaderButton } from '@agt/core/ui/HeaderButton';
+import { ChartIcon, PenIcon, TagIcon, UndoIcon, UploadIcon } from '@agt/core/ui/Icons';
+import { NavLink } from '@agt/core/ui/NavLink';
+import type { FooterEntry } from '@agt/core/ui/SiteFooter';
+import { SiteFrame } from '@agt/core/ui/SiteFrame';
+import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
 import type { MemberSession, PublicSettings } from './lib/api';
 import { ApiError, apiRequest } from './lib/client';
 import { errorText } from './lib/errors';
@@ -18,13 +24,11 @@ import { ArticlePage } from './components/ArticlePage';
 import { AuthorPage } from './components/AuthorPage';
 import { ArticlesPane } from './components/ArticlesPane';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { BugIcon, ChartIcon, PenIcon, SettingsIcon, TagIcon, UndoIcon, UploadIcon, UserIcon } from './components/Icons';
 import { MyImagesPage } from './components/MyImagesPage';
 import { MaintenanceNotice } from './components/MaintenanceNotice';
 import { CategoriesPanel } from './components/CategoriesPanel';
 import { ImportDialog } from './components/ImportDialog';
 import { PanelDialog } from './components/PanelDialog';
-import { NavLink } from './components/NavLink';
 import { SettingsModal } from './components/SettingsModal';
 import { SignInPage } from './components/SignInPage';
 import { EmbedDialog } from './components/EmbedDialog';
@@ -48,16 +52,6 @@ const linkOrNull = (value: string) => safeHttpUrl(value);
 
 function App() {
   const [settings, setSettings] = useState(loadSettings);
-  const headerRef = useRef<HTMLElement>(null);
-  // The header's height, which wraps and grows with the text size, places the pinned list toolbar below it.
-  useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => root.style.setProperty('--header-height', `${header.offsetHeight}px`));
-    observer.observe(header);
-    return () => { observer.disconnect(); root.style.removeProperty('--header-height'); };
-  }, []);
   const [publicSettings, setPublicSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
   const [view, setView] = useState<View>(() => viewFromSearch(window.location.search));
@@ -203,7 +197,6 @@ function App() {
     document.title = publicSettings.siteTitle || translations.productName;
   }, [settings.fontScale, settings.locale, translations.productName, publicSettings.siteTitle]);
 
-  const supportUrl = linkOrNull(publicSettings.supportUrl);
   /** Who reads: the front page and articles load again when it changes (sign-in, sign-out, plan §3). */
   const readerKey = member ? `${member.id}:${member.securityLevel}` : member === null ? 'visitor' : 'pending';
   const onLoginPage = view.kind === 'page' && view.page === 'login';
@@ -245,377 +238,232 @@ function App() {
   };
   /** The Atom feed exists only with `site.publicUrl` (#10). */
   const hasFeed = publicSettings.publicUrl !== null;
-  // The AGT footer (#35): the AGT Event Calendar's links, with Support on `site.supportUrl` and the Atom feed last.
-  const footerLinks = [
-    { href: 'https://www.nms-agt.com', label: translations.home },
-    { href: 'https://www.nms-agt.com/about-the-agt', label: translations.about },
-    { href: 'https://www.nms-agt.com/team', label: translations.team },
-    { href: 'https://www.nms-agt.com/contribute', label: translations.contribute },
-    { href: 'https://www.nms-agt.com/agt-galactic-archives', label: translations.galacticArchives },
-    { href: 'https://www.nms-agt.com/engage', label: translations.engage },
-    { href: 'https://www.nms-agt.com/agt-navi', label: translations.agtNavi },
-    { href: 'https://www.nms-agt.com/terms', label: translations.terms },
-    { href: supportUrl, label: translations.support },
-    { href: 'https://www.nms-agt.com/terms/copyright', label: translations.copyright },
-  ].filter((link): link is { href: string; label: string } => link.href !== null)
-    .map((link) => ({ ...link, external: true }))
-    .concat(hasFeed ? [{ href: '/api/articles.atom', label: translations.atomFeed, external: false }] : []);
+  const footerEntries: FooterEntry[] = [];
+  if (hasFeed) footerEntries.push({ label: translations.atomFeed, href: '/api/articles.atom', type: 'application/atom+xml' });
+  // Embed headlines (#36): only while some site may frame the embed (`embed.allowedOrigins`, EMB-2).
+  if (publicSettings.embedOrigins.length > 0) {
+    footerEntries.push({
+      label: translations.embedHeadlines, dialog: { id: 'embed-dialog', open: showEmbed }, onClick: () => setShowEmbed(true),
+    });
+  }
+  let account: HeaderAccount | undefined;
+  if (member) {
+    account = {
+      name: member.displayName, role: translations[`role.${member.role}`],
+      dialog: { id: 'account-dialog', open: showAccount }, onOpen: () => setShowAccount(true),
+    };
+  } else if (member === null) {
+    account = { signInHref: pageHref('login'), onSignIn: openSignIn, current: onLoginPage };
+  }
+  const headerButtons = (
+    <>
+      {writer && (
+        <HeaderButton icon={<PenIcon />} label={translations.writeArticle} href={writeHref(null)} onNavigate={() => openWrite(null)}
+          current={view.kind === 'write' && view.id === null} />
+      )}
+      {writer && (
+        <HeaderButton icon={<UploadIcon />} label={translations.importArticles} dialog={{ id: 'import-dialog', open: showImport }}
+          onClick={() => setShowImport(true)} />
+      )}
+      {sentBack > 0 && (
+        <HeaderButton icon={<UndoIcon />} label={sentBackLabel} count={sentBack} href={viewHref(sentBackView)}
+          onNavigate={() => navigate(sentBackView)} current={view.kind === 'search' && viewHref(view) === viewHref(sentBackView)} />
+      )}
+      {chief && (
+        <HeaderButton icon={<TagIcon />} label={translations.categoriesHeading}
+          dialog={{ id: 'categories-dialog', open: dialog?.kind === 'categories' }} onClick={() => setHeaderDialog({ kind: 'categories' })} />
+      )}
+      <HeaderButton icon={<ChartIcon />} label={translations.statsHeading} dialog={{ id: 'stats-dialog', open: dialog?.kind === 'stats' }}
+        onClick={() => setHeaderDialog({ kind: 'stats' })} />
+    </>
+  );
 
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
-        {translations.skipToContent}
-      </a>
+    <SiteFrame
+      t={translations}
+      productName={translations.productName}
+      onHome={showHome}
+      buttons={headerButtons}
+      account={account}
+      supportUrl={linkOrNull(publicSettings.supportUrl)}
+      settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
+      footerEntries={footerEntries}
+      view={viewHref(view)}
+      notice={<MaintenanceNotice className="maintenance-notice" text={translations.maintenanceNotice} />}
+      dialogs={<>
+        {dialog?.kind === 'categories' && chief && (
+          <PanelDialog id="categories-dialog" title={translations.categoriesHeading} icon={<TagIcon />}
+            closeLabel={translations.closeCategories} onClose={closeDialog}>
+            <CategoriesPanel translations={translations} />
+          </PanelDialog>
+        )}
 
-      <header className="site-header" ref={headerRef}>
-        <div className="header-content">
-          <NavLink className="brand-lockup" href="/" onNavigate={showHome}>
-            <img className="agt-emblem" src="/AgtOfficialLogo.webp" alt="" aria-hidden="true" />
-            <span className="brand-text">
-              <span className="brand-name">{translations.brandName}</span>
-              <span className="product-name">{translations.productName}</span>
-              <span className="sr-only">{translations.homeLink}</span>
-            </span>
-          </NavLink>
-
-          <div className="header-actions">
-            {writer && (
-              <a
-                className="icon-link"
-                href={writeHref(null)}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  openWrite(null);
-                }}
-                aria-label={translations.writeArticle}
-                aria-current={view.kind === 'write' && view.id === null ? 'page' : undefined}
-                title={translations.writeArticle}
-              >
-                <PenIcon />
-              </a>
-            )}
-            {writer && (
-              <button
-                className="icon-link"
-                type="button"
-                onClick={() => setShowImport(true)}
-                aria-label={translations.importArticles}
-                aria-haspopup="dialog"
-                aria-expanded={showImport}
-                aria-controls="import-dialog"
-                title={translations.importArticles}
-              >
-                <UploadIcon />
-              </button>
-            )}
-            {sentBack > 0 && (
-              <a
-                className="icon-link badge-button"
-                href={viewHref(sentBackView)}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  openSearch(sentBackView.kind === 'search' ? sentBackView.filters : emptyFilters());
-                }}
-                aria-current={view.kind === 'search' && viewHref(view) === viewHref(sentBackView) ? 'page' : undefined}
-                title={sentBackLabel}
-              >
-                <UndoIcon />
-                {/* The name is this text, not an aria-label, so the visible count is part of it (WCAG 2.5.3). */}
-                <span className="sr-only">{sentBackLabel}</span>
-                <span className="header-badge" aria-hidden="true">{sentBack}</span>
-              </a>
-            )}
-            {chief && (
-              <button
-                className="icon-link"
-                type="button"
-                onClick={() => setHeaderDialog({ kind: 'categories' })}
-                aria-label={translations.categoriesHeading}
-                aria-haspopup="dialog"
-                aria-expanded={dialog?.kind === 'categories'}
-                aria-controls="categories-dialog"
-                title={translations.categoriesHeading}
-              >
-                <TagIcon />
-              </button>
-            )}
-            <button
-              className="icon-link"
-              type="button"
-              onClick={() => setHeaderDialog({ kind: 'stats' })}
-              aria-label={translations.statsHeading}
-              aria-haspopup="dialog"
-              aria-expanded={dialog?.kind === 'stats'}
-              aria-controls="stats-dialog"
-              title={translations.statsHeading}
-            >
-              <ChartIcon />
-            </button>
-            {supportUrl && (
-              <a
-                className="icon-link"
-                href={supportUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={translations.contactSupport}
-                title={translations.contactSupport}
-              >
-                <BugIcon />
-              </a>
-            )}
-            {member ? (
-              <button
-                className="icon-link account-button"
-                type="button"
-                onClick={() => setShowAccount(true)}
-                title={formatTranslation(translations.openAccount, { name: member.displayName, role: translations[`role.${member.role}`] })}
-                aria-haspopup="dialog"
-                aria-expanded={showAccount}
-                aria-controls="account-dialog"
-              >
-                <UserIcon />
-                {/* The accessible name is the visible text, after a hidden "Your account" (WCAG 2.5.3). */}
-                <span className="sr-only">{translations.accountTitle}: </span>
-                <span className="account-button-text">
-                  <span className="account-button-name">{member.displayName}</span>
-                  <span className="account-button-role">{translations[`role.${member.role}`]}</span>
-                </span>
-              </button>
-            ) : member === null && !onLoginPage && (
-              <a
-                className="icon-link"
-                href={pageHref('login')}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  openSignIn();
-                }}
-                aria-label={translations.signIn}
-                title={translations.signIn}
-              >
-                <UserIcon />
-              </a>
-            )}
-            <button
-              className="icon-link"
-              type="button"
-              onClick={() => setShowSettings(true)}
-              aria-label={translations.openSettings}
-              aria-haspopup="dialog"
-              aria-expanded={showSettings}
-              aria-controls="settings-dialog"
-              title={translations.settings}
-            >
-              <SettingsIcon />
-            </button>
-          </div>
-        </div>
-        <div className="header-divider" />
-      </header>
-
-      <MaintenanceNotice className="maintenance-notice" text={translations.maintenanceNotice} />
-
-      <main id="main-content" className="main-content">
-        <div role="status" className="member-status">{status && <p className="success-note">{status}</p>}</div>
-        {statusError && <p className="error-note" role="alert">{statusError}</p>}
-        {onLoginPage ? (
-          <SignInPage
+        {showImport && member && (
+          <ImportDialog
             translations={translations}
-            agtSignIn={publicSettings.iam.signIn}
-            iamUrl={linkOrNull(publicSettings.iam.url ?? '') ?? undefined}
-            rememberMe={publicSettings.rememberMe.enabled}
-            onSignedIn={(signedIn) => {
-              setMember(signedIn);
-              const back = returnAfterSignIn.current;
-              if (back) navigate(back);
-              else showHome();
-              setStatus(formatTranslation(translations.signedInAs, { name: signedIn.displayName }));
+            locale={settings.locale}
+            maxLevel={member.securityLevel}
+            publicUrl={publicSettings.publicUrl}
+            onClose={(imported) => {
+              setShowImport(false);
+              if (imported > 0) {
+                refreshCounts();
+                setReloadKey((key) => key + 1);
+                // In the page's own status region: the Import dialog opens over any view, the List or not.
+                setStatus(formatTranslation(translations.importedDrafts, { count: imported }));
+              }
             }}
           />
-        ) : writingPage && member === undefined ? (
-          <p className="loading-note" role="status">{translations.loadingArticles}</p>
-        ) : writingPage && (!writer || !listProps) ? (
-          <section className="state-panel" aria-labelledby="writing-denied">
-            <h1 id="writing-denied" tabIndex={-1}>{translations.writingUnavailableHeading}</h1>
-            <p>{member ? translations.writingNotAllowed : translations.writingSignIn}</p>
-            {!member && <p><NavLink href={pageHref('login')} onNavigate={openSignIn}>{translations.signIn}</NavLink></p>}
-          </section>
-        ) : view.kind === 'write' && member ? (
-          <WritePage
-            key={writeKey}
-            id={view.id}
+        )}
+
+        {dialog?.kind === 'stats' && readerKey !== 'pending' && (
+          <StatsDialog readerKey={readerKey} translations={translations} locale={settings.locale} onSearch={openSearch}
+            onOpenAuthor={openAuthor} publishedOnly={statusesFor(member?.role ?? null).length > 0} onClose={closeDialog} />
+        )}
+
+        {showEmbed && (
+          <EmbedDialog translations={translations} locale={settings.locale} publicUrl={publicSettings.publicUrl}
+            origins={publicSettings.embedOrigins} onClose={() => setShowEmbed(false)} />
+        )}
+
+        {showAccount && member && (
+          <AccountDialog
             member={member}
+            translations={translations}
+            onClose={() => setShowAccount(false)}
+            onChanged={setMember}
+            onSignedOut={() => {
+              setShowAccount(false);
+              setMember(null);
+              setStatus(translations.signedOut);
+            }}
+            onSignOutEverywhere={() => {
+              setShowAccount(false);
+              setConfirmSignOutEverywhere(true);
+            }}
+            iamUrl={linkOrNull(publicSettings.iam.url ?? '') ?? undefined}
+            onMyImages={writer && publicSettings.uploads.membersManage ? () => { setShowAccount(false); openPage('images'); } : undefined}
+          />
+        )}
+
+        {confirmSignOutEverywhere && (
+          <ConfirmDialog
+            title={translations.signOutEverywhere}
+            text={translations.confirmSignOutEverywhere}
+            confirmLabel={translations.signOutEverywhere}
+            cancelLabel={translations.cancel}
+            onConfirm={() => void signOutEverywhere()}
+            onCancel={() => setConfirmSignOutEverywhere(false)}
+          />
+        )}
+
+        {showSettings && (
+          <SettingsModal settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />
+        )}
+      </>}
+    >
+      <div role="status" className="member-status">{status && <p className="success-note">{status}</p>}</div>
+      {statusError && <p className="error-note" role="alert">{statusError}</p>}
+      {onLoginPage ? (
+        <SignInPage
+          translations={translations}
+          agtSignIn={publicSettings.iam.signIn}
+          iamUrl={linkOrNull(publicSettings.iam.url ?? '') ?? undefined}
+          rememberMe={publicSettings.rememberMe.enabled}
+          onSignedIn={(signedIn) => {
+            setMember(signedIn);
+            const back = returnAfterSignIn.current;
+            if (back) navigate(back);
+            else showHome();
+            setStatus(formatTranslation(translations.signedInAs, { name: signedIn.displayName }));
+          }}
+        />
+      ) : writingPage && member === undefined ? (
+        <p className="loading-note" role="status">{translations.loadingArticles}</p>
+      ) : writingPage && (!writer || !listProps) ? (
+        <section className="state-panel" aria-labelledby="writing-denied">
+          <h1 id="writing-denied" tabIndex={-1}>{translations.writingUnavailableHeading}</h1>
+          <p>{member ? translations.writingNotAllowed : translations.writingSignIn}</p>
+          {!member && <p><NavLink href={pageHref('login')} onNavigate={openSignIn}>{translations.signIn}</NavLink></p>}
+        </section>
+      ) : view.kind === 'write' && member ? (
+        <WritePage
+          key={writeKey}
+          id={view.id}
+          member={member}
+          translations={translations}
+          locale={settings.locale}
+          offsetMinutes={offsetMinutes}
+          onCreated={((pageKey) => (id: string) => {
+            // A first save that ends after the member left this page changes nothing: they are elsewhere now.
+            if (writeKeyRef.current !== pageKey) return;
+            // The same page goes on editing the saved draft (same key); the header's Write an article starts anew.
+            window.history.replaceState(null, '', writeHref(id));
+            setView({ kind: 'write', id });
+          })(writeKey)}
+          onChanged={refreshCounts}
+          onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); setHandoff(message); }}
+          maxImageBytes={publicSettings.uploads.maxImageBytes}
+        />
+      ) : view.kind === 'page' && view.page === 'images' && listProps ? (
+        <MyImagesPage translations={translations} locale={settings.locale} offsetMinutes={offsetMinutes} />
+      ) : view.kind === 'author' ? (
+        readerKey !== 'pending' && <AuthorPage key={view.id} {...readingProps} id={view.id} readerKey={readerKey} onHome={showHome} />
+      ) : view.kind === 'article' ? (
+        readerKey !== 'pending' && (
+          <ArticlePage
+            id={view.id}
+            readerKey={readerKey}
             translations={translations}
             locale={settings.locale}
             offsetMinutes={offsetMinutes}
-            onCreated={((pageKey) => (id: string) => {
-              // A first save that ends after the member left this page changes nothing: they are elsewhere now.
-              if (writeKeyRef.current !== pageKey) return;
-              // The same page goes on editing the saved draft (same key); the header's Write an article starts anew.
-              window.history.replaceState(null, '', writeHref(id));
-              setView({ kind: 'write', id });
-            })(writeKey)}
-            onChanged={refreshCounts}
-            onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); setHandoff(message); }}
-            maxImageBytes={publicSettings.uploads.maxImageBytes}
-          />
-        ) : view.kind === 'page' && view.page === 'images' && listProps ? (
-          <MyImagesPage translations={translations} locale={settings.locale} offsetMinutes={offsetMinutes} />
-        ) : view.kind === 'author' ? (
-          readerKey !== 'pending' && <AuthorPage key={view.id} {...readingProps} id={view.id} readerKey={readerKey} onHome={showHome} />
-        ) : view.kind === 'article' ? (
-          readerKey !== 'pending' && (
-            <ArticlePage
-              id={view.id}
-              readerKey={readerKey}
-              translations={translations}
-              locale={settings.locale}
-              offsetMinutes={offsetMinutes}
-              showLevel={member != null}
-              onHome={showHome}
-              onOpenAuthor={openAuthor}
-              publicUrl={publicSettings.publicUrl}
-              writer={writer}
-              onEdit={openWrite}
-            />
-          )
-        ) : needsSignIn ? (
-          <section className="state-panel" aria-labelledby="list-sign-in">
-            <h1 id="list-sign-in" tabIndex={-1}>{translations.listSignInHeading}</h1>
-            <p>{translations.listSignIn}</p>
-            <p>
-              <a className="button button-primary" href={viewHref({ kind: 'page', page: 'login' })}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  const back = view;
-                  openSignIn();
-                  returnAfterSignIn.current = back;
-                }}>{translations.signIn}</a>
-            </p>
-          </section>
-        ) : showList && readerKey !== 'pending' ? (
-          <ArticlesPane
-            {...readingProps}
-            filters={view.kind === 'search' ? view.filters : emptyFilters()}
-            member={member ?? null}
-            readerKey={readerKey}
-            reloadKey={reloadKey}
-            offsetMinutes={offsetMinutes}
-            onFilters={openSearch}
-            onEdit={openWrite}
-            onChanged={refreshCounts}
-            initialMessage={handoff}
+            showLevel={member != null}
+            onHome={showHome}
+            onOpenAuthor={openAuthor}
             publicUrl={publicSettings.publicUrl}
-            moderationCount={moderationCount}
-            pinToolbar={settings.pinToolbar === true}
-            onPinToolbar={(pinned) => setSettings((now) => {
-              const { pinToolbar: _was, ...rest } = now;
-              return pinned ? { ...rest, pinToolbar: true } : rest;
-            })}
+            writer={writer}
+            onEdit={openWrite}
           />
-        ) : (
-          <p className="loading-note" role="status">{translations.loadingArticles}</p>
-        )}
-      </main>
-
-      <footer className="site-footer">
-        <div className="footer-content">
-          <nav className="footer-links" aria-label={translations.footerLinks}>
-            {footerLinks.map((link, index) => (
-              <span key={link.label} className="footer-link">
-                {index > 0 && <span className="footer-separator" aria-hidden="true">|</span>}
-                {link.external
-                  ? <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
-                  : <a href={link.href} type="application/atom+xml">{link.label}</a>}
-              </span>
-            ))}
-            {/* Embed headlines (#36): only while some site may frame the embed (`embed.allowedOrigins`, EMB-2). */}
-            {publicSettings.embedOrigins.length > 0 && (
-              <span className="footer-link">
-                <span className="footer-separator" aria-hidden="true">|</span>
-                <button className="footer-button" type="button" onClick={() => setShowEmbed(true)}>{translations.embedHeadlines}</button>
-              </span>
-            )}
-          </nav>
-          <p className="footer-copyright">
-            {formatTranslation(translations.copyrightNotice, { year: new Date().getFullYear() })}
+        )
+      ) : needsSignIn ? (
+        <section className="state-panel" aria-labelledby="list-sign-in">
+          <h1 id="list-sign-in" tabIndex={-1}>{translations.listSignInHeading}</h1>
+          <p>{translations.listSignIn}</p>
+          <p>
+            <a className="button button-primary" href={viewHref({ kind: 'page', page: 'login' })}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                const back = view;
+                openSignIn();
+                returnAfterSignIn.current = back;
+              }}>{translations.signIn}</a>
           </p>
-        </div>
-      </footer>
-
-      {dialog?.kind === 'categories' && chief && (
-        <PanelDialog id="categories-dialog" title={translations.categoriesHeading} icon={<TagIcon />}
-          closeLabel={translations.closeCategories} onClose={closeDialog}>
-          <CategoriesPanel translations={translations} />
-        </PanelDialog>
-      )}
-
-      {showImport && member && (
-        <ImportDialog
-          translations={translations}
-          locale={settings.locale}
-          maxLevel={member.securityLevel}
+        </section>
+      ) : showList && readerKey !== 'pending' ? (
+        <ArticlesPane
+          {...readingProps}
+          filters={view.kind === 'search' ? view.filters : emptyFilters()}
+          member={member ?? null}
+          readerKey={readerKey}
+          reloadKey={reloadKey}
+          offsetMinutes={offsetMinutes}
+          onFilters={openSearch}
+          onEdit={openWrite}
+          onChanged={refreshCounts}
+          initialMessage={handoff}
           publicUrl={publicSettings.publicUrl}
-          onClose={(imported) => {
-            setShowImport(false);
-            if (imported > 0) {
-              refreshCounts();
-              setReloadKey((key) => key + 1);
-              // In the page's own status region: the Import dialog opens over any view, the List or not.
-              setStatus(formatTranslation(translations.importedDrafts, { count: imported }));
-            }
-          }}
+          moderationCount={moderationCount}
+          pinToolbar={settings.pinToolbar === true}
+          onPinToolbar={(pinned) => setSettings((now) => {
+            const { pinToolbar: _was, ...rest } = now;
+            return pinned ? { ...rest, pinToolbar: true } : rest;
+          })}
         />
+      ) : (
+        <p className="loading-note" role="status">{translations.loadingArticles}</p>
       )}
-
-      {dialog?.kind === 'stats' && readerKey !== 'pending' && (
-        <StatsDialog readerKey={readerKey} translations={translations} locale={settings.locale} onSearch={openSearch}
-          onOpenAuthor={openAuthor} publishedOnly={statusesFor(member?.role ?? null).length > 0} onClose={closeDialog} />
-      )}
-
-      {showEmbed && (
-        <EmbedDialog translations={translations} locale={settings.locale} publicUrl={publicSettings.publicUrl}
-          origins={publicSettings.embedOrigins} onClose={() => setShowEmbed(false)} />
-      )}
-
-      {showAccount && member && (
-        <AccountDialog
-          member={member}
-          translations={translations}
-          onClose={() => setShowAccount(false)}
-          onChanged={setMember}
-          onSignedOut={() => {
-            setShowAccount(false);
-            setMember(null);
-            setStatus(translations.signedOut);
-          }}
-          onSignOutEverywhere={() => {
-            setShowAccount(false);
-            setConfirmSignOutEverywhere(true);
-          }}
-          iamUrl={linkOrNull(publicSettings.iam.url ?? '') ?? undefined}
-          onMyImages={writer && publicSettings.uploads.membersManage ? () => { setShowAccount(false); openPage('images'); } : undefined}
-        />
-      )}
-
-      {confirmSignOutEverywhere && (
-        <ConfirmDialog
-          title={translations.signOutEverywhere}
-          text={translations.confirmSignOutEverywhere}
-          confirmLabel={translations.signOutEverywhere}
-          cancelLabel={translations.cancel}
-          onConfirm={() => void signOutEverywhere()}
-          onCancel={() => setConfirmSignOutEverywhere(false)}
-        />
-      )}
-
-      {showSettings && (
-        <SettingsModal settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />
-      )}
-    </div>
+    </SiteFrame>
   );
 }
 

@@ -84,6 +84,24 @@ export function ChevronRightIcon({ className }: Omit<IconProps, 'children'>) {
   );
 }
 
+/** The AGT Links tab, closed. */
+export function ChevronUpIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <path d="m18 15-6-6-6 6" />
+    </Icon>
+  );
+}
+
+/** The AGT Links tab, open. */
+export function ChevronDownIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
 export function ExternalLinkIcon({ className }: Omit<IconProps, 'children'>) {
   return (
     <Icon className={className}>

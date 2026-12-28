@@ -1,9 +1,7 @@
 /*
- * AGT base stylesheet (AGT Web Application Specification, UI-16).
- * Copy this file unmodified to src/agt-base.css and import it first from src/styles.css.
- * It holds the UI-1 tokens, the UI-3 fonts, the UI-6 page background and the UI-9/UI-10/UI-11
- * shared components. App styles add to it; they never edit it or redefine its tokens.
- * Source: agtdarkshadow04/agt_webapp_specification, assets/css/agt-base.css.
+ * The AGT look every app shares: the tokens, the fonts, the page background and the shared parts such as buttons,
+ * fields, dialogs and notes. An app imports it first and only adds to it: it never redefines a token
+ * (core/test/look.test.ts).
  */
 
 :root {
@@ -20,8 +18,11 @@
   --surface: #111111;         /* panels, cards */
   --surface-raised: #161616;  /* headers, buttons, inputs */
   --surface-soft: #1a1a1a;    /* hover / nested surfaces */
+  --heading: #fff;            /* headings, field values, emphasized text */
   --text: #f7f3ee;            /* body text */
   --muted: #a39c93;           /* secondary text, help text */
+  --footer-bg: #ffb451;       /* the AGT Links bar */
+  --footer-text: #050505;     /* text on it: 11.55:1 */
   --line: rgba(255, 5, 0, 0.22);        /* default borders */
   --line-strong: rgba(255, 5, 0, 0.55); /* emphasized borders, button borders */
   --radius-sm: 0.55rem;       /* buttons, inputs */

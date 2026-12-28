@@ -4,7 +4,7 @@ import { SHARE_TARGETS, articleUrl, shareUrl } from '../lib/share';
 import type { ShareTarget } from '../lib/share';
 import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
-import { ExternalLinkIcon, ShareIcon } from './Icons';
+import { ExternalLinkIcon, ShareIcon } from '@agt/core/ui/Icons';
 
 const TARGET_NAMES: Record<ShareTarget, 'shareX' | 'shareReddit' | 'shareFacebook' | 'shareBluesky'> = {
   x: 'shareX', reddit: 'shareReddit', facebook: 'shareFacebook', bluesky: 'shareBluesky',

@@ -5,7 +5,7 @@ import { errorText } from '../lib/errors';
 import { formatTranslation } from '../translations';
 import { ArticleTable } from './ArticleTable';
 import type { ArticleListProps } from './ArticleTable';
-import { NavLink } from './NavLink';
+import { NavLink } from '@agt/core/ui/NavLink';
 import { usePagedArticles } from './usePagedArticles';
 
 interface AuthorPageProps extends ArticleListProps {

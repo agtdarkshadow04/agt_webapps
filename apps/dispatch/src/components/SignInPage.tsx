@@ -8,7 +8,7 @@ import { errorsOf, iamCredentialError } from '../lib/validation';
 import type { FieldError } from '../lib/validation';
 import type { Translations } from '../translations';
 import { TextField } from './TextField';
-import { UserIcon } from './Icons';
+import { UserIcon } from '@agt/core/ui/Icons';
 
 interface SignInPageProps {
   translations: Translations;
