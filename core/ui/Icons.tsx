@@ -175,7 +175,7 @@ export function UserIcon({ className }: Omit<IconProps, 'children'>) {
   );
 }
 
-/** The eye of Show preview, and the struck-through eye of Hide preview (#48, as in the AGT Knowledge Base). */
+/** The eye of Show preview, and the struck-through eye of Hide preview. */
 export function EyeIcon({ className }: Omit<IconProps, 'children'>) {
   return (
     <Icon className={className}>
@@ -196,7 +196,7 @@ export function EyeOffIcon({ className }: Omit<IconProps, 'children'>) {
   );
 }
 
-/** The Markdown guide link's page with lines (#48, as in the AGT Knowledge Base). */
+/** The Markdown guide link's page with lines. */
 export function GuideIcon({ className }: Omit<IconProps, 'children'>) {
   return (
     <Icon className={className}>
@@ -253,7 +253,7 @@ export function SlidersIcon({ className }: Omit<IconProps, 'children'>) {
   );
 }
 
-/** Save draft and Save changes, as the AGT Knowledge Base's editor's Save. */
+/** Save. */
 export function SaveIcon({ className }: Omit<IconProps, 'children'>) {
   return (
     <Icon className={className}>
@@ -569,6 +569,16 @@ export function Heading3Icon({ className }: Omit<IconProps, 'children'>) {
       <path d="M12 18V6" />
       <path d="M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2" />
       <path d="M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2" />
+    </Icon>
+  );
+}
+
+/** Something only some members may change: a closed lock. */
+export function LockIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
     </Icon>
   );
 }

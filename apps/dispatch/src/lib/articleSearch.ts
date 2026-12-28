@@ -1,10 +1,11 @@
 /**
  * Search (#10, docs/PLAN.md §6): the filters of `?page=search` and of `GET /api/articles/search`, their checks
- * (shared by the server and the search form, FE-6), and the FTS5 query the words become.
+ * (shared by the server and the search form, FE-6).
  */
 import { isIsoDate } from './articles';
 import { fieldError } from './errors';
 import type { FieldError } from './errors';
+import { SEARCH_LIMITS } from '@agt/core/lib/search';
 import { isUuidV4 } from '@agt/core/lib/validation';
 
 /** The search filters as the address bar and the API carry them; '' is "not set". */
@@ -20,9 +21,6 @@ export interface SearchFilters {
 }
 
 export const SEARCH_FILTER_KEYS = ['q', 'from', 'to', 'category', 'civilization'] as const satisfies readonly (keyof SearchFilters)[];
-
-/** The longest `q`, and how many of its words the query uses. */
-export const SEARCH_LIMITS = { q: 200, words: 20 } as const;
 
 export const emptySearch = (): SearchFilters => ({ q: '', from: '', to: '', category: '', civilization: '' });
 
@@ -43,13 +41,4 @@ export function searchFilterErrors(filters: SearchFilters): FieldError[] {
     if (value && !isUuidV4(value.toLowerCase())) errors.push(fieldError(key, 'invalid_format', key === 'category' ? 'The category' : 'The civilization'));
   }
   return errors;
-}
-
-/**
- * The FTS5 query of the search words: each word quoted as a prefix (`"word"*`), all of them required, so FTS5's own
- * syntax (operators, columns, parentheses) never reaches the index. Null when the text has no word.
- */
-export function ftsQuery(q: string): string | null {
-  const words = q.normalize('NFKC').split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, SEARCH_LIMITS.words);
-  return words.length > 0 ? words.map((word) => `"${word}"*`).join(' ') : null;
 }

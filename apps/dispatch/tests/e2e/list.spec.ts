@@ -96,7 +96,7 @@ test('a visitor gets the List with the search field and Filters, sortable, but n
   // The same List as members (#60): its table, sortable, without check boxes or row actions.
   await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeAttached();
   await expect(page.getByRole('table', { name: 'Articles' })).toBeVisible();
-  await expect(page.locator('.toolbar-count')).toHaveText(/^Articles: \d+$/);
+  await expect(page.locator('.list-count')).toHaveText(/^Articles: \d+$/);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^More actions/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Import Markdown files' })).toHaveCount(0);
@@ -120,7 +120,7 @@ test('a visitor gets the List with the search field and Filters, sortable, but n
   const rows = page.locator('.article-table tbody tr');
   const titles = async () => (await rows.locator('.article-link').allTextContents()).filter((text) => /list (Aardvark|Zebra)/.test(text));
   await expect.poll(titles).toEqual([`E2E list Zebra ${RUN}`, `E2E list Aardvark ${RUN}`]);
-  await expect(page.locator('.toolbar-count')).toHaveText(/^Articles: \d+$/);
+  await expect(page.locator('.list-count')).toHaveText(/^Articles: \d+$/);
 
   // Sorting by title: A to Z, then Z to A.
   const sorted = page.getByRole('columnheader', { name: /^Article/ });
@@ -527,7 +527,7 @@ test('an export of more than 40 articles asks for a smaller selection', async ({
   try {
     await signIn(page.request, chief);
     await page.goto(`/?page=search&q=${word}`);
-    await expect(page.locator('.toolbar-count')).toHaveText('Articles: 45');
+    await expect(page.locator('.list-count')).toHaveText('Articles: 45');
     while (await page.getByRole('button', { name: 'Show more articles' }).isVisible()) {
       await page.getByRole('button', { name: 'Show more articles' }).click();
       await expect(page.getByRole('button', { name: 'Show more articles' })).toBeEnabled({ timeout: 5000 }).catch(() => undefined);

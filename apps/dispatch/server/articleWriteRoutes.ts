@@ -9,7 +9,8 @@ import { roleAtLeast } from '../src/lib/api';
 import { ArticleService } from './articleWorkflow';
 import type { ArticleActor } from './articleWorkflow';
 import { setAudit } from '@agt/core/server/audit';
-import { articleFiltersOf, cursorOf, encodeSearchCursor, sortOf } from './discoveryRoutes';
+import { decodeSortedCursor, encodeSortedCursor } from '@agt/core/server/cursor';
+import { articleFiltersOf, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
@@ -128,7 +129,7 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
         }
         if (query.status !== undefined) throw new HttpError(400, 'invalid_request', 'Only the all scope takes a status.');
         const listSort = sort ?? DEFAULT_SORT;
-        const after = cursorOf(query.cursor, listSort);
+        const after = decodeSortedCursor(query.cursor, listSort);
         const filters = articleFiltersOf({ q, from, to, category, civilization });
         const names = statuses === undefined ? [] : [...new Set(statuses.split(','))];
         if (names.some((name) => !Object.hasOwn(LIST_STATUS_CONDITIONS, name))) {
@@ -139,7 +140,7 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
         const page = service().filteredList(memberActor(request), {
           statuses: names as ListStatus[], mine: author === 'me', filters, sort: listSort, after, limit: query.limit ?? setting(context, 'news.pageSize'),
         });
-        return { items: page.items, nextCursor: page.next ? encodeSearchCursor(listSort, page.next) : null, total: page.total };
+        return { items: page.items, nextCursor: page.next ? encodeSortedCursor(listSort, page.next) : null, total: page.total };
       },
     }),
 

@@ -12,7 +12,7 @@ import type { SearchChoices } from '../lib/articleApi';
 import type { ManagedArticle } from '../lib/articles';
 import { formatReleaseDate } from '../lib/articles';
 import { MAX_NOTE_LENGTH } from '../lib/articleRules';
-import { SEARCH_LIMITS, hasSearchFilters, searchFilterErrors } from '../lib/articleSearch';
+import { hasSearchFilters, searchFilterErrors } from '../lib/articleSearch';
 import type { SearchFilters } from '../lib/articleSearch';
 import { DEFAULT_SORT, nextSort } from '../lib/articleSort';
 import type { ArticleSort, ListSort } from '../lib/articleSort';
@@ -33,13 +33,14 @@ import { SelectAllBox, SortHeader } from './ArticleTable';
 import type { ArticleListProps, ColumnSort, RowSelection } from './ArticleTable';
 import { FormField } from '@agt/core/ui/FormField';
 import {
-  ClockIcon, DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, HistoryIcon, PenIcon, PinIcon, ReloadIcon, SearchIcon, SendIcon, ShieldCheckIcon,
+  ClockIcon, DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, HistoryIcon, PenIcon, PinIcon, ReloadIcon, SendIcon, ShieldCheckIcon,
   TrashIcon, UndoIcon, XIcon,
 } from '@agt/core/ui/Icons';
 import { MenuButton } from '@agt/core/ui/MenuButton';
 import type { MenuItem } from '@agt/core/ui/MenuButton';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
+import { SearchField } from '@agt/core/ui/SearchField';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePagedArticles } from './usePagedArticles';
 import { Chip, RemovableChip } from '@agt/core/ui/Chip';
@@ -186,8 +187,7 @@ function ListToolbar({
   useEffect(() => { setWordsError(''); }, [filters.q]);
   const active = activeFilterCount(filters);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const search = () => {
     const problem = searchFilterErrors({ ...filters, q: words }).find((error) => error.field === 'q');
     if (problem) {
       setWordsError(fieldErrorText(problem, t.searchWords, t));
@@ -221,12 +221,7 @@ function ListToolbar({
 
   return (
     <>
-      <form className="toolbar-search" role="search" aria-label={t.searchArticles} onSubmit={submit} noValidate>
-        <SearchIcon className="toolbar-search-icon" />
-        <input id="list-search" type="search" value={words} maxLength={SEARCH_LIMITS.q} placeholder={t.searchArticles}
-          aria-label={t.searchArticles} aria-invalid={wordsError ? true : undefined} aria-describedby={wordsError ? 'list-search-error' : undefined}
-          onChange={(event) => setWords(event.target.value)} />
-      </form>
+      <SearchField label={t.searchArticles} words={words} onWords={setWords} onSearch={search} error={wordsError} />
       <QuietButton ref={filtersButton} icon={<FilterIcon />} label={filterLabel} count={active}
         aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls="filters-dialog" onClick={onOpenFilters} />
       {moderation && (
@@ -243,8 +238,7 @@ function ListToolbar({
           ))}
         </ul>
       )}
-      <span className="toolbar-count" role="status">{count === null ? '' : formatTranslation(t.articleCount, { count })}</span>
-      {wordsError && <p id="list-search-error" className="error-note toolbar-error" role="alert">{wordsError}</p>}
+      <span className="list-count" role="status">{count === null ? '' : formatTranslation(t.articleCount, { count })}</span>
     </>
   );
 }

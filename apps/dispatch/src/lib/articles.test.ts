@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { agtDate, articleSummary, daysBefore, formatMonth, isIsoDate, monthRange, markdownToText, utcToday } from './articles';
+import { agtDate, articleSummary, daysBefore, formatMonth, isIsoDate, monthRange, utcToday } from './articles';
 import { categoryNameError, validateArticleInput } from './validation';
 
 const UUID = '5f0c3a1e-2b4d-4c6e-8f10-123456789abc';
@@ -42,8 +42,6 @@ describe('summaries (plan §5.1)', () => {
   });
 
   it('falls back to the body without Markdown, cut at a word boundary', () => {
-    assert.equal(markdownToText('# Title\n\n> A *quote* with ![image](a.png) and [a link](https://x.y)\n\n- item'), 'Title A quote with and a link item');
-    assert.equal(markdownToText('<b>raw</b> | cell |'), 'raw cell');
     const long = Array.from({ length: 100 }, (_, index) => `word${index}`).join(' ');
     const summary = articleSummary('', long, 50);
     assert.ok([...summary].length <= 50);

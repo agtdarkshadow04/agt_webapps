@@ -61,7 +61,7 @@ test.describe('discovery', () => {
     await words.press('Enter');
     await expect(page).toHaveURL(/\?page=search&q=zephyr$/);
     const results = page.getByRole('table', { name: 'Results' });
-    await expect(page.locator('.toolbar-count')).toHaveText('Articles: 3');
+    await expect(page.locator('.list-count')).toHaveText('Articles: 3');
     await expect(results.getByRole('link', { name: 'Zephyrine trade summit' })).toBeVisible();
     await expect(results.getByRole('link', { name: 'Zephyrine early survey' })).toBeVisible();
     // A visitor reads level 0 only: the level-3 article is not there, not even counted.
@@ -75,7 +75,7 @@ test.describe('discovery', () => {
     await dialog.getByLabel('To').fill('3001-01-31');
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(page).toHaveURL(/from=3001-01-01&to=3001-01-31/);
-    await expect(page.locator('.toolbar-count')).toHaveText('Articles: 1');
+    await expect(page.locator('.list-count')).toHaveText('Articles: 1');
     await expect(results.getByRole('link')).toHaveCount(2); // the title and the author
     await expect(results.getByRole('link', { name: 'Zephyrine early survey' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Active filters' }).getByRole('listitem')).toHaveText(['From: 3001-01-01', 'To: 3001-01-31']);
@@ -92,7 +92,7 @@ test.describe('discovery', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\?page=search&q=zephyr$/);
     await expect(words).toHaveValue('zephyr');
-    await expect(page.locator('.toolbar-count')).toHaveText('Articles: 3');
+    await expect(page.locator('.list-count')).toHaveText('Articles: 3');
     await words.fill('');
     await words.press('Enter');
     await expect(page).toHaveURL(/\/$/);
@@ -114,7 +114,7 @@ test.describe('discovery', () => {
     await expect(page).toHaveURL(/from=nope$/);
     await expect(page.getByText('Fix the search filters above to search.')).toBeVisible();
     await expect(page.getByRole('table', { name: 'Results' })).toHaveCount(0);
-    await expect(page.locator('.toolbar-count')).toHaveText('');
+    await expect(page.locator('.list-count')).toHaveText('');
   });
 
   test('a civilization from the search choices, and a member reading at level 3', async ({ page }) => {
@@ -124,12 +124,12 @@ test.describe('discovery', () => {
     await dialog.getByLabel('Civilization').selectOption({ label: 'AGT Bureau of Zoological Research' });
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(page).toHaveURL(/civilization=[0-9a-f-]{36}/);
-    await expect(page.locator('.toolbar-count')).toHaveText('Articles: 1');
+    await expect(page.locator('.list-count')).toHaveText('Articles: 1');
 
     await signIn(page.request, 'zephyr.reader');
     await page.goto('/?page=search&q=zephyrine');
     // A member's List counts what they may see, at their level (#55).
-    await expect(page.locator('.toolbar-count')).toHaveText('Articles: 4');
+    await expect(page.locator('.list-count')).toHaveText('Articles: 4');
     await expect(page.getByRole('link', { name: 'Zephyrine secret annex' })).toBeVisible();
   });
 

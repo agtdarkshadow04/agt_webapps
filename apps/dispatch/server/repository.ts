@@ -1,6 +1,7 @@
 /** All SQL of the main database but the core's (SRV-4), parameterized. Every function that writes calls `assertDataWrite()` (BAK-8). */
 import { randomUUID } from 'node:crypto';
 import type { SecurityLevel } from '@agt/core/lib/members';
+import type { SortedPosition } from '@agt/core/server/cursor';
 import { articleSummary } from '../src/lib/articles';
 import type {
   Article, ArticleCover, ArticleEvent, ArticleListItem, ArticleStatus, Category, DeletionRequest, ManagedArticle, ManagedCategory, RevisionContent,
@@ -201,7 +202,7 @@ export function readableArticle(db: Db, id: string, level: number): Article | nu
 
 /** What a list of readable articles is narrowed to; '' and null mean "any". */
 export interface ArticleFilters {
-  /** An FTS5 query from `ftsQuery()` (`src/lib/articleSearch.ts`), never the reader's text. */
+  /** An FTS5 query from the core's `ftsQuery()`, never the reader's text. */
   match?: string | null;
   from?: string;
   to?: string;
@@ -233,9 +234,6 @@ const SORT_KEYS: Record<ArticleSort, string> = {
   category: 'c.name COLLATE NOCASE',
   author: 'a.author_name COLLATE NOCASE',
 };
-
-/** Where a sorted page of search results stopped (API-8): the last article's pinned flag, sort key and ID. */
-export interface SortedPosition { pinned: number; key: string; id: string }
 
 /**
  * A page of the readable articles that match `filters`, and how many match in all. With `pinnedFirst` (the default),
