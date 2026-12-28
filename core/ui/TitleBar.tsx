@@ -32,7 +32,11 @@ export function TitleBar({ id, title, fields, onSubmit, chips, facts = [] }: Tit
     <header className="title-bar">
       <h1 id={id} ref={heading} className={fields ? 'sr-only' : 'title-bar-title'} tabIndex={-1}>{title}</h1>
       {fields && (
-        <form className="title-bar-fields" noValidate aria-labelledby={id} onSubmit={(event) => { event.preventDefault(); onSubmit?.(); }}>{fields}</form>
+        <form className="title-bar-fields" noValidate aria-labelledby={id} onSubmit={(event) => { event.preventDefault(); onSubmit?.(); }}>
+          {fields}
+          {/* With more than one text field, Enter needs a button to press. It comes after any that the app has. */}
+          <button type="submit" hidden />
+        </form>
       )}
       {chips && <div className="chips">{chips}</div>}
       {facts.length > 0 && (

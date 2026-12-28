@@ -4,6 +4,7 @@ import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { SEARCH_LIMITS } from '@agt/core/lib/search';
 import { NoticeSchema, Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ARTICLE_SORTS, SORT_ORDERS } from '../src/lib/articleList';
+import { TAG_LIMITS } from '../src/lib/tags';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 
 export const { errorResponses } = errorSchemas({ errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
@@ -20,6 +21,9 @@ export const PUBLIC_SETTINGS = {
 
 const Version = Type.Integer({ minimum: 1, description: 'The version the article was read at; `409 article_changed` once it has another.' });
 
+const tagFields = { name: Type.String(), color: Type.String({ description: '`#rrggbb`' }) };
+const TagSchema = Type.Object({ id: Uuid, ...tagFields });
+
 const shared = {
   id: Uuid,
   title: Type.String(),
@@ -27,6 +31,7 @@ const shared = {
   pinned: Type.Boolean(),
   protected: Type.Boolean({ description: 'Only Moderators edit it.' }),
   verified: Type.Boolean({ description: 'A Moderator has checked it.' }),
+  tags: Type.Array(TagSchema, { description: 'In the order the writer chose.' }),
   createdBy: Type.String({ description: 'A name, kept as text once the member is deleted.' }),
   updatedBy: Type.String(),
   createdAt: Timestamp,
@@ -43,7 +48,7 @@ export const ArticleSchema = Type.Object({
 export const ArticlePageSchema = Type.Object({
   items: Type.Array(ArticleListItemSchema),
   nextCursor: Nullable(Type.String()),
-  total: Type.Integer({ description: 'How many articles the reader may read, or of those, match the search.' }),
+  total: Type.Integer({ description: 'How many articles the reader may read, or of those, match the search and the filters.' }),
 });
 export const ArticleListQuery = Type.Object({
   q: Type.Optional(Type.String({ maxLength: SEARCH_LIMITS.q, description: 'Words, all of which the title or the text contains.' })),
@@ -51,14 +56,28 @@ export const ArticleListQuery = Type.Object({
     description: '`relevance` only with `q` and `order=desc`. Defaults to `relevance` for a search, else to `updatedAt`.',
   })),
   order: Type.Optional(Type.Union(SORT_ORDERS.map((order) => Type.Literal(order)), { description: 'Goes with `sort`.' })),
+  tag: Type.Optional(Type.String({ maxLength: 64, description: 'Only the articles with the tag of this ID.' })),
+  level: Type.Optional(Type.Integer({ minimum: 0, maximum: 5, description: 'Only the articles of this security level.' })),
+  pinned: Type.Optional(Type.Boolean()),
+  protected: Type.Optional(Type.Boolean()),
+  verified: Type.Optional(Type.Boolean()),
   cursor: Type.Optional(Type.String({ maxLength: 2000 })),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, description: 'Defaults to 12.' })),
 }, { additionalProperties: false });
 
-export const ArticleParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
+/** An ID that no route finds is `404`, whatever its form. */
+export const IdParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
 export const ArticleVersion = Type.Object({ version: Version }, { additionalProperties: false });
 /** The rules of the fields are in `src/lib/articles.ts`, which the write page checks too. */
-const input = { title: Type.String(), body: Type.String(), securityLevel: Level };
+const input = {
+  title: Type.String(), body: Type.String(), securityLevel: Level,
+  tagIds: Type.Array(Type.String({ maxLength: 64 }), { description: `The IDs of up to ${TAG_LIMITS.forEachArticle} tags.` }),
+};
 export const ArticleCreateSchema = Type.Object(input, { additionalProperties: false });
 export const ArticleReplaceSchema = Type.Object({ ...input, version: Version }, { additionalProperties: false });
 export const SavedArticleSchema = Type.Object({ article: ArticleSchema, notices: Type.Array(NoticeSchema) });
+
+export const TagListSchema = Type.Object({ items: Type.Array(TagSchema) });
+/** The rules are in `src/lib/tags.ts`. */
+export const TagInputSchema = Type.Object(tagFields, { additionalProperties: false });
+export const SavedTagSchema = Type.Object({ tag: TagSchema, notices: Type.Array(NoticeSchema) });

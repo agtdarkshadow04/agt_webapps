@@ -119,6 +119,10 @@
   text-transform: none;
 }
 
+.chip.is-removable.is-colored {
+  color: var(--chip-color);
+}
+
 .chip .quiet-button {
   width: 1.6rem;
   height: 1.6rem;

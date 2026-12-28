@@ -15,10 +15,23 @@ interface SettingsDialogProps<Settings extends DisplaySettings> {
   settings: Settings;
   onChange: (settings: Settings) => void;
   onClose: () => void;
+  /** The app's own settings, each a `SettingsField`. */
+  children?: ReactNode;
+}
+
+/** One setting in the Settings dialog, with what it does. */
+export function SettingsField({ label, help, children }: { label: string; help: string; children: ReactNode }) {
+  return (
+    <label className="settings-field">
+      <span>{label}</span>
+      {children}
+      <small>{help}</small>
+    </label>
+  );
 }
 
 /** The Settings dialog of every AGT app: text size, language and time zone, with export, import and reset. */
-export function SettingsDialog<Settings extends DisplaySettings>({ t, productName, store, settings, onChange, onClose }: SettingsDialogProps<Settings>) {
+export function SettingsDialog<Settings extends DisplaySettings>({ t, productName, store, settings, onChange, onClose, children }: SettingsDialogProps<Settings>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean }>({ text: '', error: false });
 
@@ -49,14 +62,6 @@ export function SettingsDialog<Settings extends DisplaySettings>({ t, productNam
     }
   };
 
-  const field = (label: string, help: string, control: ReactNode) => (
-    <label className="settings-field">
-      <span>{label}</span>
-      {control}
-      <small>{help}</small>
-    </label>
-  );
-
   return (
     <Dialog t={t} id="settings-dialog" title={t.settings} eyebrow={t.displayPreferences} icon={<SettingsIcon />} onClose={onClose} footer={(
       <>
@@ -77,21 +82,22 @@ export function SettingsDialog<Settings extends DisplaySettings>({ t, productNam
       </>
     )}>
       <div className="settings-grid">
-        {field(t.fontScale, t.fontScaleHelp, (
+        <SettingsField label={t.fontScale} help={t.fontScaleHelp}>
           <select value={settings.fontScale} onChange={(event) => update({ fontScale: event.target.value as FontScale })}>
             {FONT_SCALES.map((scale) => <option key={scale} value={scale}>{scale === '1x' ? `1x (${t.defaultLabel})` : scale}</option>)}
           </select>
-        ))}
-        {field(t.locale, t.localeHelp, (
+        </SettingsField>
+        <SettingsField label={t.locale} help={t.localeHelp}>
           <select className="locale-select" value={settings.locale} onChange={(event) => update({ locale: event.target.value as Locale })}>
             {LOCALES.map((locale) => <option key={locale.value} value={locale.value}>{locale.flag} {locale.label}</option>)}
           </select>
-        ))}
-        {field(t.localTimezone, t.timeZoneHelp, (
+        </SettingsField>
+        <SettingsField label={t.localTimezone} help={t.timeZoneHelp}>
           <select value={settings.timeZone} onChange={(event) => update({ timeZone: event.target.value })}>
             {TIME_ZONES.map((zone) => <option key={zone} value={zone}>{zone === AUTO_TIME_ZONE ? t.autoTimeZone : zone}</option>)}
           </select>
-        ))}
+        </SettingsField>
+        {children}
       </div>
     </Dialog>
   );

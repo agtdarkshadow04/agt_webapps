@@ -12,11 +12,12 @@ The app: articles that members write in Markdown, each for readers at or above i
 | `server/app.ts` | The app as the core sees it: everything below, wired together. `server/index.ts` starts it |
 | `server/config.ts` | The name, the port, and the sections and settings of `config.yaml` (each one also in `config.example.yaml`) |
 | `server/db.ts`, `server/migrations/` | The app's own tables. Never edit a released migration: add one |
-| `server/repository.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of an article keeps its version, its search words and the images it shows |
-| `server/articleRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent. Roles are checked here |
+| `server/repository.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of an article keeps its version, its search words, its tags and the images it shows |
+| `server/articleRoutes.ts`, `server/tagRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent |
+| `server/access.ts` | The reader's level, and the roles that each write needs |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about articles to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
-| `src/lib/` | Shared with the server: roles (`api.ts`), the rules of an article and who may do what (`articles.ts`), the list's search and orders (`articleList.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
+| `src/lib/` | Shared with the server: roles (`api.ts`), the rules of an article and who may do what (`articles.ts`), tags (`tags.ts`), the list's search, filters and orders (`articleList.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
@@ -36,6 +37,7 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
   shows a trace of it. The role never decides what someone reads.
 - An article changes only at the `version` it was read at (`409 article_changed`), so nobody overwrites another's work
   unseen. Every change, a pin too, keeps the whole article as a version in `article_revisions`.
+- A tag is stored once, so a new name or colour, or deleting it, changes no version of an article.
 - An earlier version is for members at or above the level it had, and so is an image that only earlier versions show
   (`server/images.ts`). Changes to reading, levels or images need a test in `server/test/articles.test.ts`.
 - A new string goes into every language, and a new error code into `src/lib/errors.ts` with its text.

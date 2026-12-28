@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent, MouseEvent, ReactNode, RefObject } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { roleAtLeast } from '../lib/api';
 import type { MemberSession } from '@agt/core/lib/members';
 import {
@@ -31,9 +31,11 @@ import { ActionBar, ActionBarSeparator } from '@agt/core/ui/ActionBar';
 import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
 import { SelectAllBox, SortHeader } from './ArticleTable';
 import type { ArticleListProps, ColumnSort, RowSelection } from './ArticleTable';
+import { ActiveFilters, FiltersButton, FiltersDialog } from '@agt/core/ui/Filters';
+import type { ActiveFilter } from '@agt/core/ui/Filters';
 import { FormField } from '@agt/core/ui/FormField';
 import {
-  ClockIcon, DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, HistoryIcon, PenIcon, PinIcon, ReloadIcon, SendIcon, ShieldCheckIcon,
+  ClockIcon, DownloadIcon, EyeIcon, EyeOffIcon, HistoryIcon, PenIcon, PinIcon, ReloadIcon, SendIcon, ShieldCheckIcon,
   TrashIcon, UndoIcon, XIcon,
 } from '@agt/core/ui/Icons';
 import { MenuButton } from '@agt/core/ui/MenuButton';
@@ -43,7 +45,7 @@ import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePagedArticles } from './usePagedArticles';
-import { Chip, RemovableChip } from '@agt/core/ui/Chip';
+import { Chip } from '@agt/core/ui/Chip';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 interface ArticlesPaneProps extends ArticleListProps {
@@ -115,7 +117,6 @@ export function ArticlesPane(props: ArticlesPaneProps) {
   const filters = useMemo(() => allowedFilters(props.filters, role), [filterKey, role]);
   const choices = useFilterChoices(member, readerKey);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const filtersButton = useRef<HTMLButtonElement>(null);
   // The words typed in the search field, applied or not: Filters' Done and a chip's removal keep them too, so what
   // the field shows is what the list is filtered by. Applied filters (Back, Forward, a link) replace them.
   const [words, setWords] = useState(filters.q);
@@ -139,7 +140,7 @@ export function ArticlesPane(props: ArticlesPaneProps) {
       {replacement ?? (
         <ListToolbar filters={filters} choices={choices} count={count} translations={t} onFilters={onFilters}
           words={words} onWords={setWords} withWords={withWords}
-          filtersButton={filtersButton} filtersOpen={filtersOpen} onOpenFilters={() => setFiltersOpen(true)} moderation={moderation} />
+          filtersOpen={filtersOpen} onOpenFilters={() => setFiltersOpen(true)} moderation={moderation} />
       )}
     </ActionBar>
   );
@@ -153,7 +154,7 @@ export function ArticlesPane(props: ArticlesPaneProps) {
         <PublishedResults key={readerKey} {...props} filters={filters} toolbar={toolbar} />
       )}
       {filtersOpen && (
-        <FiltersDialog filters={withWords(filters)} role={role} choices={choices} translations={t}
+        <ArticleFilters filters={withWords(filters)} role={role} choices={choices} translations={t}
           onApply={(next) => { setFiltersOpen(false); onFilters(next); }}
           onClose={() => setFiltersOpen(false)} />
       )}
@@ -166,7 +167,7 @@ export function ArticlesPane(props: ArticlesPaneProps) {
  * chip for each with a button that removes it, and the number of articles.
  */
 function ListToolbar({
-  filters, choices, count, translations: t, onFilters, words, onWords: setWords, withWords, filtersButton, filtersOpen, onOpenFilters, moderation,
+  filters, choices, count, translations: t, onFilters, words, onWords: setWords, withWords, filtersOpen, onOpenFilters, moderation,
 }: {
   /** The Moderation toggle, for Editors and above (#60); null hides it. */
   moderation: { count: number; on: boolean; toggle: () => void } | null;
@@ -179,7 +180,6 @@ function ListToolbar({
   count: number | null;
   translations: Translations;
   onFilters: (filters: ListFilters) => void;
-  filtersButton: RefObject<HTMLButtonElement | null>;
   filtersOpen: boolean;
   onOpenFilters: () => void;
 }) {
@@ -198,46 +198,34 @@ function ListToolbar({
   };
 
   const nameOf = (rows: { id: string; name: string }[] | undefined, id: string) => rows?.find((row) => row.id === id)?.name ?? t.searchCurrentChoice;
-  const chip = (name: string, value: string) => formatTranslation(t.filterChip, { name, value });
-  const chips: { key: string; text: string; without: ListFilters }[] = [];
-  if (isMine(filters)) chips.push({ key: 'author', text: chip(t.filterAuthor, t.authorMe), without: { ...filters, author: '' } });
+  const remove = (without: ListFilters) => () => onFilters(withWords(without));
+  const chips: ActiveFilter[] = [];
+  if (isMine(filters)) chips.push({ key: 'author', name: t.filterAuthor, value: t.authorMe, onRemove: remove({ ...filters, author: '' }) });
   for (const status of statusesOf(filters.status)) {
     chips.push({
-      key: `status-${status}`, text: chip(t.filterStatus, statusLabel(status, t)),
-      without: { ...filters, status: statusText(statusesOf(filters.status).filter((other) => other !== status)) },
+      key: `status-${status}`, name: t.filterStatus, value: statusLabel(status, t),
+      onRemove: remove({ ...filters, status: statusText(statusesOf(filters.status).filter((other) => other !== status)) }),
     });
   }
-  if (filters.from) chips.push({ key: 'from', text: chip(t.searchFrom, filters.from), without: { ...filters, from: '' } });
-  if (filters.to) chips.push({ key: 'to', text: chip(t.searchTo, filters.to), without: { ...filters, to: '' } });
+  if (filters.from) chips.push({ key: 'from', name: t.searchFrom, value: filters.from, onRemove: remove({ ...filters, from: '' }) });
+  if (filters.to) chips.push({ key: 'to', name: t.searchTo, value: filters.to, onRemove: remove({ ...filters, to: '' }) });
   if (filters.category) {
-    chips.push({ key: 'category', text: chip(t.columnCategory, nameOf(choices?.categories, filters.category)), without: { ...filters, category: '' } });
+    chips.push({ key: 'category', name: t.columnCategory, value: nameOf(choices?.categories, filters.category), onRemove: remove({ ...filters, category: '' }) });
   }
   if (filters.civilization) {
-    chips.push({ key: 'civilization', text: chip(t.searchCivilization, nameOf(choices?.civilizations, filters.civilization)), without: { ...filters, civilization: '' } });
+    chips.push({ key: 'civilization', name: t.searchCivilization, value: nameOf(choices?.civilizations, filters.civilization), onRemove: remove({ ...filters, civilization: '' }) });
   }
-  const filterLabel = active > 0 ? formatTranslation(t.filtersActive, { count: active }) : t.filtersButton;
   const moderationLabel = moderation && moderation.count > 0
     ? formatTranslation(t.countedLink, { label: t.moderation, count: moderation.count }) : t.moderation;
 
   return (
     <>
       <SearchField label={t.searchArticles} words={words} onWords={setWords} onSearch={search} error={wordsError} />
-      <QuietButton ref={filtersButton} icon={<FilterIcon />} label={filterLabel} count={active}
-        aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls="filters-dialog" onClick={onOpenFilters} />
+      <FiltersButton t={t} count={active} open={filtersOpen} onOpen={onOpenFilters} />
       {moderation && (
         <QuietButton icon={<ShieldCheckIcon />} label={moderationLabel} count={moderation.count} aria-pressed={moderation.on} onClick={moderation.toggle} />
       )}
-      {chips.length > 0 && (
-        <ul className="chips" aria-label={t.activeFilters}>
-          {chips.map((each) => (
-            <li key={each.key}>
-              <RemovableChip removeLabel={formatTranslation(t.removeFilter, { filter: each.text })} onRemove={() => onFilters(withWords(each.without))}>
-                {each.text}
-              </RemovableChip>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ActiveFilters t={t} filters={chips} />
       <span className="list-count" role="status">{count === null ? '' : formatTranslation(t.articleCount, { count })}</span>
     </>
   );
@@ -247,7 +235,7 @@ function ListToolbar({
  * The Filters dialog (plan §15.3): Author (writers), Status (the statuses the role gets), dates, category and
  * civilization. Done applies them, checked first with the search's rules (FE-6); Clear all empties every one.
  */
-function FiltersDialog({ filters, role, choices, translations: t, onApply, onClose }: {
+function ArticleFilters({ filters, role, choices, translations: t, onApply, onClose }: {
   filters: ListFilters;
   role: MemberSession['role'] | null;
   choices: SearchChoices | null;
@@ -273,8 +261,7 @@ function FiltersDialog({ filters, role, choices, translations: t, onApply, onClo
     if (next.has(status)) next.delete(status); else next.add(status);
     set('status', statusText(next));
   };
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const apply = () => {
     const found = searchFilterErrors(draft);
     setErrors(found);
     if (found.length === 0) onApply(draft);
@@ -286,7 +273,7 @@ function FiltersDialog({ filters, role, choices, translations: t, onApply, onClo
       <FormField label={labels[field]} error={errorOf(field)}>
         {(control) => (
           <select {...control} value={value} onChange={(change) => set(field, change.target.value)}>
-            <option value="">{t.searchAny}</option>
+            <option value="">{t.filterAny}</option>
             {value && !known && <option value={value}>{t.searchCurrentChoice}</option>}
             {rows?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
           </select>
@@ -296,45 +283,37 @@ function FiltersDialog({ filters, role, choices, translations: t, onApply, onClo
   };
 
   return (
-    <Dialog t={t} id="filters-dialog" title={t.filtersHeading} icon={<FilterIcon />} size="small" onClose={onClose}>
-      <form className="filters-form" onSubmit={submit} noValidate>
-        {hasAuthorFilter(role) && (
-          <fieldset className="segmented">
-            <legend>{t.filterAuthor}</legend>
-            {(['', 'me'] as const).map((value) => (
-              <label key={value || 'anyone'} className="segment">
-                <input type="radio" name="filter-author" value={value} checked={draft.author === value} onChange={() => set('author', value)} />
-                <span>{value ? t.authorMe : t.authorAnyone}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {statuses.length > 0 && (
-          <fieldset className="status-choices">
-            <legend>{t.filterStatus}</legend>
-            {statuses.map((status) => (
-              <label key={status} className="check-row">
-                <input type="checkbox" checked={chosen.has(status)} onChange={() => toggleStatus(status)} />
-                <span className={`status-dot status-${status}`} aria-hidden="true" />
-                <span>{statusLabel(status, t)}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        <div className="article-search-grid">
-          <TextField label={labels.from} type="date" value={draft.from} error={errorOf('from')} onChange={(change) => set('from', change.target.value)} />
-          <TextField label={labels.to} type="date" value={draft.to} error={errorOf('to')} onChange={(change) => set('to', change.target.value)} />
-          {choice('category', choices?.categories)}
-          {choice('civilization', choices?.civilizations)}
-        </div>
-        <div className="form-actions">
-          <button className="button button-secondary" type="button" onClick={() => { setErrors([]); setDraft({ ...emptyFilters(), q: draft.q }); }}>
-            {t.clearAllFilters}
-          </button>
-          <button className="button button-primary" type="submit">{t.applyFilters}</button>
-        </div>
-      </form>
-    </Dialog>
+    <FiltersDialog t={t} onApply={apply} onClose={onClose} onClear={() => { setErrors([]); setDraft({ ...emptyFilters(), q: draft.q }); }}>
+      {hasAuthorFilter(role) && (
+        <fieldset className="segmented">
+          <legend>{t.filterAuthor}</legend>
+          {(['', 'me'] as const).map((value) => (
+            <label key={value || 'anyone'} className="segment">
+              <input type="radio" name="filter-author" value={value} checked={draft.author === value} onChange={() => set('author', value)} />
+              <span>{value ? t.authorMe : t.authorAnyone}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {statuses.length > 0 && (
+        <fieldset className="status-choices">
+          <legend>{t.filterStatus}</legend>
+          {statuses.map((status) => (
+            <label key={status} className="check-row">
+              <input type="checkbox" checked={chosen.has(status)} onChange={() => toggleStatus(status)} />
+              <span className={`status-dot status-${status}`} aria-hidden="true" />
+              <span>{statusLabel(status, t)}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div className="filters-grid">
+        <TextField label={labels.from} type="date" value={draft.from} error={errorOf('from')} onChange={(change) => set('from', change.target.value)} />
+        <TextField label={labels.to} type="date" value={draft.to} error={errorOf('to')} onChange={(change) => set('to', change.target.value)} />
+        {choice('category', choices?.categories)}
+        {choice('civilization', choices?.civilizations)}
+      </div>
+    </FiltersDialog>
   );
 }
 

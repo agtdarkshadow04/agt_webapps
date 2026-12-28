@@ -13,6 +13,7 @@ import type { AppContext } from './context';
 import { IMAGES } from './images';
 import { API_DESCRIPTION } from './openapi';
 import { PUBLIC_SETTINGS, errorResponses } from './schemas';
+import { tagRoutes } from './tagRoutes';
 
 export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
   ...BACKUP,
@@ -30,5 +31,5 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
       newArticleLevel: SETTINGS.setting(context, 'articles.defaultLevel'),
     }) },
   // `start` is for the app's own jobs, such as one that runs every hour. This app has none.
-  routes: articleRoutes,
+  routes: (context) => [...articleRoutes(context), ...tagRoutes(context)],
 };

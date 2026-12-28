@@ -12,16 +12,15 @@ import { uploadsOwnedBy } from '@agt/core/server/repository/uploads';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { NoContent } from '@agt/core/server/schemas';
-import { roleAtLeast } from '../src/lib/api';
 import { isListSort, sortOf } from '../src/lib/articleList';
 import type { ListSort } from '../src/lib/articleList';
-import { FLAG_ACTIONS, articleErrors, canEdit, isModerator } from '../src/lib/articles';
+import { FLAG_ACTIONS, articleErrors, canEdit } from '../src/lib/articles';
 import type { Article, ArticleInput, FlagAction } from '../src/lib/articles';
-import { SETTINGS } from './context';
+import { editor, moderator, readerLevel } from './access';
 import type { AppContext } from './context';
 import * as repo from './repository';
 import {
-  ArticleCreateSchema, ArticleListQuery, ArticlePageSchema, ArticleParams, ArticleReplaceSchema, ArticleSchema, ArticleVersion, SavedArticleSchema,
+  ArticleCreateSchema, ArticleListQuery, ArticlePageSchema, IdParams, ArticleReplaceSchema, ArticleSchema, ArticleVersion, SavedArticleSchema,
 } from './schemas';
 
 const PAGE_SIZE = 12;
@@ -36,13 +35,6 @@ const FLAG_ROUTES: Record<FlagAction, { operationId: string; summary: string }> 
 };
 
 export function articleRoutes(context: AppContext): RouteDefinition[] {
-  /** The level a request reads at. A visitor may be asked to sign in first. */
-  function readerLevel({ viewer }: FastifyRequest): number {
-    if (viewer) return viewer.securityLevel;
-    if (!SETTINGS.setting(context, 'access.allowPublicBrowsing')) throw new HttpError(403, 'public_browsing_closed', 'Sign in to read the articles.');
-    return 0;
-  }
-
   // Always `context.db`, never a copy of it: a restore puts another database there.
   const found = (id: string, level: number): Article => {
     const article = isUuidV4(id) ? repo.getArticle(context.db, id, level) : null;
@@ -51,27 +43,19 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
   };
   const changed = () => new HttpError(409, 'article_changed', 'Somebody else changed this article meanwhile.');
 
-  /** Hiding a button is not access control: the server checks the role of every write. */
-  function editor(member: AdminMember | null | undefined): AdminMember {
-    if (!member || !roleAtLeast(member.role, 'Editor')) throw new HttpError(403, 'forbidden', 'Only Editors write articles.');
-    return member;
-  }
-  function moderator(member: AdminMember | null | undefined): AdminMember {
-    if (!member || !isModerator(member)) throw new HttpError(403, 'forbidden', 'Only Moderators can do this.');
-    return member;
-  }
-
   /**
    * The article as it is stored, or what is wrong with it. A writer adds only images they uploaded, or that a version of
    * this article shows them: any other may be one they should not see.
    */
   function checked(raw: Omit<ArticleInput, 'securityLevel'> & { securityLevel: number }, member: AdminMember, before: Article | null): ArticleInput {
-    const input = { title: raw.title.trim(), body: raw.body, securityLevel: raw.securityLevel as SecurityLevel };
+    const input = { title: raw.title.trim(), body: raw.body, securityLevel: raw.securityLevel as SecurityLevel, tagIds: raw.tagIds };
     const errors = articleErrors(input, member.securityLevel);
     const known = before ? repo.imagesShown(context.db, before.id, member.securityLevel) : new Set<string>();
     const added = uploadIdsInMarkdown(input.body).filter((id) => !known.has(id));
     const owned = uploadsOwnedBy(context.db, added, member.id);
     if (added.some((id) => !owned.has(id))) errors.push(coreFieldError('body', 'not_allowed', 'The text'));
+    // Also a tag that somebody deleted meanwhile.
+    if (!repo.areTags(context.db, input.tagIds)) errors.push(coreFieldError('tagIds', 'not_allowed', 'The list of tags'));
     if (errors.length > 0) throw new HttpError(400, 'validation_failed', errors[0].message, errors);
     return input;
   }
@@ -81,9 +65,9 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
 
   const flagRoute = (action: FlagAction) => route({
     method: 'POST', url: `/api/member/articles/:id/${action}`, auth: 'member', writesData: true, tag: 'articles', ...FLAG_ROUTES[action],
-    schema: { params: ArticleParams, body: ArticleVersion, response: { 200: SavedArticleSchema } },
+    schema: { params: IdParams, body: ArticleVersion, response: { 200: SavedArticleSchema } },
     handler: async (request) => {
-      const member = moderator(request.member);
+      const member = moderator(request);
       const before = found(request.params.id, member.securityLevel);
       audited(request, before);
       if (before.version !== request.body.version) throw changed();
@@ -97,11 +81,11 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
   return [
     route({
       method: 'GET', url: '/api/articles', auth: 'viewer', writesData: false,
-      operationId: 'listArticles', tag: 'articles', summary: 'Lists or searches the articles the reader may read, pinned ones first unless sorted by relevance.',
+      operationId: 'listArticles', tag: 'articles', summary: 'Lists, searches or filters the articles the reader may read, pinned ones first unless sorted by relevance.',
       schema: { querystring: ArticleListQuery, response: { 200: ArticlePageSchema } },
       handler: async (request) => {
-        const { q = '', sort, order, cursor, limit = PAGE_SIZE } = request.query;
-        const level = readerLevel(request);
+        const { q = '', sort, order, cursor, limit = PAGE_SIZE, ...filters } = request.query;
+        const level = readerLevel(context, request);
         if ((sort === undefined) !== (order === undefined) || (sort && order && !isListSort({ sort, order }, q))) {
           throw new HttpError(400, 'invalid_request', 'This order is not one of the list\'s.');
         }
@@ -110,7 +94,7 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
         const match = ftsQuery(q);
         // A search for nothing but signs finds nothing, rather than everything.
         if (q.trim() && !match) return { items: [], nextCursor: null, total: 0 };
-        const { items, next, total } = repo.listArticles(context.db, { level, match, sort: listSort, limit, after });
+        const { items, next, total } = repo.listArticles(context.db, { level, match, filters, sort: listSort, limit, after });
         return { items, nextCursor: next && encodeSortedCursor(listSort, next), total };
       },
     }),
@@ -118,8 +102,8 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     route({
       method: 'GET', url: '/api/articles/:id', auth: 'viewer', writesData: false,
       operationId: 'getArticle', tag: 'articles', summary: 'Returns an article with its text.',
-      schema: { params: ArticleParams, response: { 200: ArticleSchema } },
-      handler: async (request) => found(request.params.id, readerLevel(request)),
+      schema: { params: IdParams, response: { 200: ArticleSchema } },
+      handler: async (request) => found(request.params.id, readerLevel(context, request)),
     }),
 
     route({
@@ -127,7 +111,7 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
       operationId: 'createArticle', tag: 'articles', summary: 'Creates an article at the writer\'s security level or below (Editors).',
       schema: { body: ArticleCreateSchema, response: { 201: SavedArticleSchema } },
       handler: async (request, reply) => {
-        const member = editor(request.member);
+        const member = editor(request);
         const article = repo.insertArticle(context.db, checked(request.body, member, null), member);
         audited(request, article);
         return reply.code(201).send({ article, notices: [] });
@@ -137,17 +121,18 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     route({
       method: 'PUT', url: '/api/member/articles/:id', auth: 'member', writesData: true,
       operationId: 'replaceArticle', tag: 'articles',
-      summary: 'Replaces an article\'s title, text and level at the version it was read at (Editors; Moderators if it is protected).',
-      schema: { params: ArticleParams, body: ArticleReplaceSchema, response: { 200: SavedArticleSchema } },
+      summary: 'Replaces an article\'s title, text, level and tags at the version it was read at (Editors; Moderators if it is protected).',
+      schema: { params: IdParams, body: ArticleReplaceSchema, response: { 200: SavedArticleSchema } },
       handler: async (request) => {
-        const member = editor(request.member);
+        const member = editor(request);
         const before = found(request.params.id, member.securityLevel);
         audited(request, before);
         if (!canEdit(member, before)) throw new HttpError(403, 'forbidden', 'Only Moderators edit a protected article.');
         if (before.version !== request.body.version) throw changed();
         const input = checked(request.body, member, before);
         // Names of changed fields, never what was written.
-        const fields = (['title', 'body', 'securityLevel'] as const).filter((field) => before[field] !== input[field]);
+        const fields: (keyof ArticleInput)[] = (['title', 'body', 'securityLevel'] as const).filter((field) => before[field] !== input[field]);
+        if (before.tags.map(({ id }) => id).join() !== input.tagIds.join()) fields.push('tagIds');
         // Saving what is there already makes no version.
         const article = fields.length === 0 ? before : repo.updateArticle(context.db, before.id, before.version, input, member);
         if (!article) throw changed();
@@ -161,9 +146,9 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     route({
       method: 'DELETE', url: '/api/member/articles/:id', auth: 'member', writesData: true,
       operationId: 'deleteArticle', tag: 'articles', summary: 'Deletes an article with its history at the version it was read at (Moderators).',
-      schema: { params: ArticleParams, querystring: ArticleVersion, response: { 204: NoContent } },
+      schema: { params: IdParams, querystring: ArticleVersion, response: { 204: NoContent } },
       handler: async (request, reply) => {
-        const member = moderator(request.member);
+        const member = moderator(request);
         const article = found(request.params.id, member.securityLevel);
         audited(request, article);
         if (!repo.deleteArticle(context.db, article.id, request.query.version)) throw changed();

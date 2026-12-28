@@ -8,7 +8,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Step | What it brings | State |
 | --- | --- | --- |
 | 1 | Articles: reading, searching, writing, security levels, and what Moderators set | Done |
-| 2 | Tags with their colours, the list's filters, and rows instead of cards | |
+| 2 | Tags with their colours, the list's filters, and rows instead of cards | Done |
 | 3 | History: earlier versions, comparing and restoring them | |
 | 4 | Thumbnails, sharing and downloads | |
 | 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | |
@@ -26,9 +26,9 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Versions | Every change, a pin too, keeps the whole article. A member sees only versions at or below their level | Kept from the first article on; step 3 shows them |
 | Front page | Title and subtitle, cards with an excerpt, 12 at a time, pinned first | Yes; thumbnails in step 4 |
 | Search and orders | Title and text, the title counting more. By update, creation, title or best match, in the address | Yes |
-| Filters | Tag, level, pinned, protected, verified | Step 2 |
-| Cards or rows | A display setting | Step 2 |
-| Tags | Up to 12 for each article, from one list with colours that Moderators manage; the picker can create one | Step 2 |
+| Filters | Tag, level, pinned, protected, verified | Yes, in the shared Filters dialog |
+| Cards or rows | A display setting | Yes |
+| Tags | Up to 12 for each article, from one list with colours that Moderators manage; the picker can create one | Yes |
 | History | Every version, comparing any two, and restoring one as a new version | Step 3 |
 | Thumbnails | An image cropped to 640×360 in the browser | Step 4 |
 | Share | The permanent link, copied or given to the browser's share menu | Step 4 |
@@ -39,7 +39,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Members | Local and AGT accounts, Remember me, signing out everywhere | Yes |
 | Dashboard | Images, Members, Settings, Backup & restore, both logs, Account | Yes |
 | Data tab | Statistics, and every article with filters | Step 5 |
-| API tab | The API document as a page | To decide |
+| API tab | The API document as a page | No, see below |
 | Languages | All 10 | Yes |
 
 ## What changes on purpose
@@ -48,14 +48,11 @@ current app keeps running, untouched, until the maintainer switches. This file g
 - HTML in an article is shown as text, as everywhere in the suite. It was refused when saving.
 - Saving an article without a change makes no version. It was an error.
 - Display names are up to 42 characters and unique, as in every AGT app. Step 6 has to check the existing ones.
+- A deleted tag leaves every article at once, so there are no orphaned references to clean up. A tag whose colour is too dark
+  to read is shown in a lighter shade of it.
+- The old levels Public, Internal and Admin become 0, 1 and 5: the same readers, under the names every AGT app uses.
+- Members have no email address, and sign in with their username.
+- The dashboard's API tab is gone. The document stays at `/api/openapi.json`.
+- Old server and audit logs stay with the old installation. Backups never had them.
+- PDF downloads stay, as this app's own feature (step 4).
 - What 3.x lists as deprecated is not moved in.
-
-## To decide
-
-| Question | Recommended |
-| --- | --- |
-| The old levels Public, Internal and Admin | They become 0, 1 and 5: the same readers, under the names every AGT app uses |
-| Email addresses, and signing in with one | They go, as in every AGT app. Members sign in with their username |
-| The API tab | It goes. The document stays at `/api/openapi.json` |
-| Old server and audit logs | They stay with the old installation. Backups never had them |
-| PDF downloads | They stay, as this app's own feature |

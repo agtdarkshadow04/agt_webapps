@@ -23,3 +23,5 @@ This version can't be installed over 3.x yet. How to bring the data along comes 
   article as readers will see it.
 - **Security levels have the same names everywhere**, 0 to 5.
 - HTML in an article is shown as text. It was refused when saving.
+- A deleted tag leaves every article at once. It used to stay in each one, hidden, until a Moderator removed it there.
+- A tag whose colour is too dark to read is shown in a lighter shade of it.

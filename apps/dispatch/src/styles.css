@@ -436,12 +436,6 @@
   border-radius: 0.5rem;
 }
 
-.article-search-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 1rem;
-}
-
 .article-search select {
   max-width: 100%;
 }
@@ -645,24 +639,7 @@
   text-align: center;
 }
 
-/* The Filters dialog (plan §15.3). */
-.filters-form {
-  display: grid;
-  gap: 1.1rem;
-}
-.filters-form fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.filters-form legend {
-  margin-bottom: 0.45rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
+/* The Author and Status choices in the Filters dialog (plan §15.3). */
 .segment {
   display: inline-block;
   cursor: pointer;
@@ -713,12 +690,6 @@
   height: 1.1rem;
   accent-color: var(--agt-orange);
 }
-.article-search-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.75rem 1rem;
-}
-
 .article-title-cell .article-badges {
   margin: 0.4rem 0 0;
 }

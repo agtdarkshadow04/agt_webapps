@@ -7,7 +7,7 @@ import type { Article, FlagAction } from '../../src/lib/articles';
 import { CSRF, PNG, createMember, createTestServer, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
-const INPUT = { title: 'Warp drives', body: 'How to *build* a warp drive at home.', securityLevel: 0 };
+const INPUT = { title: 'Warp drives', body: 'How to *build* a warp drive at home.', securityLevel: 0, tagIds: [] as string[] };
 
 interface Request { method: 'POST' | 'PUT' | 'DELETE'; url?: string; cookie?: string; payload?: object }
 
@@ -22,8 +22,8 @@ async function create(server: TestServer, cookie: string, payload: object = {}):
 }
 
 async function change(server: TestServer, cookie: string, before: Article, payload: object): Promise<Article> {
-  const { title, body, securityLevel, version } = before;
-  const answer = await write(server, { method: 'PUT', url: `/${before.id}`, cookie, payload: { title, body, securityLevel, version, ...payload } });
+  const { title, body, securityLevel, tags, version } = before;
+  const answer = await write(server, { method: 'PUT', url: `/${before.id}`, cookie, payload: { title, body, securityLevel, tagIds: tags.map((tag) => tag.id), version, ...payload } });
   assert.equal(answer.statusCode, 200, answer.body);
   return answer.json().article;
 }

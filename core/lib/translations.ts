@@ -173,6 +173,15 @@ const english = {
   confirmDeleteImageInUse: 'Content that shows this image will show a missing image instead. Delete it for good?',
   confirmDeleteImageUses: 'Uses of this image: {{count}}. Content that shows it will show a missing image instead, and a cover that is this image is removed. Delete it for good?',
   imageDeleted: 'Image deleted.',
+  filtersButton: 'Filters',
+  filtersActive: 'Filters ({{count}} active)',
+  filtersHeading: 'Filter articles',
+  applyFilters: 'Done',
+  clearAllFilters: 'Clear all',
+  activeFilters: 'Active filters',
+  removeFilter: 'Remove filter {{filter}}',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'Any',
 };
 
 /** What the core's components read: an app's own table of strings includes these. */
@@ -330,6 +339,15 @@ const french: CoreTranslations = {
   confirmDeleteImageInUse: 'Le contenu qui affiche cette image affichera une image manquante à la place. La supprimer définitivement ?',
   confirmDeleteImageUses: 'Utilisations de cette image : {{count}}. Le contenu qui l’affiche affichera une image manquante à la place, et une couverture qui est cette image est retirée. La supprimer définitivement ?',
   imageDeleted: 'Image supprimée.',
+  filtersButton: 'Filtres',
+  filtersActive: 'Filtres ({{count}} actifs)',
+  filtersHeading: 'Filtrer les articles',
+  applyFilters: 'Terminé',
+  clearAllFilters: 'Tout effacer',
+  activeFilters: 'Filtres actifs',
+  removeFilter: 'Retirer le filtre {{filter}}',
+  filterChip: '{{name}} : {{value}}',
+  filterAny: 'Indifférent',
 };
 
 const german: CoreTranslations = {
@@ -484,6 +502,15 @@ const german: CoreTranslations = {
   confirmDeleteImageInUse: 'Inhalte, die dieses Bild zeigen, zeigen stattdessen ein fehlendes Bild. Endgültig löschen?',
   confirmDeleteImageUses: 'Verwendungen dieses Bildes: {{count}}. Inhalte, die es zeigen, zeigen stattdessen ein fehlendes Bild, und ein Titelbild, das dieses Bild ist, wird entfernt. Endgültig löschen?',
   imageDeleted: 'Bild gelöscht.',
+  filtersButton: 'Filter',
+  filtersActive: 'Filter ({{count}} aktiv)',
+  filtersHeading: 'Artikel filtern',
+  applyFilters: 'Fertig',
+  clearAllFilters: 'Alle zurücksetzen',
+  activeFilters: 'Aktive Filter',
+  removeFilter: 'Filter {{filter}} entfernen',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'Alle',
 };
 
 const spanish: CoreTranslations = {
@@ -638,6 +665,15 @@ const spanish: CoreTranslations = {
   confirmDeleteImageInUse: 'El contenido que muestra esta imagen mostrará en su lugar una imagen que falta. ¿Eliminarla para siempre?',
   confirmDeleteImageUses: 'Usos de esta imagen: {{count}}. El contenido que la muestra mostrará en su lugar una imagen que falta, y se quita una portada que sea esta imagen. ¿Eliminarla para siempre?',
   imageDeleted: 'Imagen eliminada.',
+  filtersButton: 'Filtros',
+  filtersActive: 'Filtros ({{count}} activos)',
+  filtersHeading: 'Filtrar artículos',
+  applyFilters: 'Listo',
+  clearAllFilters: 'Borrar todo',
+  activeFilters: 'Filtros activos',
+  removeFilter: 'Quitar el filtro {{filter}}',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'Cualquiera',
 };
 
 const portuguese: CoreTranslations = {
@@ -792,6 +828,15 @@ const portuguese: CoreTranslations = {
   confirmDeleteImageInUse: 'O conteúdo que mostra esta imagem passará a mostrar uma imagem ausente. Excluí-la de vez?',
   confirmDeleteImageUses: 'Usos desta imagem: {{count}}. O conteúdo que a mostra passará a mostrar uma imagem ausente, e uma capa que seja esta imagem é removida. Excluí-la de vez?',
   imageDeleted: 'Imagem excluída.',
+  filtersButton: 'Filtros',
+  filtersActive: 'Filtros ({{count}} ativos)',
+  filtersHeading: 'Filtrar artigos',
+  applyFilters: 'Concluído',
+  clearAllFilters: 'Limpar tudo',
+  activeFilters: 'Filtros ativos',
+  removeFilter: 'Remover o filtro {{filter}}',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'Qualquer',
 };
 
 const italian: CoreTranslations = {
@@ -946,6 +991,15 @@ const italian: CoreTranslations = {
   confirmDeleteImageInUse: 'I contenuti che mostrano questa immagine mostreranno invece un’immagine mancante. Eliminarla definitivamente?',
   confirmDeleteImageUses: 'Usi di questa immagine: {{count}}. I contenuti che la mostrano mostreranno invece un’immagine mancante, e una copertina che è questa immagine viene rimossa. Eliminarla definitivamente?',
   imageDeleted: 'Immagine eliminata.',
+  filtersButton: 'Filtri',
+  filtersActive: 'Filtri ({{count}} attivi)',
+  filtersHeading: 'Filtra articoli',
+  applyFilters: 'Fatto',
+  clearAllFilters: 'Cancella tutto',
+  activeFilters: 'Filtri attivi',
+  removeFilter: 'Rimuovi il filtro {{filter}}',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'Qualsiasi',
 };
 
 const thai: CoreTranslations = {
@@ -1100,6 +1154,15 @@ const thai: CoreTranslations = {
   confirmDeleteImageInUse: 'เนื้อหาที่แสดงรูปภาพนี้จะแสดงเป็นรูปภาพที่หายไปแทน ลบถาวรหรือไม่',
   confirmDeleteImageUses: 'จำนวนการใช้รูปภาพนี้: {{count}} เนื้อหาที่แสดงรูปนี้จะแสดงเป็นรูปภาพที่หายไปแทน และรูปปกที่เป็นรูปภาพนี้จะถูกนำออก ลบถาวรหรือไม่',
   imageDeleted: 'ลบรูปภาพแล้ว',
+  filtersButton: 'ตัวกรอง',
+  filtersActive: 'ตัวกรอง (ใช้งาน {{count}})',
+  filtersHeading: 'กรองบทความ',
+  applyFilters: 'เสร็จสิ้น',
+  clearAllFilters: 'ล้างทั้งหมด',
+  activeFilters: 'ตัวกรองที่ใช้งาน',
+  removeFilter: 'ลบตัวกรอง {{filter}}',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'ทั้งหมด',
 };
 
 const chinese: CoreTranslations = {
@@ -1254,6 +1317,15 @@ const chinese: CoreTranslations = {
   confirmDeleteImageInUse: '显示这张图片的内容将改为显示缺失的图片。要永久删除吗？',
   confirmDeleteImageUses: '这张图片的使用次数：{{count}}。显示它的内容将改为显示缺失的图片，以这张图片为封面的封面会被移除。要永久删除吗？',
   imageDeleted: '图片已删除。',
+  filtersButton: '筛选',
+  filtersActive: '筛选（{{count}} 个生效）',
+  filtersHeading: '筛选文章',
+  applyFilters: '完成',
+  clearAllFilters: '全部清除',
+  activeFilters: '生效的筛选',
+  removeFilter: '移除筛选 {{filter}}',
+  filterChip: '{{name}}：{{value}}',
+  filterAny: '任意',
 };
 
 const hindi: CoreTranslations = {
@@ -1408,6 +1480,15 @@ const hindi: CoreTranslations = {
   confirmDeleteImageInUse: 'जो सामग्री यह चित्र दिखाती है, वह इसकी जगह गायब चित्र दिखाएगी। क्या इसे स्थायी रूप से हटाना है?',
   confirmDeleteImageUses: 'इस चित्र के उपयोग: {{count}}। जो सामग्री इसे दिखाती है, वह इसकी जगह गायब चित्र दिखाएगी, और जो कवर यही चित्र है वह हटा दिया जाता है। क्या इसे स्थायी रूप से हटाना है?',
   imageDeleted: 'चित्र हटा दिया गया।',
+  filtersButton: 'फ़िल्टर',
+  filtersActive: 'फ़िल्टर ({{count}} सक्रिय)',
+  filtersHeading: 'लेख फ़िल्टर करें',
+  applyFilters: 'हो गया',
+  clearAllFilters: 'सभी साफ़ करें',
+  activeFilters: 'सक्रिय फ़िल्टर',
+  removeFilter: 'फ़िल्टर {{filter}} हटाएँ',
+  filterChip: '{{name}}: {{value}}',
+  filterAny: 'कोई भी',
 };
 
 const japanese: CoreTranslations = {
@@ -1562,6 +1643,15 @@ const japanese: CoreTranslations = {
   confirmDeleteImageInUse: 'この画像を表示しているコンテンツには、代わりに画像が欠けた状態で表示されます。完全に削除しますか？',
   confirmDeleteImageUses: 'この画像の使用数: {{count}}。この画像を表示しているコンテンツには代わりに画像が欠けた状態で表示され、この画像を使ったカバーは外されます。完全に削除しますか？',
   imageDeleted: '画像を削除しました。',
+  filtersButton: 'フィルター',
+  filtersActive: 'フィルター（{{count}} 件有効）',
+  filtersHeading: '記事を絞り込む',
+  applyFilters: '完了',
+  clearAllFilters: 'すべてクリア',
+  activeFilters: '有効なフィルター',
+  removeFilter: 'フィルター {{filter}} を解除',
+  filterChip: '{{name}}：{{value}}',
+  filterAny: 'すべて',
 };
 
 export const CORE_TRANSLATIONS: Record<Locale, CoreTranslations> = {

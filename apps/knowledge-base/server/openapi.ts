@@ -8,6 +8,7 @@ export const API_DESCRIPTION: ApiDescription = {
   tags: [
     { name: 'public', description: 'What the public pages need before anyone signs in.' },
     { name: 'articles', description: 'Reading articles, writing them (Editors), and pinning, protecting, verifying and deleting them (Moderators).' },
+    { name: 'tags', description: 'The tags of the articles. Moderators change them.' },
     { name: 'images', description: 'Uploaded images: the Admin\'s Images tab and members\' own images.' },
     { name: 'auth', description: 'First-run setup, admin sign-in, and members\' sign-in, session and password.' },
     { name: 'members', description: 'The Admin\'s Members tab: member accounts and AGT sign-in\'s status.' },

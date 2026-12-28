@@ -1,5 +1,5 @@
 /**
- * The pages and their addresses: `/` (with the list's `q`, `sort` and `order`), `?article=<id>`, `?page=write` (with
+ * The pages and their addresses: `/` (with the list's search, filters and order), `?article=<id>`, `?page=write` (with
  * `&id=<id>` to edit), `?page=login` and `?page=images`.
  */
 import { listFromParams, listParams } from './articleList';
