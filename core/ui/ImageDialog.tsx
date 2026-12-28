@@ -22,11 +22,6 @@ interface ImageDialogProps {
   initialAlt?: string;
   /** After the upload: the stored image and the text that describes it (A11Y-3). */
   onDone: (upload: Upload, alt: string) => void;
-  /**
-   * Editing an image already in the text (a visual editor): no file, only its description, which this gets.
-   * Without it, the dialog uploads a new image.
-   */
-  onAltOnly?: (alt: string) => void;
   onCancel: () => void;
 }
 
@@ -34,9 +29,8 @@ interface ImageDialogProps {
  * Uploads an image with the text that describes it (SEC-9, A11Y-3): both are required. The file is checked in the
  * browser first (type and size); the server reads its bytes and stays the authority (`415 image_rejected`).
  */
-export function ImageDialog({ t, locale, title, confirmLabel, maxBytes, initialAlt = '', onDone, onAltOnly, onCancel }: ImageDialogProps) {
+export function ImageDialog({ t, locale, title, confirmLabel, maxBytes, initialAlt = '', onDone, onCancel }: ImageDialogProps) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const altRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState(initialAlt);
   const [fields, setFields] = useState<{ file?: string; alt?: string }>({});
@@ -46,15 +40,9 @@ export function ImageDialog({ t, locale, title, confirmLabel, maxBytes, initialA
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // In a visual editor the dialog renders outside the form around it, but React still bubbles its submit there.
+    // A dialog over a form renders outside it, but React still bubbles its submit there.
     event.stopPropagation();
     setFormError('');
-    if (onAltOnly) {
-      const missing = !alt.trim();
-      setFields(missing ? { alt: fieldErrorText({ code: 'required', message: '' }, t.imageAlt, t) } : {});
-      if (!missing) onAltOnly(alt.trim());
-      return;
-    }
     const next: { file?: string; alt?: string } = {};
     const problem = file ? imageFileProblem(file, maxBytes) : null;
     if (!file) next.file = fieldErrorText({ code: 'required', message: '' }, t.imageFile, t);
@@ -75,19 +63,17 @@ export function ImageDialog({ t, locale, title, confirmLabel, maxBytes, initialA
 
   return (
     // Nothing closes it while the image uploads: the answer would still insert the image after the member cancelled.
-    <Dialog t={t} id="image-dialog" title={title} size="small" onClose={onCancel} initialFocus={onAltOnly ? altRef : fileRef} busy={busy}>
+    <Dialog t={t} id="image-dialog" title={title} size="small" onClose={onCancel} initialFocus={fileRef} busy={busy}>
       <form className="form-stack" noValidate onSubmit={(event) => void submit(event)}>
-        {!onAltOnly && <p className="field-help">{t.imageUnusedNote}</p>}
+        <p className="field-help">{t.imageUnusedNote}</p>
         {formError && <p className="error-note" role="alert">{formError}</p>}
-        {!onAltOnly && (
-          <FormField label={t.imageFile} error={fields.file} help={formatTranslation(t.imageFileHelp, { max })}>
-            {(control) => (
-              <input {...control} ref={fileRef} type="file" accept={UPLOAD_ACCEPT} required
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-            )}
-          </FormField>
-        )}
-        <TextField ref={altRef} label={t.imageAlt} value={alt} maxLength={IMAGE_ALT_MAX} required error={fields.alt}
+        <FormField label={t.imageFile} error={fields.file} help={formatTranslation(t.imageFileHelp, { max })}>
+          {(control) => (
+            <input {...control} ref={fileRef} type="file" accept={UPLOAD_ACCEPT} required
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          )}
+        </FormField>
+        <TextField label={t.imageAlt} value={alt} maxLength={IMAGE_ALT_MAX} required error={fields.alt}
           help={t.imageAltHelp} onChange={(event) => setAlt(event.target.value)} />
         <div role="status">{busy && <p className="loading-note">{t.uploadingImage}</p>}</div>
         <div className="form-actions">

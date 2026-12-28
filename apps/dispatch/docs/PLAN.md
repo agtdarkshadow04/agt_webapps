@@ -23,7 +23,7 @@ Decisions taken with the maintainer and the reviewers:
 | Approval | Editors and the Admin approve articles, Editors their own included; the history records who did |
 | Release date | Required; shown as Earth date and AGT date; a future date schedules the article; Editors may backdate |
 | Editing published articles | Editors and Chief Editors edit directly ("Updated"); a Reporter's edit goes back to review while the published text stays live |
-| Editor | The AGT Knowledge Base's plain/visual Markdown editor (`@mdxeditor/editor`), with its recorded deviation (§11) |
+| Editor | The suite's Markdown editor, `libraries/markdown-editor` (since 2.0.0; before that the AGT Knowledge Base's plain/visual editor) |
 | Deleting | Authors delete their own unapproved articles; once approved, only Chief Editors and the Admin delete, and authors request deletion; deleted articles are restorable for 30 days |
 | Civilizations | Optional byline field from the AGT civilization directory; the Admin selects which entries are offered and syncs the list (§5.3) |
 | Discord | **Announce on Discord** checkbox at approval (level 0 only), and a separate webhook for editor notifications; unpublishing has no effect on Discord; no email (§7) |
@@ -156,7 +156,7 @@ stateDiagram-v2
 | --- | --- |
 | Title | Required, 1–150 characters |
 | Summary | Optional, up to 300 characters; used in the table, the embed, the feed and Discord. Without one, the start of the body (Markdown stripped, cut at a word near 300 characters) is used |
-| Body | Required Markdown, written in the plain/visual editor; rendered only by `Markdown.tsx` (SEC-12): raw HTML as text, `http:`/`https:` URLs only |
+| Body | Required Markdown, written in the suite's Markdown editor; rendered only by `Markdown.tsx` (SEC-12): raw HTML as text, `http:`/`https:` URLs only |
 | Release date | Required, `YYYY-MM-DD`; shown as the Earth date and the AGT date. A future date schedules the article; only Editors and above may set a past date on approval |
 | AGT date | Computed, never stored as input: Earth year + 1716, then `.DD.MM` (12 July 2026 → `3742.12.07`), as the HTF Operations Log computes its stardate. Shared in `src/lib/` |
 | Location | Optional free text, up to 200 characters |
@@ -349,16 +349,11 @@ registry row (agtdarkshadow04/agt_webapp_specification#97):
 | **Embeds** | SEC-1, SEC-2 (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) | §10.11 (EMB-1..EMB-3): one embed page per app, framable only by configured origins, read-only, public content only, no cookies, its own Vite entry |
 | **App registry** | NAME-1 | `dispatch`, AGT Dispatch, `agtdarkshadow04/agt_dispatch`, port 8084, SQLite |
 
-**Deviation to record in `AGENTS.md`**, copied from the AGT Knowledge Base: STACK-3, UI-9, A11Y-2 for
-`@mdxeditor/editor` (its own toolbar, select and link dialog; the CSP-blocked scroll-lock style; focus return after
-Escape). Limits: only inside the article editor, styled with AGT tokens through its own CSS variables, translated
-through its `translation` prop, and its popovers pass the TEST-6 keyboard, focus and axe checks.
-
 ## 12. Architecture
 
 Standard AGT layout (§4, §5) from the reference implementation `agt_event_calendar` v3.1.0, with members, AGT
 sign-in, uploads, revisions and Discord ported from `agt_htf_operations_log` (whose members and sign-in came
-from `agt_trivia`), and the editor from `agt_knowledge_base`. Entries: `index.html` (public and member UI),
+from `agt_trivia`), and, until 2.0.0, the editor from `agt_knowledge_base`. Entries: `index.html` (public and member UI),
 `admin.html` (dashboard), `embed.html` (embed). Admin tabs (UI-8): Articles (every article but drafts, with the
 moderation actions of §3), Images, Civilizations, Members, Settings, Discord, Server log, Audit log, Backup &
 restore, Account.

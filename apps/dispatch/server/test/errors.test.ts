@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../../src/lib/errors';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, multipart, setupAdmin } from './helpers';
@@ -102,7 +102,7 @@ describe('error codes (API-6)', () => {
       .filter((name) => name.startsWith('@agt/')).map((name) => `../../node_modules/${name}/server`);
     assert.ok(shared.length > 0);
     for (const folder of ['server', ...shared]) {
-      for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts'))) {
+      for (const file of (existsSync(folder) ? readdirSync(folder) : []).filter((name) => name.endsWith('.ts'))) {
         const source = readFileSync(`${folder}/${file}`, 'utf8');
         for (const match of source.matchAll(/HttpError\(\d{3}, '([a-z_]+)'/g)) sent.add(match[1]);
         for (const match of source.matchAll(/error: '([a-z_]+)'/g)) sent.add(match[1]);

@@ -43,8 +43,8 @@ reader's (visitors: 0). Every other article is invisible: lists leave it out and
 clients render them without raw HTML (SEC-12).
 
 **Writing and review (#8, plan §3, §4):** `/api/member/articles*` (members) and `/api/admin/articles*` (the Admin)
-return an article in any status as `ManagedArticle`: its fields, `version`, history (`events`), the open proposed
-edit (`revision`, with its own `version`), the latest deletion request, and `actions`, what the caller may do with it
+return an article in any status as `ManagedArticle`: its fields, `version`, history (`events`), the undecided
+proposed edit (`revision`, with its own `version`; a `draft` only for its author), the latest deletion request, and `actions`, what the caller may do with it
 now. Every change sends the article's `version` (a revision's decisions its `revisionVersion`) and answers
 `409 conflict` when it is stale. An article the caller may not see answers `404 not_found`: someone else's draft, a
 deleted article for anyone but Chief Editors and the Admin, and any article whose level (the final one, or the
@@ -105,7 +105,8 @@ submit a release date before today (UTC). The Admin moderates but never edits co
 | `POST /api/member/articles/{id}/pin`, `…/unpin` | Chief Editors: pin a published level-0 article (the one pinned before is unpinned) |
 | `POST /api/member/articles/{id}/delete`, `…/restore` | Chief Editors: delete (restorable for 30 days, then removed for good by the article job, which runs every five minutes); restore |
 | `POST /api/member/articles/{id}/request-deletion`, `…/accept-deletion`, `…/decline-deletion` | The author asks for their approved article's deletion with an optional `reason`; Chief Editors decide |
-| `PUT /api/member/articles/{id}/revision` | A Reporter proposes an edit of their published article (`title`, `summary`, `body`, `location`), or replaces their open one with its `revisionVersion` |
+| `PUT /api/member/articles/{id}/revision` | A Reporter saves an edit of their published article (`title`, `summary`, `body`, `location`), or replaces their undecided one with its `revisionVersion`. A new one has the status `draft`, which only its author sees |
+| `POST /api/member/articles/{id}/revision/submit` | Its author sends the edit to the Editors, the first time or again after they asked for changes |
 | `POST /api/member/articles/{id}/revision/accept`, `…/request-changes`, `…/reject`, `…/withdraw` | Editors decide a proposed edit; its author takes it back |
 | `GET /api/admin/articles?filter=`, `GET /api/admin/articles/{id}` | The Admin's Articles tab: every article but drafts at every level, or one status, `queue`, `deletions` or `deleted`, with `counts` |
 | `GET /api/admin/civilizations` | Every civilization in name order: `{ items: [{ id, name, selected, source, listed, isNew, lastSeenAt, inUse }], fetch }`; the article form offers the selected ones. `source` is `seed`, `sync` or `manual`; `listed` is false once a sync no longer finds the entry in the directory; `isNew` marks an entry a sync added; `inUse` says an article of any status names it. `fetch` is the sync's status (FET-6): `{ available, sourceUrl, syncIntervalHours, running, lastAttemptAt, lastSuccessAt, added, marked, lastError }` |

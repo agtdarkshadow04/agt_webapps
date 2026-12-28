@@ -94,6 +94,8 @@ type RevisionBody = { revisionVersion: number; note?: string };
 
 /** The decisions on a proposed edit, `POST /api/member/articles/{id}/revision/<path>` (members only). */
 const REVISION_ACTIONS: Action[] = [
+  { path: 'submit', operation: 'submitArticleRevision', summary: 'Submits one\'s saved proposed edit for review, or again after changes were requested (Reporters).', body: RevisionActionSchema,
+    handler: (service, actor, id, body) => service.submitRevision(actor, id, (body as RevisionBody).revisionVersion) },
   { path: 'accept', operation: 'acceptArticleRevision', summary: 'Applies a proposed edit to the published article (Editors).', body: RevisionActionSchema,
     handler: (service, actor, id, body) => service.acceptRevision(actor, id, (body as RevisionBody).revisionVersion) },
   { path: 'request-changes', operation: 'requestArticleRevisionChanges', summary: 'Sends a proposed edit back to its author with a note (Editors).', body: RevisionActionSchema,
@@ -219,12 +221,12 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
 
     route({
       method: 'PUT', url: '/api/member/articles/:id/revision', auth: 'member', writesData: true,
-      operationId: 'proposeArticleRevision', tag: 'writing',
-      summary: 'Proposes an edit of one\'s own published article, or replaces the open one; it waits for an Editor (Reporters).',
+      operationId: 'saveArticleRevision', tag: 'writing',
+      summary: 'Saves one\'s proposed edit of one\'s own published article, a draft until it is submitted (Reporters).',
       schema: { params: IdParams, body: RevisionProposeSchema, response: { 200: ManagedArticleResultSchema } },
       handler: async (request) => {
         const { version: at, revisionVersion, ...fields } = request.body;
-        const { article, changed } = service().propose(memberActor(request), request.params.id, at, revisionVersion, fields);
+        const { article, changed } = service().saveRevision(memberActor(request), request.params.id, at, revisionVersion, fields);
         audited(request, article, { revision: true, changed });
         return { article, notices: [] };
       },

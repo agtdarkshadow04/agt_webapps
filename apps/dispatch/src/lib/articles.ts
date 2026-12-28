@@ -62,10 +62,10 @@ export interface RevisionContent { title: string; summary: string; body: string;
 
 export const REVISION_FIELDS = ['title', 'summary', 'body', 'location'] as const;
 
-/** A published article's open revision, as its author and Editors see it. */
+/** A published article's undecided revision, as its author and, once it is submitted, Editors see it. */
 export interface ArticleRevision {
   id: string;
-  status: 'submitted' | 'changes_requested';
+  status: 'draft' | 'submitted' | 'changes_requested';
   /** Sent back with every change of the revision; a stale one answers 409 conflict. */
   version: number;
   authorName: string;

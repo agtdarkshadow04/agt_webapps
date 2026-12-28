@@ -123,6 +123,9 @@ test('the Admin approves at level 5, sends back, deletes, restores and declines 
     headers: CSRF, data: { version: latest.version, title: `${requested} (corrected)` },
   });
   expect(proposed.status(), await proposed.text()).toBe(200);
+  const { version: revisionVersion } = (await proposed.json() as { article: { revision: { version: number } } }).article.revision;
+  const sent = await reporter.post(`/api/member/articles/${requestedId}/revision/submit`, { headers: CSRF, data: { revisionVersion } });
+  expect(sent.status(), await sent.text()).toBe(200);
   await show.selectOption((await show.locator('option', { hasText: /^Review \(/ }).getAttribute('value')) ?? '');
   const revised = card(page, requested);
   await expect(revised.getByRole('heading', { level: 3, name: requested })).toBeVisible();

@@ -1,8 +1,8 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
 import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
-// Inline buttons (#34): a Reporter inserts buttons of each style through the write page's Insert button dialog, in
-// plain and in visual mode, the visual editor keeps their titles through a switch and back, and the published article
+// Inline buttons (#34): a Reporter inserts buttons of each style through the write page's Insert button dialog, and
+// the published article
 // shows them as links styled as buttons, a paragraph of them as a centred row. A row aligned left or right follows its
 // first button (#47), at every width. The dialog and the article are checked with axe (WCAG 2.2 AA), at every UI-12
 // width and at 300 px with 2× text (TEST-6).
@@ -42,8 +42,14 @@ test.beforeAll(async ({ browser }) => {
   await createMember(browser, editor, `Buttons Editor ${RUN}`, 'Editor');
 });
 
+/** Insert button is in the editor's More menu. */
+async function openInsertButton(page: Page) {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Insert button' }).click();
+}
+
 async function insertButton(page: Page, text: string, url: string, style: 'Primary' | 'Secondary' | 'Subtle') {
-  await page.getByRole('button', { name: 'Insert button' }).click();
+  await openInsertButton(page);
   const dialog = page.getByRole('dialog', { name: 'Insert button' });
   await expect(dialog.getByLabel('Button text')).toBeFocused();
   await dialog.getByLabel('Button text').fill(text);
@@ -54,7 +60,7 @@ async function insertButton(page: Page, text: string, url: string, style: 'Prima
   await expect(page.getByRole('status').filter({ hasText: 'Button inserted into the text.' })).toBeVisible();
 }
 
-test('a Reporter inserts buttons in both modes, and the published article shows them as a centred row', async ({ page, playwright, pageProblems }) => {
+test('a Reporter inserts buttons, and the published article shows them as a centred row', async ({ page, playwright, pageProblems }) => {
   await signInAs(page.request, reporter);
   const title = `E2E buttons ${RUN}`;
   await page.goto('/?page=write');
@@ -64,8 +70,7 @@ test('a Reporter inserts buttons in both modes, and the published article shows 
   await body.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(element.value.length, element.value.length));
 
   // The dialog: focus on the text, the browser's checks (FE-6) with the URL rule every link follows, Escape.
-  const insert = page.getByRole('button', { name: 'Insert button' });
-  await insert.click();
+  await openInsertButton(page);
   const dialog = page.getByRole('dialog', { name: 'Insert button' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Button text')).toBeFocused();
@@ -87,10 +92,10 @@ test('a Reporter inserts buttons in both modes, and the published article shows 
   await expectNoAxeViolations(page, 'the Insert button dialog with errors');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(insert).toBeFocused();
+  await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
   await expect(body).toHaveValue('Join us on the next expedition.\n\n');
 
-  // Plain mode: each button at the caret.
+  // Each button goes in at the caret.
   await body.focus();
   await body.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(element.value.length, element.value.length));
   await insertButton(page, 'Sign [up]', 'https://example.org/join', 'Primary');
@@ -104,26 +109,14 @@ test('a Reporter inserts buttons in both modes, and the published article shows 
     + '[Read the rules](<https://example.org/Rules_(2026)> "button:secondary") '
     + '[Maybe later](https://example.org/later "button:subtle")');
 
-  // Visual mode shows them as links, keeps their titles, and takes a button at its caret.
-  await page.getByRole('button', { name: 'Visual' }).click();
-  const visual = page.locator('.rich-editor-content[contenteditable="true"]');
-  await expect(visual.getByRole('link', { name: 'Read the rules' })).toBeVisible();
-  await visual.getByText('Join us on the next expedition.').click();
-  await page.keyboard.press('End');
-  await insertButton(page, 'Visual button', 'https://example.org/visual', 'Secondary');
-  await expect(visual.getByRole('link', { name: 'Visual button' })).toBeVisible();
-  await page.getByRole('button', { name: 'Plain Markdown' }).click();
-  const text = await body.inputValue();
-  expect(text).toContain('[Visual button](https://example.org/visual "button:secondary")');
-  expect(text).toContain('"button:primary"');
-  // The visual editor writes the same address with escaped parentheses instead of angle brackets: the same link.
-  expect(text).toMatch(/\[Read the rules\]\((<https:\/\/example\.org\/Rules_\(2026\)>|https:\/\/example\.org\/Rules_\\\(2026\\\)) "button:secondary"\)/);
-  expect(text).toContain('[Maybe later](https://example.org/later "button:subtle")');
-  expect(text.indexOf('Visual button')).toBeLessThan(text.indexOf('Read the rules'));
+  // One in a sentence stays in it.
+  await body.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(31, 31));
+  await page.keyboard.type(' ');
+  await insertButton(page, 'Inline button', 'https://example.org/inline', 'Secondary');
+  await expect(body).toHaveValue(/^Join us on the next expedition\. \[Inline button\]\(https:\/\/example\.org\/inline "button:secondary"\)\n\n/);
 
   // The live preview renders them as the article will.
-  await page.getByRole('button', { name: 'Show preview' }).click();
-  await expect(page.locator('.write-preview p.markdown-button-row').getByRole('link')).toHaveCount(3);
+  await expect(page.getByRole('region', { name: 'Preview' }).locator('p.markdown-button-row').getByRole('link')).toHaveCount(3);
 
   await page.getByRole('button', { name: 'Submit for review' }).click();
   await expect(page).toHaveURL(/\?page=search&author=me$/);
@@ -151,13 +144,13 @@ test('a Reporter inserts buttons in both modes, and the published article shows 
   await expect(primary).not.toHaveAttribute('title', /.*/);
   await expect(markdown.getByRole('link', { name: 'Read the rules' })).toHaveClass(/button-secondary/);
   await expect(markdown.getByRole('link', { name: 'Maybe later' })).toHaveClass(/markdown-button-subtle/);
-  // "Visual button" shares a paragraph with the sentence, so only the row of three is centred.
+  // "Inline button" shares a paragraph with the sentence, so only the row of three is centred.
   await expect(markdown.locator('p.markdown-button-row').getByRole('link')).toHaveCount(3);
-  await expect(markdown.getByRole('link', { name: 'Visual button' })).toHaveClass(/button-secondary/);
+  await expect(markdown.getByRole('link', { name: 'Inline button' })).toHaveClass(/button-secondary/);
   expect(await markdown.locator('p.markdown-button-row').evaluate((element) => getComputedStyle(element).justifyContent)).toBe('center');
 
   // Keyboard: the buttons are reached with Tab, with a visible focus indicator.
-  await markdown.getByRole('link', { name: 'Visual button' }).focus();
+  await markdown.getByRole('link', { name: 'Inline button' }).focus();
   await page.keyboard.press('Tab');
   await expect(primary).toBeFocused();
   expect(await primary.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
@@ -185,7 +178,7 @@ test('a row of buttons follows its first button\'s alignment, and the dialog wri
   await body.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(element.value.length, element.value.length));
 
   // The dialog: Centre by default, its help, and a preview that moves with the choice.
-  await page.getByRole('button', { name: 'Insert button' }).click();
+  await openInsertButton(page);
   const dialog = page.getByRole('dialog', { name: 'Insert button' });
   await expect(dialog.getByRole('radio', { name: 'Centre' })).toBeChecked();
   await expect(dialog.getByRole('group', { name: 'Alignment' })).toHaveAccessibleDescription(/the row follows its first button/);

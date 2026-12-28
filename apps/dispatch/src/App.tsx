@@ -373,6 +373,13 @@ function App() {
           onChanged={refreshCounts}
           onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); notices.show('success', message); }}
           maxImageBytes={publicSettings.uploads.maxImageBytes}
+          toolbarPinned={settings.pinToolbar === true}
+          onPinToolbar={pinToolbar}
+          onClose={(article) => {
+            // Back to where the article is read or listed.
+            if (article?.status === 'published') openArticle(article.id);
+            else openSearch(article?.author.id === member.id ? { ...emptyFilters(), author: 'me' } : emptyFilters());
+          }}
         />
       ) : view.kind === 'page' && view.page === 'images' && listProps ? (
         <MyImagesPage t={translations} locale={settings.locale} offsetMinutes={offsetMinutes}

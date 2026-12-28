@@ -11,19 +11,29 @@ export interface TitleBarProps {
   id: string;
   /** Shown as its author wrote it, never in capitals. */
   title: string;
+  /** While the page is a form: its main fields and buttons, in place of the title, which only screen readers then get. */
+  fields?: ReactNode;
+  /** Enter in one of `fields`. */
+  onSubmit?: () => void;
   /** Status, level, category: `Chip`s. */
   chips?: ReactNode;
   /** Authors, dates and the like, each with its label. */
   facts?: Fact[];
 }
 
-/** The head of a page: the large title with nothing above it, then its chips, then a row of facts. A new page moves focus to it. */
-export function TitleBar({ id, title, chips, facts = [] }: TitleBarProps) {
+/**
+ * The head of a page: the large title with nothing above it, or the fields to edit it, then its chips, then a row of
+ * facts. A new page moves focus to the title.
+ */
+export function TitleBar({ id, title, fields, onSubmit, chips, facts = [] }: TitleBarProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
     <header className="title-bar">
-      <h1 id={id} ref={heading} className="title-bar-title" tabIndex={-1}>{title}</h1>
+      <h1 id={id} ref={heading} className={fields ? 'sr-only' : 'title-bar-title'} tabIndex={-1}>{title}</h1>
+      {fields && (
+        <form className="title-bar-fields" noValidate aria-labelledby={id} onSubmit={(event) => { event.preventDefault(); onSubmit?.(); }}>{fields}</form>
+      )}
       {chips && <div className="chips">{chips}</div>}
       {facts.length > 0 && (
         <dl className="title-bar-facts">

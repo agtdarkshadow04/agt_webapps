@@ -57,6 +57,9 @@ describe('allowedArticleActions (plan §4)', () => {
     assert.deepEqual(allowedArticleActions(member('Reporter', 5, 'author'), live, none), ['requestDeletion', 'propose']);
     assert.deepEqual(allowedArticleActions(member('Editor', 5, 'author'), live, none), ['edit', 'unpublish', 'requestDeletion']);
     assert.deepEqual(allowedArticleActions(ADMIN, live, none), ['unpublish', 'pin', 'delete']);
+    const drafted = { revision: { status: 'draft' as const }, deletionRequested: false };
+    assert.deepEqual(allowedArticleActions(member('Reporter', 5, 'author'), live, drafted).filter((action) => action.endsWith('Revision')).sort(), ['submitRevision', 'withdrawRevision']);
+    assert.deepEqual(allowedArticleActions(member('Editor'), live, drafted), allowedArticleActions(member('Editor'), live, none), 'nobody else has anything to do with it');
     const proposed = { revision: { status: 'submitted' as const }, deletionRequested: true };
     assert.deepEqual(allowedArticleActions(member('Editor'), live, proposed), ['unpublish', 'acceptRevision', 'requestRevisionChanges', 'rejectRevision']);
     assert.deepEqual(allowedArticleActions(ADMIN, live, proposed), ['unpublish', 'pin', 'delete', 'acceptDeletion', 'declineDeletion']);

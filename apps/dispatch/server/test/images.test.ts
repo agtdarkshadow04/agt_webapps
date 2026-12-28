@@ -276,7 +276,7 @@ describe('uses (UPL-2) and references (SEC-9)', () => {
     assert.equal(unusedSince(f, coverOnly.id), null);
   });
 
-  it('counts an open proposed edit\'s images until it is decided, and only its own uploader\'s', async () => {
+  it('counts a proposed edit\'s images until it is decided, and only its own uploader\'s', async () => {
     const f = await fixture();
     const own = await upload(f);
     const others = await upload(f, 'other');
@@ -284,8 +284,12 @@ describe('uses (UPL-2) and references (SEC-9)', () => {
     const propose = (body: string, revisionVersion?: number) => call(f, 'reporter', 'PUT', `/api/member/articles/${article.id}/revision`,
       { version: article.version, ...(revisionVersion ? { revisionVersion } : {}), title: 'Crash landing on Eissentam', summary: '', body, location: '' });
     assert.equal((await propose(`![x](${others.url})`)).statusCode, 400);
-    const proposed = json<{ article: Article }>(await propose(`Text. ![New](${own.url})`)).article;
+    const edit = json<{ article: Article }>(await propose(`Text. ![New](${own.url})`)).article;
     assert.equal(unusedSince(f, own.id), null);
+    assert.equal((await image(f, 'editor', own.url)).statusCode, 404, 'only its author sees it before it is submitted');
+    assert.equal((await image(f, 'reporter', own.url)).statusCode, 200);
+    const proposed = json<{ article: Article }>(await call(f, 'reporter', 'POST', `/api/member/articles/${article.id}/revision/submit`,
+      { revisionVersion: edit.revision!.version })).article;
     assert.equal((await image(f, '', own.url)).statusCode, 404, 'not public before it is accepted');
     assert.equal((await image(f, 'editor', own.url)).statusCode, 200, 'Editors review it');
     assert.equal((await image(f, 'reader', own.url)).statusCode, 404, 'readers see only the published text');

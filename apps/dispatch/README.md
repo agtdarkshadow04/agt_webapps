@@ -405,20 +405,16 @@ A visitor who follows a link to members' articles (a review link from Discord, s
 - **Writing** (`?page=write`): the title, summary, text, release date, location, category, civilization and a
   suggested security level. Drafts are saved on the server as you type, and only their author sees them. Nobody sets
   a level above their own.
-- **The text's bar** switches between **Plain Markdown** and **Visual Markdown**, and holds icon buttons, each
-  named by its tooltip: **Insert image**, **Insert button**, **Cover image** and **Article details** (dialogs with
-  the cover and with the release date, location, category, civilization and levels), a link to the
-  [Markdown Guide](https://www.markdownguide.org/basic-syntax/) (in a new tab), the eye button, which shows or hides
-  the live preview, beside the text on wide screens and below it on narrow ones, then **Save draft** (or **Save
-  changes**) and **Submit for review**. A line under the text sums up the category, release date, level and cover.
-  When Save or Submit finds a mistake in a dialog's fields, that dialog opens, and its icon stays marked until the
-  mistake is fixed.
-  The visual editor offers headings 1–3 (stored as `##` to `####`, since the article's title is the page's heading),
-  bold, italic, bulleted, numbered and check lists, links, and images: its own **Insert image** opens the same dialog
-  as the page's, with the required description, and both put the image at the caret without leaving visual mode. An
-  image in the visual editor has **Edit image**, which changes its description, and **Delete image**; it cannot be
-  resized.
-- **Buttons:** **Insert button** puts a link styled as a button into the text, at the caret, in plain or visual mode:
+- **The page:** the title and category are at the top, with **Submit for review** and **Details**, which holds the summary,
+  release date, location, civilization, level and cover image. When Save or Submit finds a mistake in Details, it opens,
+  and its button stays marked until the mistake is fixed.
+- **The editor** is for [Markdown](https://www.markdownguide.org/basic-syntax/). Its bar has icon buttons, each named by
+  its tooltip: **Contents** (a list of the text's headings that leads to each), **Undo** and **Redo**, headings, bold,
+  italic, links, lists and **Insert image**; **More** has numbered and check lists, quotes, code, tables, **Insert button**
+  and the Markdown guide. On the right are **Preview**, the pin that keeps the bar in view, **Close the editor**, which asks first when
+  something is not saved, and **Save**. The preview beside the text shows it as readers will see it. In a narrower window
+  either the contents or the preview is beside the text; on phones the text and its preview take turns.
+- **Buttons:** **Insert button** (in **More**) puts a link styled as a button into the text, at the caret:
   its text, an absolute `http:` or `https:` address, a style, **Primary** (filled), **Secondary** (outlined) or
   **Subtle** (quiet, text-like), and an alignment, **Centre**, **Left** or **Right**. It is an ordinary Markdown
   link whose title names the style and, unless centred, the alignment,
@@ -437,7 +433,8 @@ A visitor who follows a link to members' articles (a review link from Discord, s
   one into a draft, or deletes it, permanently, after a confirmation.
 - **Published articles:** Editors and Chief Editors edit them in place, and the article shows when it was updated. A
   Reporter's edit of their own published article is a **proposed edit**: the published text stays until an Editor
-  accepts it, and the Review list shows the changes line by line. While a proposed edit is open, nobody edits the
+  accepts it, and the Review list shows the changes line by line. Only its Reporter sees it until they press **Submit the edit**; saving
+  keeps it as a draft. Once it is submitted, nobody edits the
   article in place until the proposed edit is accepted or rejected, or its Reporter withdraws it; sending it back
   leaves it open. Editors unpublish an article and publish it again (it is never announced twice); Chief Editors pin
   one featured article to the top of the front page.
@@ -484,7 +481,7 @@ A visitor who follows a link to members' articles (a review link from Discord, s
 
 Reporters and above add images to articles: an image in the text, or a **cover image**, which is either an uploaded image or an `https:` address, always with a text alternative for readers who cannot see it.
 
-- **Adding images:** on the write page, **Insert image** uploads an image with its description and puts it into the text at the caret: in plain Markdown as a paragraph of its own, in the visual editor where the caret is. In the editor bar's **Cover image** dialog, **Upload a cover image** uploads one, or the **Cover image address** field takes the `https:` address of an image on another site; the cover shows above the article's text. A proposed edit of a published article keeps the article's cover.
+- **Adding images:** on the write page, **Insert image** uploads an image with its description and puts it into the text at the caret, as a paragraph of its own. In **Details**, **Upload a cover image** uploads one, or the **Cover image address** field takes the `https:` address of an image on another site; the cover shows above the article's text. A proposed edit of a published article keeps the article's cover.
 
 - **Uploads** are PNG, JPEG, WebP or GIF, checked by their content (never SVG), at most `uploads.maxImageBytes` (10 MB). The app stores each under a name of its own in `uploads/` in the data directory.
 - **Who sees an image:** everyone once a published level-0 article shows it; readers of a published article within their security level that shows it; the member who uploaded it; and whoever may see an article or proposed edit that uses it in the writing pages (its author, Editors within their level, and Chief Editors for deleted articles). Anyone else gets "not found". A writer may add only images they uploaded themselves.

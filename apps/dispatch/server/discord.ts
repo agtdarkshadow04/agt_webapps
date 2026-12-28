@@ -34,7 +34,7 @@ const STAFF_EVENTS = {
   },
   revision: {
     text: (article: string) => `A proposed edit of a ${article} is waiting for review.`, page: 'review',
-    waits: (context: AppContext, record: ArticleRecord) => repo.getOpenRevision(context.db, record.id)?.status === 'submitted',
+    waits: (context: AppContext, record: ArticleRecord) => repo.getUndecidedRevision(context.db, record.id)?.status === 'submitted',
   },
   deletion_request: {
     text: (article: string) => `A deletion request for a ${article} is waiting.`, page: 'deletions',

@@ -173,7 +173,7 @@
   text-align: start;
 }
 
-.menu-item > .icon {
+.menu-item > .menu-item > .icon {
   width: 1rem;
   height: 1rem;
   flex: none;
@@ -233,6 +233,10 @@
   background: rgba(0, 0, 0, 0.74);
   backdrop-filter: blur(15px);
   content: '';
+}
+
+.action-bar-space {
+  flex: 1;
 }
 
 .action-bar-separator {

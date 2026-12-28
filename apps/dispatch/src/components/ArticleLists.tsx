@@ -32,7 +32,7 @@ export const ACTION_OF: Record<string, ListAction> = {
   reject: 'reject', publishNow: 'publish-now', unschedule: 'unschedule', unpublish: 'unpublish', republish: 'republish', pin: 'pin',
   unpin: 'unpin', delete: 'delete', restore: 'restore', requestDeletion: 'request-deletion', acceptDeletion: 'accept-deletion',
   declineDeletion: 'decline-deletion', acceptRevision: 'revision-accept', requestRevisionChanges: 'revision-request-changes',
-  rejectRevision: 'revision-reject', withdrawRevision: 'revision-withdraw',
+  rejectRevision: 'revision-reject', withdrawRevision: 'revision-withdraw', submitRevision: 'revision-submit',
 };
 
 /** Actions that ask first, with a note (`required`: the note must be written) or a reason. */
@@ -49,7 +49,7 @@ export const ASKS: Partial<Record<ListAction, { note: 'required' | 'optional' | 
   'revision-reject': { note: 'optional', danger: true },
 };
 
-export const PRIMARY: ListAction[] = ['submit', 'approve', 'publish-now', 'republish', 'restore', 'revision-accept'];
+export const PRIMARY: ListAction[] = ['submit', 'approve', 'publish-now', 'republish', 'restore', 'revision-accept', 'revision-submit'];
 
 /** What each list action is called, asks and says when done, in the reader's language. */
 export function actionTexts(t: Translations) {
@@ -60,6 +60,7 @@ export function actionTexts(t: Translations) {
     unpin: t.articleUnpinned, delete: t.articleDeleted, restore: t.articleRestored, 'request-deletion': t.deletionRequested,
     'accept-deletion': t.articleDeleted, 'decline-deletion': t.deletionDeclined, 'revision-accept': t.revisionAccepted,
     'revision-request-changes': t.revisionReturned, 'revision-reject': t.revisionRejected, 'revision-withdraw': t.revisionWithdrawn,
+    'revision-submit': t.revisionSubmitted,
   };
 
   const label = (action: ListAction, article: ManagedArticle): string => ({
@@ -69,6 +70,7 @@ export function actionTexts(t: Translations) {
     'request-deletion': t.requestDeletion, 'accept-deletion': t.acceptDeletion, 'decline-deletion': t.declineDeletion,
     'revision-accept': t.acceptRevision, 'revision-request-changes': t.requestChanges, 'revision-reject': t.rejectRevision,
     'revision-withdraw': t.withdrawRevision,
+    'revision-submit': article.revision?.status === 'changes_requested' ? t.resubmit : t.submitRevision,
   } satisfies Record<ListAction, string>)[action];
 
   const confirmText = (action: ListAction, title: string) => formatTranslation(({
@@ -422,6 +424,11 @@ export function StatusChip({ article, translations: t }: { article: ManagedArtic
     : <Chip tone={STATUS_TONES[article.status]}>{t[`status.${article.status}`]}</Chip>;
 }
 
+/** What the chip of a proposed edit says. */
+export const revisionStatus = ({ status }: NonNullable<ManagedArticle['revision']>, t: Translations): string => ({
+  draft: t.revisionDraft, submitted: t.revisionWaiting, changes_requested: t.revisionChangesRequested,
+})[status];
+
 /** An article's status, proposed edit, deletion request, pin and level, as chips. */
 export function ArticleBadges({ article, translations: t }: { article: ManagedArticle; translations: Translations }) {
   const level = article.securityLevel === null
@@ -430,7 +437,7 @@ export function ArticleBadges({ article, translations: t }: { article: ManagedAr
   return (
     <p className="chips article-badges">
       <StatusChip article={article} translations={t} />
-      {article.revision && <Chip tone="warning">{article.revision.status === 'submitted' ? t.revisionWaiting : t.revisionChangesRequested}</Chip>}
+      {article.revision && <Chip tone="warning">{revisionStatus(article.revision, t)}</Chip>}
       {article.deletionRequest?.status === 'open' && <Chip tone="warning">{t.deletionRequestOpen}</Chip>}
       {article.pinned && <Chip>{t.pinnedLabel}</Chip>}
       <Chip>{level}</Chip>

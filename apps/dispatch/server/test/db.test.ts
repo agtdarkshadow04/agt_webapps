@@ -17,7 +17,7 @@ const objects = (db: Db) => db.prepare('SELECT type, name, sql FROM sqlite_maste
 
 describe('database migrations', () => {
   it("keeps the numbers of 1.x's migrations, without those whose tables the core and the libraries have now", () => {
-    assert.deepEqual(MIGRATIONS.map((migration) => migration.version), [3, 4, 5, 7]);
+    assert.deepEqual(MIGRATIONS.map((migration) => migration.version), [3, 4, 5, 7, 8]);
     assert.deepEqual(EARLIER.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7]);
   });
 
@@ -134,6 +134,36 @@ describe('database migrations', () => {
       db.prepare('DELETE FROM members WHERE id = ?').run(ana);
       assert.equal((db.prepare('SELECT uploaded_by FROM uploads WHERE id = ?').get(used) as { uploaded_by: string | null }).uploaded_by, null);
       assert.equal(db.prepare('SELECT * FROM temp.sqlite_master').all().length, 0);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("keeps a 1.x database's proposed edits, and takes drafts of them", () => {
+    const file = path.join(dir, 'revisions.sqlite');
+    const old = new Database(file);
+    for (const migration of EARLIER) old.exec(migration.sql);
+    old.pragma('user_version = 7');
+    const [article, decided, open] = ['a', 'b', 'c'].map((letter) => `${letter}0000000-0000-4000-8000-000000000001`);
+    const [created, updated] = ['2024-01-01T00:00:00.000Z', '2024-02-02T00:00:00.000Z'];
+    const category = (old.prepare('SELECT id FROM categories LIMIT 1').get() as { id: string }).id;
+    old.prepare(`INSERT INTO articles (id, status, author_name, title, body, release_date, category_id, suggested_level, created_at, updated_at)
+      VALUES (?, 'draft', 'Ana', 'Kept', '', '2024-01-01', ?, 0, ?, ?)`).run(article, category, created, updated);
+    const add = `INSERT INTO article_revisions (id, article_id, author_id, author_name, content, status, base_version, version, created_at, updated_at)
+      VALUES (?, ?, NULL, 'Ana', '{"title":"x"}', ?, 2, 3, ?, ?)`;
+    old.prepare(add).run(decided, article, 'rejected', created, updated);
+    old.prepare(add).run(open, article, 'submitted', created, updated);
+    const before = old.prepare('SELECT * FROM article_revisions ORDER BY id').all();
+    old.close();
+
+    const db = openDatabase(file);
+    try {
+      assert.deepEqual(db.prepare('SELECT * FROM article_revisions ORDER BY id').all(), before);
+      assert.throws(() => db.prepare(add).run('second', article, 'draft', created, updated), /UNIQUE/, 'one at a time');
+      db.prepare("UPDATE article_revisions SET status = 'accepted' WHERE id = ?").run(open);
+      db.prepare(add).run('second', article, 'draft', created, updated);
+      db.prepare('DELETE FROM articles WHERE id = ?').run(article);
+      assert.equal(db.prepare('SELECT * FROM article_revisions').all().length, 0, 'they go with their article');
     } finally {
       db.close();
     }

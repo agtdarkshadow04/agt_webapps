@@ -37,9 +37,22 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 - **Contents beside an article:** a list of its headings that leads to each one and marks the one being read. A button hides
   it; on phones it starts hidden. An address can name a heading, so a link can lead straight to it
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **Undo, Redo, tables, code and quotes in the editor**, and a **Contents** pane that leads to each heading of the text being
+  written ([agt_webapps#4](https://github.com/agtdarkshadow04/agt_webapps/issues/4)).
+- **A Reporter can work on a proposed edit before the Editors see it.** Saving it, also as you type, keeps it to its author, and the
+  article list says **Edit not submitted yet**; **Submit the edit** sends it to the Editors. Until then, Editors can still edit
+  the published article.
 
 ### Changed
 
+- **A new Markdown editor, which every AGT app will use.** The text has a preview beside it that shows the article as readers will
+  see it. A bar of icon buttons formats the selected text, and its **More** menu holds the less common ones and the
+  Markdown guide. On phones the text and its preview take turns. The bar can stay pinned, and **Close the editor** asks
+  first when something isn't saved ([agt_webapps#4](https://github.com/agtdarkshadow04/agt_webapps/issues/4)).
+- **On the write page, the title, the category, Details and Submit for review are above the text.** **Details** holds the summary, date,
+  location, civilization, level and the cover image, which had a dialog of its own.
+- In the API, `PUT /api/member/articles/{id}/revision` saves a proposed edit without submitting it. The new
+  `POST /api/member/articles/{id}/revision/submit` submits it. A `revision` can have the status `draft`.
 - **The repository** is [`agt_webapps`](https://github.com/agtdarkshadow04/agt_webapps), with Dispatch in `apps/dispatch`. Its release
   tags are `dispatch-vX.Y.Z`.
 - **The database records the shared core's migrations and Dispatch's own separately**, so that each can be updated without
@@ -53,17 +66,17 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   **Embed headlines** and the copyright line, and closes with Escape or when the keyboard moves back to the page
   ([agt_webapps#2](https://github.com/agtdarkshadow04/agt_webapps/issues/2)).
 - **Every dialog has the same look:** one of three widths and a close button in the title bar, also in those that had none
-  (**Embed headlines**, **Insert image**, **Insert button**, **Cover image** and **Article details**). In the Admin
+  (**Embed headlines**, **Insert image**, **Insert button** and **Article details**). In the Admin
   dashboard, **Download backup** and **Clear log** ask in such a dialog too, not in the browser's own box
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
-- **The icon buttons of the article list and of the editor's bar are quieter:** without boxes, on one thin line, with
+- **The icon buttons of the article list are quieter:** without boxes, on one thin line, with
   their names as tooltips that also show when the keyboard reaches them. The header's buttons have the same tooltips. A
   row's **More actions** menu shows an icon beside each action. The pinned toolbar scrolls away as usual in a window
   too low for it ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - **Messages about what you just did appear in a bar directly below the header**, which stays in view while the page
   scrolls. A confirmation goes away after six seconds, but not while the pointer or the keyboard is on it; a warning or
   an error stays until you close it or leave the page. Messages of a dialog stay in the dialog. While you write, a
-  line below the text says when the draft was saved. The Admin dashboard uses the bar too
+  line below the title says when the draft was saved. The Admin dashboard uses the bar too
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - **Statuses, levels and filters are the same rounded labels everywhere**, in the same colors in the article list, the
   import and the Admin dashboard ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
@@ -95,6 +108,8 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 
 ### Removed
 
+- **The visual editor** and the switch between plain and visual Markdown. Articles stay as they are: they were always stored
+  as Markdown ([agt_webapps#4](https://github.com/agtdarkshadow04/agt_webapps/issues/4)).
 - **The local installation with systemd**: `deploy/agt-dispatch.service` and its README steps
   ([agt_webapps#14](https://github.com/agtdarkshadow04/agt_webapps/issues/14)).
 

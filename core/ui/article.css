@@ -45,6 +45,48 @@
   margin: 0;
 }
 
+/* The first field, the title, takes the most room; a button is as high as a field and level with it. */
+.title-bar-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.title-bar-fields > .text-field {
+  flex: 1 1 12rem;
+}
+
+.title-bar-fields > .text-field:first-child {
+  flex: 2.4 1 18rem;
+}
+
+.title-bar-fields > .button {
+  margin-top: 1.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.title-bar-fields > .button > .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 760px) {
+  /* Each field has a row of its own, and the buttons share one. */
+  .title-bar-fields > .text-field,
+  .title-bar-fields > .text-field:first-child {
+    flex-basis: 100%;
+  }
+
+  .title-bar-fields > .button {
+    margin-top: 0;
+    flex: 1 1 9rem;
+  }
+}
+
 /* Contents pane. */
 .contents-pane {
   position: sticky;

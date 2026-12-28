@@ -120,7 +120,7 @@ export class ArticleService {
   }
 
   private situation(record: ArticleRecord) {
-    const revision = record.status === 'published' ? repo.getOpenRevision(this.db, record.id) : null;
+    const revision = record.status === 'published' ? repo.getUndecidedRevision(this.db, record.id) : null;
     const request = repo.latestDeletionRequest(this.db, record.id);
     return { revision, request, situation: { revision, deletionRequested: request?.status === 'open' } };
   }
@@ -130,8 +130,9 @@ export class ArticleService {
     return {
       ...record,
       events: repo.listArticleEvents(this.db, record.id),
-      revision: revision && isOpenRevision(revision) ? {
-        id: revision.id, status: revision.status as 'submitted' | 'changes_requested', version: revision.version,
+      // A draft of a proposed edit is its author's alone.
+      revision: revision && (isOpenRevision(revision) || (actor.kind === 'member' && actor.member.id === revision.authorId)) ? {
+        id: revision.id, status: revision.status as 'draft' | 'submitted' | 'changes_requested', version: revision.version,
         authorName: revision.authorName, content: revision.content, createdAt: revision.createdAt, updatedAt: revision.updatedAt,
       } : null,
       deletionRequest: request,
@@ -349,7 +350,7 @@ export class ArticleService {
    */
   update(actor: ArticleActor, id: string, version: number, raw: EditInput): { article: ManagedArticle; changed: string[] } {
     const seen = this.load(actor, id);
-    if (seen.status === 'published' && seen.version === version && isEditor(viewerOf(actor)) && repo.getOpenRevision(this.db, seen.id)) {
+    if (seen.status === 'published' && seen.version === version && isEditor(viewerOf(actor)) && isOpenRevision(repo.getUndecidedRevision(this.db, seen.id))) {
       throw new HttpError(409, 'revision_open', 'This article has a proposed edit. Accept or reject it before editing the article.');
     }
     const record = this.loadFor(actor, id, version, 'edit');
@@ -390,8 +391,8 @@ export class ArticleService {
     const contentChanged = changed.some((key) => key !== 'securityLevel' && key !== 'announce');
     if (contentChanged && (record.status === 'published' || record.status === 'unpublished')) changes.lastEditedAt = new Date().toISOString();
     this.write(() => {
-      const open = repo.getOpenRevision(this.db, record.id);
-      this.checkReferences(actor, input, [record, ...(open ? [open.content] : [])]);
+      const open = repo.getUndecidedRevision(this.db, record.id);
+      this.checkReferences(actor, input, [record, ...(open && isOpenRevision(open) ? [open.content] : [])]);
       this.change(record.id, version, changes);
       if (!author || approved) this.event(actor, record.id, 'edited', { details: { changed, ...details } });
       for (const action of followUps) this.event(actor, record.id, action);
@@ -514,8 +515,8 @@ export class ArticleService {
       this.change(record.id, version, { status: 'unpublished', pinned: false });
       this.event(actor, record.id, 'unpublished', { note: text });
       if (record.pinned) this.event(actor, record.id, 'unpinned');
-      const open = repo.getOpenRevision(this.db, record.id);
-      if (open && repo.setRevisionStatus(this.db, open.id, open.version, 'rejected')) this.event(actor, record.id, 'revision_rejected');
+      const open = repo.getUndecidedRevision(this.db, record.id);
+      if (open && isOpenRevision(open) && repo.setRevisionStatus(this.db, open.id, open.version, 'rejected')) this.event(actor, record.id, 'revision_rejected');
     });
     return this.get(actor, record.id);
   }
@@ -606,37 +607,49 @@ export class ArticleService {
   // ------------------------------------------------------------------ proposed edits of published articles (plan §4)
 
   /**
-   * A Reporter proposes an edit of their own published article, or replaces their open one (one per article;
-   * changing it after changes were requested submits it again). The published text stays live until an Editor
-   * accepts it. `revisionVersion` is required while one is open.
+   * A Reporter's edit of their own published article, one per article: a draft only they see until they submit it.
+   * Saving never submits it, nor takes a submitted one back. The published text stays live until an Editor accepts the
+   * edit. `revisionVersion` is required once there is one.
    */
-  propose(actor: ArticleActor & { kind: 'member' }, id: string, version: number, revisionVersion: number | undefined, raw: Record<string, unknown>): { article: ManagedArticle; changed: string[] } {
+  saveRevision(actor: ArticleActor & { kind: 'member' }, id: string, version: number, revisionVersion: number | undefined, raw: Record<string, unknown>): { article: ManagedArticle; changed: string[] } {
     const record = this.loadFor(actor, id, version, 'propose');
     const unknown = Object.keys(raw).filter((key) => !(REVISION_FIELDS as readonly string[]).includes(key));
     if (unknown.length) validation(unknown.map((key) => fieldError(key, 'not_allowed', `The field ${key}`)));
-    const input = this.complete(actor, record, raw);
+    const current = repo.getUndecidedRevision(this.db, record.id);
+    // As with an article, a draft may be incomplete; what the Editors already have may not.
+    const input = this.checked(actor, { ...inputOf(record), ...raw }, !current || current.status === 'draft', record);
     const content: RevisionContent = { title: input.title, summary: input.summary, body: input.body, location: input.location };
     const changed = REVISION_FIELDS.filter((key) => content[key] !== record[key]);
-    const open = repo.getOpenRevision(this.db, record.id);
     this.write(() => {
-      this.checkReferences(actor, content, [record, ...(open ? [open.content] : [])]);
-      if (open) {
-        if (open.version !== revisionVersion || !repo.updateRevisionContent(this.db, open.id, open.version, content, record.version)) throw conflict();
+      this.checkReferences(actor, content, [record, ...(current ? [current.content] : [])]);
+      if (current) {
+        if (current.version !== revisionVersion || !repo.updateRevisionContent(this.db, current.id, current.version, content, record.version)) throw conflict();
       } else {
         repo.insertRevision(this.db, { articleId: record.id, authorId: actor.member.id, authorName: actor.member.displayName, content, baseVersion: record.version });
       }
-      this.event(actor, record.id, 'revision_submitted', { details: { changed } });
-      // A new proposed edit, or one sent back after changes were requested; not every save of one still waiting.
-      if (!open || open.status === 'changes_requested') queueStaffMessage(this.context, record.id, 'revision');
     });
     return { article: this.get(actor, record.id), changed };
   }
 
-  /** The open revision at its `revisionVersion`, if the action on it is allowed now. */
+  /** Sends the saved edit to the Editors, the first time or again after they asked for changes (its author). */
+  submitRevision(actor: ArticleActor, id: string, revisionVersion: number): ManagedArticle {
+    const { record, revision } = this.loadRevision(actor, id, revisionVersion, 'submitRevision');
+    this.complete(actor, record, { ...revision.content });
+    const changed = REVISION_FIELDS.filter((key) => revision.content[key] !== record[key]);
+    this.write(() => {
+      if (!repo.setRevisionStatus(this.db, revision.id, revision.version, 'submitted')) throw conflict();
+      this.event(actor, record.id, 'revision_submitted', { details: { changed } });
+      queueStaffMessage(this.context, record.id, 'revision');
+    });
+    return this.get(actor, record.id);
+  }
+
+  /** The undecided revision at its `revisionVersion`, if the action on it is allowed now. */
   private loadRevision(actor: ArticleActor, id: string, revisionVersion: number, action: ArticleAction) {
     const record = this.load(actor, id);
-    const revision = record.status === 'published' ? repo.getOpenRevision(this.db, record.id) : null;
-    if (!revision) throw notFound();
+    const revision = record.status === 'published' ? repo.getUndecidedRevision(this.db, record.id) : null;
+    const own = actor.kind === 'member' && actor.member.id === revision?.authorId;
+    if (!revision || (revision.status === 'draft' && !own)) throw notFound();
     if (revision.version !== revisionVersion) throw conflict();
     if (!allowedArticleActions(viewerOf(actor), record, this.situation(record).situation).includes(action)) throw forbidden();
     return { record, revision };
@@ -661,6 +674,7 @@ export class ArticleService {
     return this.closeRevision(actor, id, revisionVersion, 'rejectRevision', 'rejected', 'revision_rejected', checkNote(note, false));
   }
 
+  /** Its author gives the edit up. One that was never submitted leaves nothing in the history. */
   withdrawRevision(actor: ArticleActor, id: string, revisionVersion: number): ManagedArticle {
     return this.closeRevision(actor, id, revisionVersion, 'withdrawRevision', 'withdrawn', 'revision_withdrawn', '');
   }
@@ -670,7 +684,7 @@ export class ArticleService {
     const { record, revision } = this.loadRevision(actor, id, revisionVersion, action);
     this.write(() => {
       if (!repo.setRevisionStatus(this.db, revision.id, revision.version, status)) throw conflict();
-      this.event(actor, record.id, event, { note });
+      if (revision.status !== 'draft') this.event(actor, record.id, event, { note });
     });
     return this.get(actor, record.id);
   }
