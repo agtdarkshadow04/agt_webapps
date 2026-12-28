@@ -11,8 +11,8 @@ the suite:
 | --- | --- | --- |
 | Core | 143 | The core or a library does it for every app, and its tests check it |
 | Guide | 111 | Whoever builds an app still follows it. Most are said more briefly |
-| Corrected | 34 | It did not fit the suite or its code. What holds now is in the last column |
-| Later | 41 | Agreed, but not built yet |
+| Corrected | 36 | It did not fit the suite or its code. What holds now is in the last column |
+| Later | 39 | Agreed, but not built yet |
 | Removed | 30 | No longer needed |
 
 A § is a section of the guide. File names without a folder are in `core/server/`, and parts of pages in `core/ui/`.
@@ -205,7 +205,7 @@ A § is a section of the guide. File names without a folder are in `core/server/
 | TEST-6 | Guide | §10, with `core/testing/browser.ts` and `playwright.ts` |
 | TEST-7 to TEST-9 | Guide | The release checklist |
 | DOC-1 | Corrected | §13, shorter: what operators need, not one text for each rule |
-| DOC-2, DOC-3 | Later | [#15](https://github.com/agtdarkshadow04/agt_webapps/issues/15), the next pull request of this step |
+| DOC-2, DOC-3 | Corrected | §13. `deviations.json` lists differences from the shared look and behaviour, not from rules; checked by `core/test/apps.test.ts` |
 
 ## Versions and working
 

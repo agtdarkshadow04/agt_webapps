@@ -56,6 +56,34 @@ describe('the code of every app', () => {
     }
   });
 
+  it('is explained in a short AGENTS.md with the same parts in every app', () => {
+    for (const app of apps) {
+      const text = readFileSync(path.join(app, 'AGENTS.md'), 'utf8');
+      assert.deepEqual(text.match(/^##? .*/gm)?.slice(1), ['## Where things live', '## Libraries', '## Working here', '## Deviations'], app);
+      assert.ok(text.length < 8000, `${app}/AGENTS.md is too long: details go in the app's docs/`);
+      assert.equal(readFileSync(path.join(app, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');
+      for (const [, places] of text.matchAll(/^\| (`.*?) \|/gm)) {
+        for (const [, place] of places.matchAll(/`([^`]+)`/g)) if (!/^@|\*/.test(place)) assert.ok(existsSync(path.join(app, place)), `${app}/AGENTS.md names ${place}, which does not exist`);
+      }
+    }
+  });
+
+  it('says where the app differs from the others, why, and for how long', () => {
+    for (const app of apps) {
+      const deviations = JSON.parse(readFileSync(path.join(app, 'deviations.json'), 'utf8')) as Record<string, unknown>[];
+      assert.ok(Array.isArray(deviations), app);
+      for (const { what, why, permanent, issue, ...rest } of deviations) {
+        const where = `${app}/deviations.json: ${String(what)}`;
+        for (const text of [what, why]) assert.ok(typeof text === 'string' && text.trim().length >= 10, `${where} needs what and why`);
+        assert.equal(typeof permanent, 'boolean', where);
+        if (permanent) assert.equal(issue, undefined, `${where}: only one that ends has an issue`);
+        else assert.match(String(issue), /^https:\/\/github\.com\/[\w-]+\/[\w-]+\/issues\/\d+$/, `${where} needs the issue that ends it`);
+        assert.deepEqual(Object.keys(rest), [], where);
+      }
+      assert.equal(/None from the shared look or behaviour\./.test(readFileSync(path.join(app, 'AGENTS.md'), 'utf8')), deviations.length === 0, `${app}/AGENTS.md and its deviations.json disagree`);
+    }
+  });
+
   it('uses no router, state library, CSS framework or CORS', () => {
     for (const app of apps) {
       const { dependencies, devDependencies = {} } = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8')) as Record<'dependencies' | 'devDependencies', Record<string, string>>;

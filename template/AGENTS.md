@@ -45,4 +45,4 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
 
 ## Deviations
 
-None from the shared look or behaviour. A deviation needs a row here with its reason.
+None from the shared look or behaviour. Each one would be in [`deviations.json`](deviations.json).

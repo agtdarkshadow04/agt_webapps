@@ -2,7 +2,8 @@
 
 The REST API lives under `/api/` on the same origin as the pages. Its reference is the OpenAPI 3.1 document the server
 generates from the route schemas, `GET /api/openapi.json` (API-10..API-13). This guide covers what the document does
-not: the conventions every route shares. It follows §7 of the [AGT Web Application Specification](agt-webapp-spec.md).
+not: the conventions every route shares. Codes such as API-10 are rules of the
+former [AGT Web Application Specification](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md).
 
 ## Conventions
 
