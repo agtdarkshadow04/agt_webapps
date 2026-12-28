@@ -9,10 +9,11 @@
 import type { FastifyRequest } from 'fastify';
 import { Type } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
-import type { AdminMember } from '../src/lib/api';
+import type { AdminMember } from '@agt/core/lib/members';
 import { daysBefore, isIsoDate, utcToday } from '../src/lib/articles';
 import { fieldError } from '../src/lib/errors';
-import { categoryNameError, civilizationNameError, isUuidV4 } from '../src/lib/validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
+import { categoryNameError, civilizationNameError } from '../src/lib/validation';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';

@@ -17,17 +17,19 @@ import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { adminAuthRoutes } from './adminAuth';
 import { registerAudit } from './audit';
 import { registerAuthentication } from './authentication';
-import type { MemberAuthentication } from './authentication';
 import type { BackupDefinition } from './backup';
 import { backupRoutes } from './backupRoutes';
 import type { CoreContext } from './context';
 import { registerOperationLock } from './dataWrite';
 import { BODY_LIMIT_BYTES, registerErrorHandler } from './errorHandler';
-import type { FieldErrorBuilder } from './errorHandler';
 import { NO_STORE, registerHeaders } from './headers';
 import type { EmbedPage } from './headers';
 import { HttpError } from './http';
 import { logRoutes } from './logRoutes';
+import { memberRoutes } from './memberRoutes';
+import { memberAuthentication } from './memberSession';
+import { applyRememberMeLimits } from './members';
+import type { MembersDefinition } from './members';
 import { createLogger, scheduleRetention } from './logs';
 import { registerOpenApi } from './openapi';
 import type { ApiDescription } from './openapi';
@@ -43,9 +45,8 @@ export interface AppDefinition<Context extends CoreContext = CoreContext> extend
   api: ApiDescription;
   /** The error responses every route of the app declares (API-11). */
   errorResponses: { default: TSchema };
-  fieldError: FieldErrorBuilder;
-  /** Looks up the member of a request. Left out by an app without members. */
-  memberAuthentication?: (context: Context) => MemberAuthentication;
+  /** The app's member accounts (MEM-1). Left out by an app without members. Its settings need `SESSION_SETTINGS`. */
+  members?: MembersDefinition<Context>;
   /**
    * Does what has to follow a settings change, in the same transaction, such as ending sessions. `before` holds the
    * values until now; if it throws, nothing is changed.
@@ -71,6 +72,7 @@ export interface BuildOptions {
 
 /** The routes every app has. */
 function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Context>, context: Context): RouteDefinition[] {
+  const { members, settings } = definition;
   return [
     route({
       method: 'GET', url: '/api/openapi.json', auth: 'none', writesData: false, hide: true,
@@ -97,8 +99,16 @@ function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Conte
       },
     }),
 
-    ...adminAuthRoutes(context, definition.fieldError),
-    ...settingsRoutes(context, definition),
+    ...adminAuthRoutes(context),
+    ...settingsRoutes<Context>(context, {
+      settings,
+      onSettingsChange: (changed, before) => {
+        // MEM-11: turning Remember me off or lowering its days limits the remembered sessions in the same write.
+        if (members) applyRememberMeLimits(changed, settings, before);
+        definition.onSettingsChange?.(changed, before);
+      },
+    }),
+    ...(members ? memberRoutes({ members, settings }, context) : []),
     ...logRoutes(context),
     ...backupRoutes(context, definition),
   ];
@@ -107,9 +117,11 @@ function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Conte
 export async function buildApp<Context extends CoreContext>(
   definition: AppDefinition<Context>, context: Context, options: BuildOptions = {},
 ): Promise<FastifyInstance> {
-  const { errorResponses, fieldError } = definition;
+  const { errorResponses } = definition;
   const embedPages = definition.embedPages?.(context) ?? [];
-  const authenticateMember = definition.memberAuthentication?.(context);
+  const { members, settings } = definition;
+  if (members && !settings.keys.includes('session.rememberMe')) throw new Error('An app with members needs SESSION_SETTINGS among its settings.');
+  const authenticateMember = members && memberAuthentication({ members, settings }, context);
   const table = [...coreRoutes(definition, context), ...definition.routes(context)];
   checkRoutes(table, { hasMembers: authenticateMember !== undefined });
   const app = Fastify({
@@ -149,8 +161,10 @@ export async function buildApp<Context extends CoreContext>(
     },
   });
   registerHeaders(app, embedPages);
-  registerErrorHandler(app, fieldError);
+  registerErrorHandler(app);
 
+  // MEM-11 at startup: the effective Remember me values, `config.yaml` included, limit the stored sessions.
+  if (members) applyRememberMeLimits(context, settings);
   await definition.start?.(app, context);
   registerRoutes(app, context, table, { errorResponses });
   tableIsComplete();

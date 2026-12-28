@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyDisplaySettings, resolveTimeZone } from '@agt/core/lib/displaySettings';
-import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
+import { Dialog } from '@agt/core/ui/Dialog';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
 import { ChartIcon, PenIcon, TagIcon, UndoIcon, UploadIcon } from '@agt/core/ui/Icons';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -8,10 +8,8 @@ import type { FooterEntry } from '@agt/core/ui/SiteFooter';
 import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
 import { SiteFrame } from '@agt/core/ui/SiteFrame';
 import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
-import type { MemberSession, PublicSettings } from './lib/api';
-import { ApiError, apiRequest } from '@agt/core/lib/client';
-import { errorText } from '@agt/core/lib/errors';
-import { getMemberSession, memberSignOut } from './lib/memberApi';
+import type { PublicSettings } from './lib/api';
+import { apiRequest } from '@agt/core/lib/client';
 import type { ArticleCounts } from './lib/articles';
 import { getArticleCounts } from './lib/writingApi';
 import { dialogOfView, pageHref, viewFromSearch, viewHref, writeHref } from './lib/pages';
@@ -22,19 +20,21 @@ import { roleAtLeast } from './lib/api';
 import { settingsStore } from './lib/settings';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { formatTranslation, getTranslations } from './translations';
-import { AccountDialog } from './components/AccountDialog';
 import { ArticlePage } from './components/ArticlePage';
 import { AuthorPage } from './components/AuthorPage';
 import { ArticlesPane } from './components/ArticlesPane';
 import { MyImagesPage } from './components/MyImagesPage';
 import { CategoriesPanel } from './components/CategoriesPanel';
 import { ImportDialog } from './components/ImportDialog';
-import { SignInPage } from './components/SignInPage';
 import { EmbedDialog } from './components/EmbedDialog';
 import { StatsDialog } from './components/StatsDialog';
 import { WritePage, canWrite } from './components/WritePage';
 import { MAX_IMAGE_BYTES } from '@agt/core/lib/uploads';
 import { clearNotices } from '@agt/core/lib/notices';
+import { MemberAccount } from '@agt/core/ui/MemberAccount';
+import { SignInPage } from '@agt/core/ui/SignInPage';
+import { useMemberSession } from '@agt/core/ui/useMemberSession';
+import { agtAccounts, agtSignIn } from './components/agtAccount';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** Used until `GET /api/settings/public` answers, and if it fails: the defaults of `EDITABLE_SETTINGS`. */
@@ -59,13 +59,11 @@ function App() {
   const [publicSettings, setPublicSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
   const [view, setView] = useState<View>(() => viewFromSearch(window.location.search));
-  /** The signed-in member; undefined until `GET /api/member/session` answers (MEM-8). */
-  const [member, setMember] = useState<MemberSession | null | undefined>(undefined);
+  const [member, setMember] = useMemberSession();
   const [showAccount, setShowAccount] = useState(false);
   const [showEmbed, setShowEmbed] = useState(false);
   /** The Categories or Statistics dialog opened from the header (#55); a former page's link opens one through `view`. */
   const [headerDialog, setHeaderDialog] = useState<HeaderDialog | null>(null);
-  const [confirmSignOutEverywhere, setConfirmSignOutEverywhere] = useState(false);
   const notices = usePageNotices();
   /** The writing pages' counts (#8), for writers; refreshed after every change they make. */
   const [counts, setCounts] = useState<ArticleCounts | null>(null);
@@ -163,35 +161,6 @@ function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getMemberSession(controller.signal).then(setMember).catch((error: unknown) => {
-      if (!controller.signal.aborted) {
-        console.error('Unable to load the member session', error);
-        setMember(null);
-      }
-    });
-    return () => controller.abort();
-  }, []);
-
-  async function signOutEverywhere() {
-    setConfirmSignOutEverywhere(false);
-    notices.clear();
-    try {
-      await memberSignOut(true);
-      setMember(null);
-      notices.show('success', translations.signedOutEverywhere);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        // This device's session had already ended, so the server signed out none of the others.
-        setMember(null);
-        notices.show('error', translations.signOutEverywhereEnded);
-      } else {
-        notices.show('error', errorText(error, translations));
-      }
-    }
-  }
-
-  useEffect(() => {
-    const controller = new AbortController();
     apiRequest<PublicSettings>('/api/settings/public', { signal: controller.signal })
       .then(setPublicSettings)
       .catch((error: unknown) => {
@@ -217,6 +186,7 @@ function App() {
   const readerKey = member ? `${member.id}:${member.securityLevel}` : member === null ? 'visitor' : 'pending';
   const onLoginPage = view.kind === 'page' && view.page === 'login';
   const writer = canWrite(member);
+  const iamUrl = linkOrNull(publicSettings.iam.url ?? '');
   const offsetMinutes = resolveTimeZone(settings.timeZone).offsetMinutes;
   const countLabel = (label: string, count: number | null | undefined) => (count ? formatTranslation(translations.countedLink, { label, count }) : label);
   const writingPage = view.kind === 'write' || (view.kind === 'page' && view.page === 'images');
@@ -340,36 +310,21 @@ function App() {
             origins={publicSettings.embedOrigins} onClose={() => setShowEmbed(false)} />
         )}
 
-        {showAccount && member && (
-          <AccountDialog
-            member={member}
-            translations={translations}
-            onClose={() => setShowAccount(false)}
-            onChanged={setMember}
-            onSignedOut={() => {
-              setShowAccount(false);
-              setMember(null);
-              notices.show('success', translations.signedOut);
-            }}
-            onSignOutEverywhere={() => {
-              setShowAccount(false);
-              setConfirmSignOutEverywhere(true);
-            }}
-            iamUrl={linkOrNull(publicSettings.iam.url ?? '') ?? undefined}
-            onMyImages={writer && publicSettings.uploads.membersManage ? () => { setShowAccount(false); openPage('images'); } : undefined}
-          />
-        )}
-
-        {confirmSignOutEverywhere && (
-          <ConfirmDialog
-            title={translations.signOutEverywhere}
-            text={translations.confirmSignOutEverywhere}
-            confirmLabel={translations.signOutEverywhere}
-            cancelLabel={translations.cancel}
-            onConfirm={() => void signOutEverywhere()}
-            onCancel={() => setConfirmSignOutEverywhere(false)}
-          />
-        )}
+        <MemberAccount
+          t={translations}
+          id="account-dialog"
+          member={member}
+          open={showAccount}
+          onClose={() => setShowAccount(false)}
+          onMember={setMember}
+          roleName={({ role }) => translations[`role.${role}`]}
+          securityLevels
+          otherAccounts={agtAccounts(translations, iamUrl)}
+        >
+          {writer && publicSettings.uploads.membersManage && (
+            <NavLink href={pageHref('images')} onNavigate={() => { setShowAccount(false); openPage('images'); }}>{translations.myImages}</NavLink>
+          )}
+        </MemberAccount>
 
         {showSettings && (
           <SettingsDialog t={translations} productName={translations.productName} store={settingsStore} settings={settings}
@@ -379,10 +334,10 @@ function App() {
     >
       {onLoginPage ? (
         <SignInPage
-          translations={translations}
-          agtSignIn={publicSettings.iam.signIn}
-          iamUrl={linkOrNull(publicSettings.iam.url ?? '') ?? undefined}
+          t={translations}
+          productName={translations.productName}
           rememberMe={publicSettings.rememberMe.enabled}
+          otherAccounts={publicSettings.iam.signIn ? [agtSignIn(translations, iamUrl)] : []}
           onSignedIn={(signedIn) => {
             setMember(signedIn);
             const back = returnAfterSignIn.current;

@@ -5,10 +5,10 @@
 import { randomBytes } from 'node:crypto';
 import { Type } from '@sinclair/typebox';
 import type { FastifyRequest } from 'fastify';
+import { coreFieldError } from '../lib/errors';
 import { setAudit } from './audit';
 import { envName } from './config';
 import type { CoreContext } from './context';
-import type { FieldErrorBuilder } from './errorHandler';
 import { HttpError, isLoopbackAddress } from './http';
 import type { FieldError } from './http';
 import { ADMIN_LOGIN_ROUTE, route } from './route';
@@ -27,7 +27,7 @@ const SessionSchema = Type.Object({
 });
 const OkSchema = Type.Object({ ok: Type.Literal(true) });
 
-export function adminAuthRoutes(context: CoreContext, fieldError: FieldErrorBuilder): RouteDefinition[] {
+export function adminAuthRoutes(context: CoreContext): RouteDefinition[] {
   const setupVariable = envName(context.config.app, 'SETUP_PASSWORD');
   // SEC-4: the app never encrypts, so warn once per process when credentials arrive over plain HTTP from another host.
   let plainHttpWarned = false;
@@ -79,12 +79,12 @@ export function adminAuthRoutes(context: CoreContext, fieldError: FieldErrorBuil
         const username = request.body.username.trim();
         const { password } = request.body;
         const fields: FieldError[] = [];
-        if (!username) fields.push(fieldError('username', 'required', 'The admin username'));
+        if (!username) fields.push(coreFieldError('username', 'required', 'The admin username'));
         if (password.length < MIN_PASSWORD_LENGTH) {
-          fields.push(fieldError('password', 'too_short', 'The admin password', { min: MIN_PASSWORD_LENGTH }));
+          fields.push(coreFieldError('password', 'too_short', 'The admin password', { min: MIN_PASSWORD_LENGTH }));
         }
         if (secretsEqual(password, context.setupPassword)) {
-          fields.push(fieldError('password', 'same_as_setup_password', 'The admin password'));
+          fields.push(coreFieldError('password', 'same_as_setup_password', 'The admin password'));
         }
         if (fields.length > 0) throw new HttpError(400, 'validation_failed', fields[0].message, fields);
         if (!createAdmin(context.db, username, await hashPassword(password))) {
@@ -168,7 +168,7 @@ export function adminAuthRoutes(context: CoreContext, fieldError: FieldErrorBuil
           throw new HttpError(401, 'invalid_credentials', 'The current password is incorrect.');
         }
         if (request.body.newPassword.length < MIN_PASSWORD_LENGTH) {
-          const error = fieldError('newPassword', 'too_short', 'The new password', { min: MIN_PASSWORD_LENGTH });
+          const error = coreFieldError('newPassword', 'too_short', 'The new password', { min: MIN_PASSWORD_LENGTH });
           throw new HttpError(400, 'validation_failed', error.message, [error]);
         }
         updateAdminPassword(context.db, await hashPassword(request.body.newPassword));

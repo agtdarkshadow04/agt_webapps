@@ -92,7 +92,7 @@ describe('the server built from the table', () => {
 
   it('lists every route with the access its entry states', async () => {
     const { app, context } = await build({
-      memberAuthentication: () => () => undefined,
+      members: { roles: ['Editor'], securityLevels: false },
       routes: () => [
         entry({}), entry({ url: '/api/member/thing', auth: 'member', operationId: 'a' }),
         entry({ url: '/api/member/thing', auth: 'member', method: 'POST', operationId: 'b' }),

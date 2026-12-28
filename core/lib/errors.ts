@@ -3,7 +3,7 @@
  * wrong field, and English `message`s. The browser shows every error in the reader's language through `errorText()` and
  * `fieldErrorText()` only, and falls back to the English `message` only for a code it does not know.
  */
-import { formatTranslation } from './translations';
+import { CORE_TRANSLATIONS, formatTranslation } from './translations';
 
 /**
  * The `error` codes of the core's own routes; the core has a text for each. Two more, `setup_password_missing` (its text
@@ -13,7 +13,7 @@ export const CORE_ERROR_CODES = [
   'invalid_request', 'validation_failed', 'unknown_setting', 'invalid_setting',
   'unauthorized', 'invalid_credentials', 'invalid_setup_password', 'csrf', 'not_found',
   'defined_in_config', 'conflict', 'setup_complete', 'file_too_large', 'field_too_large', 'multipart_required',
-  'archive_rejected', 'rate_limited', 'internal', 'maintenance', 'unexpected_file',
+  'archive_rejected', 'rate_limited', 'internal', 'maintenance', 'unexpected_file', 'forbidden',
 ] as const;
 
 /** The codes of a wrong field that the core has a text for. */
@@ -66,6 +66,11 @@ export function fieldErrorText(error: Pick<FieldError, 'code' | 'message' | 'par
   if (!template) return error.message;
   return formatTranslation(template, { ...placeholderValues(error.params), field: label });
 }
+
+/** A field error with the core's English text, as the server sends it. `label` names the field in it. */
+export const coreFieldError = (field: string, code: CoreFieldCode, label: string, params?: ErrorParams): FieldError<CoreFieldCode> => ({
+  field, code, message: fieldErrorText({ code, message: '', params }, label, CORE_TRANSLATIONS.en), ...(params ? { params } : {}),
+});
 
 interface CodedError {
   code: string | null;

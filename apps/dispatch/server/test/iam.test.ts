@@ -8,8 +8,7 @@ import { parseConfigText, resolveConfig } from '../config';
 import { IamClient, parseExpiresIn } from '../iam';
 import { logStartup } from '@agt/core/server/startup';
 import { DISPATCH } from '../app';
-import { MEMBER_SESSION_COOKIE } from '../session';
-import { CSRF, cookieFrom, createTestServer, setupAdmin } from './helpers';
+import { CSRF, MEMBER_SESSION_COOKIE, cookieFrom, createTestServer, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
 // AGT sign-in (#6, spec §9.5: IAM-1..IAM-11) against a fake AGT IAM on a loopback port. Never a real AGT IAM.
@@ -113,15 +112,16 @@ describe('AGT sign-in through the app (IAM-6, IAM-7)', () => {
     assert.equal(calls[0].headers['content-type'], 'application/json');
     assert.equal(calls[0].headers.accept, 'application/json');
     const row = test.context.db.prepare('SELECT * FROM members').get() as Record<string, unknown>;
+    const account = test.context.db.prepare('SELECT * FROM agt_accounts').get() as Record<string, unknown>;
     assert.deepEqual(
       {
-        auth: row.auth_source, username: row.username, hash: row.password_hash, id: row.iam_traveller_id, name: row.iam_traveller_name,
-        tier: row.iam_permission, level: row.security_level,
+        auth: row.auth_source, username: row.username, hash: row.password_hash, id: account.traveller_id, name: row.display_name,
+        tier: account.permission, level: row.security_level,
       },
       { auth: 'agt_iam', username: null, hash: null, id: 'AGT-1001', name: 'Atlas Walker', tier: 'READ', level: 4 },
     );
     assert.equal((await session(test, cookieFrom(response))).json().username, 'Atlas Walker');
-    const stored = JSON.stringify(test.context.db.prepare('SELECT * FROM members').all());
+    const stored = JSON.stringify([row, account]);
     for (const secret of [TOKEN, 'census-token-never-stored', PASSWORD, 'XXXX-XXXX-XXXXX']) assert.equal(stored.includes(secret), false);
   });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
-import type { MemberRole } from '../../src/lib/api';
+import type { MemberRole } from '@agt/core/lib/members';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { CSRF, createMember, createTestServer, memberCookie, seedArticle, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';

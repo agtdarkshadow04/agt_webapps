@@ -6,7 +6,7 @@
  */
 import { EMBED_DEFAULT_COUNT } from '../src/lib/embed';
 import { fieldError } from '../src/lib/errors';
-import { isUuidV4 } from '../src/lib/validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
 import type { AppContext } from './context';
 import { HttpError } from '@agt/core/server/http';
 import { route } from '@agt/core/server/route';

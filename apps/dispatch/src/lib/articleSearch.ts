@@ -5,7 +5,7 @@
 import { isIsoDate } from './articles';
 import { fieldError } from './errors';
 import type { FieldError } from './errors';
-import { isUuidV4 } from './validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
 
 /** The search filters as the address bar and the API carry them; '' is "not set". */
 export interface SearchFilters {

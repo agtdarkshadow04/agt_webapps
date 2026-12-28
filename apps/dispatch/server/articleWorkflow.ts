@@ -8,7 +8,7 @@
  * does not exist, so neither its level nor someone else's draft is revealed (plan §3).
  */
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
-import type { AdminMember } from '../src/lib/api';
+import type { AdminMember } from '@agt/core/lib/members';
 import { roleAtLeast } from '../src/lib/api';
 import {
   APPROVED_STATUSES, DELETED_DAYS, MAX_NOTE_LENGTH, allowedArticleActions, canSeeArticle, isChief, isEditor, isOpenRevision, maxLevel,
@@ -19,7 +19,8 @@ import type { ArticleCounts, ArticleStatus, ManagedArticle, RevisionContent } fr
 import type { ListSort } from '../src/lib/articleSort';
 import { fieldError } from '../src/lib/errors';
 import type { FieldError } from '../src/lib/errors';
-import { isUuidV4, validateArticleInput } from '../src/lib/validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
+import { validateArticleInput } from '../src/lib/validation';
 import type { ArticleInput } from '../src/lib/validation';
 import type { AppContext } from './context';
 import { queueAnnouncement, queueStaffMessage } from './discord';

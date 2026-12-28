@@ -4,28 +4,27 @@ import type { AppDefinition, BuildOptions } from '@agt/core/server/app';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import type { AppStartup } from '@agt/core/server/startup';
+import { deleteSessionsOfSource } from '@agt/core/server/repository/members';
+import type { MembersApp } from '@agt/core/server/members';
 import type { FastifyInstance } from 'fastify';
-import { fieldError } from '../src/lib/errors';
+import { MEMBER_ROLES } from '../src/lib/api';
 import type { PublicSettings } from '../src/lib/api';
 import { articleExportRoutes } from './articleExport';
 import { articleRoutes } from './articleRoutes';
 import { scheduleArticleJob } from './articleWorkflow';
 import { articleWriteRoutes } from './articleWriteRoutes';
-import { memberAuthentication } from './authentication';
 import { BACKUP } from './backup';
 import { civilizationRoutes, scheduleCivilizationSync } from './civilizations';
 import { APP_NAME, loadConfig } from './config';
-import { setting } from './context';
+import { SETTINGS, setting } from './context';
 import type { AppContext } from './context';
 import { discordRoutes, readDiscordWebhooks, scheduleDiscordSender } from './discord';
 import { discoveryRoutes } from './discoveryRoutes';
 import { EMBED_PATH, embedRoutes } from './embed';
 import { iamStatus } from './iam';
+import { AGT_SIGN_IN, iamRoutes } from './iamRoutes';
 import { imageRoutes, scheduleUploadExpiry } from './images';
-import { memberRoutes } from './memberRoutes';
-import { applyRememberMeLimits } from './members';
 import { API_DESCRIPTION, errorResponses } from './openapi';
-import { deleteIamMemberSessions } from './repository';
 import { PublicSettingsSchema } from './schemas';
 import { logUnavailable } from './startup';
 
@@ -47,6 +46,12 @@ function iamSignIn(context: AppContext): PublicSettings['iam'] {
   return available && context.config.iam.baseUrl ? { signIn: true, url: context.config.iam.baseUrl } : { signIn: false };
 }
 
+/** Reader < Reporter < Editor < Chief Editor (docs/PLAN.md §3). What a member reads depends only on their level (MEM-2). */
+const MEMBERS: MembersApp<AppContext> = {
+  settings: SETTINGS,
+  members: { roles: MEMBER_ROLES, securityLevels: true, signInMethods: [AGT_SIGN_IN] },
+};
+
 const routes = (context: AppContext): RouteDefinition[] => [
   route({
     method: 'GET', url: '/api/settings/public', auth: 'none', writesData: false,
@@ -54,7 +59,7 @@ const routes = (context: AppContext): RouteDefinition[] => [
     schema: { response: { 200: PublicSettingsSchema } },
     handler: async () => publicSettings(context),
   }),
-  ...memberRoutes(context),
+  ...iamRoutes(MEMBERS, context),
   ...articleRoutes(context),
   ...discoveryRoutes(context),
   ...articleWriteRoutes(context),
@@ -66,8 +71,6 @@ const routes = (context: AppContext): RouteDefinition[] => [
 ];
 
 function start(app: FastifyInstance, context: AppContext): void {
-  // MEM-11 at startup: the effective Remember me values, `config.yaml` included, limit the stored sessions.
-  applyRememberMeLimits(context);
   scheduleArticleJob(app, context);
   scheduleUploadExpiry(app, context);
   scheduleDiscordSender(app, context);
@@ -86,14 +89,11 @@ export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
   logWarnings: logUnavailable,
   api: API_DESCRIPTION,
   errorResponses,
-  fieldError,
-  memberAuthentication,
+  members: MEMBERS.members,
   embedPages: (context) => [{ path: EMBED_PATH, file: 'embed.html', allowedOrigins: context.config.embed.allowedOrigins }],
   onSettingsChange: (context, before) => {
     // IAM-8: turning AGT sign-in off ends every AGT member's sessions in the same write.
-    if (before['iam.enabled'] === true && !setting(context, 'iam.enabled')) deleteIamMemberSessions(context.db);
-    // MEM-11: turning Remember me off or lowering its days limits the remembered sessions in the same write.
-    applyRememberMeLimits(context, { enabled: before['session.rememberMe'] === true, days: Number(before['session.rememberMeDays']) });
+    if (before['iam.enabled'] === true && !setting(context, 'iam.enabled')) deleteSessionsOfSource(context.db, AGT_SIGN_IN.source);
   },
   routes,
   start,

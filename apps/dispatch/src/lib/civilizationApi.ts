@@ -4,7 +4,7 @@
  * entries, and Mark all seen.
  */
 import { apiRequest } from '@agt/core/lib/client';
-import { nameKey } from './validation';
+import { nameKey } from '@agt/core/lib/validation';
 
 export interface AdminCivilization {
   id: string;

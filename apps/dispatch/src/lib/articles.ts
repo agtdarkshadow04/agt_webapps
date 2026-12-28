@@ -2,7 +2,7 @@
  * Articles (#7, docs/PLAN.md §4–§6): their statuses, the API shapes the reading pages use, the AGT date and the
  * summary fallback. Shared by the server and the browser; pure, no DOM.
  */
-import type { SecurityLevel } from './api';
+import type { SecurityLevel } from '@agt/core/lib/members';
 
 export const ARTICLE_STATUSES = ['draft', 'submitted', 'changes_requested', 'rejected', 'scheduled', 'published', 'unpublished'] as const;
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];

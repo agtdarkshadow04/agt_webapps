@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import type { MemberRole, SecurityLevel } from '../../src/lib/api';
+import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
 import { parseArticleMarkdown } from '../../src/lib/articleMarkdown';
 import { utcToday } from '../../src/lib/articles';
 import { listCategories } from '../repository';

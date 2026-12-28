@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { MemberSession } from '../lib/api';
+import type { MemberSession } from '@agt/core/lib/members';
 import { roleAtLeast } from '../lib/api';
 import { getCategories } from '../lib/articleApi';
 import type { Category, ManagedArticle, RevisionContent } from '../lib/articles';

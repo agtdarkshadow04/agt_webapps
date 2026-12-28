@@ -6,7 +6,7 @@
  */
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify';
 import { readCivilizationDirectory } from '../src/lib/civilizations';
-import { isUuidV4 } from '../src/lib/validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
 import type { DirectoryEntry } from '../src/lib/civilizations';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';

@@ -3,7 +3,7 @@
  * offer the allowed actions (hiding a control is never access control, MEM-1). Ported from the HTF Operations Log's
  * `logRules.ts`, with Dispatch's roles, security levels and deletion rules.
  */
-import type { MemberRole } from './api';
+import type { MemberRole } from '@agt/core/lib/members';
 import { roleAtLeast } from './api';
 import type { ArticleStatus } from './articles';
 

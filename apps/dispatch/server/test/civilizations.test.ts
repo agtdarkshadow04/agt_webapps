@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { nameKey } from '../../src/lib/validation';
+import { nameKey } from '@agt/core/lib/validation';
 import { runScheduledSync, syncDue } from '../civilizations';
 import { ConfigError } from '@agt/core/server/config';
 import { parseConfigText, resolveConfig } from '../config';

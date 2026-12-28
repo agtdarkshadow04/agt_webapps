@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
-import { nameKey } from '../../src/lib/validation';
+import { nameKey } from '@agt/core/lib/validation';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { createMember, createTestServer, seedArticle } from './helpers';
 import type { TestServer } from './helpers';

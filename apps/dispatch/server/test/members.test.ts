@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
-import { upsertIamMember } from '../repository';
-import { MEMBER_SESSION_COOKIE } from '../session';
+import { insertMember } from '@agt/core/server/repository/members';
+import { saveAgtAccount } from '../repository';
 import {
-  ADMIN, CSRF, MEMBER_PASSWORD, cookieFrom, createMember, createTestServer, memberCookie, multipart, setupAdmin,
+  ADMIN, CSRF, MEMBER_PASSWORD, MEMBER_SESSION_COOKIE, cookieFrom, createMember, createTestServer, memberCookie, multipart, setupAdmin,
 } from './helpers';
 import type { TestServer } from './helpers';
-import type { MemberRole } from '../../src/lib/api';
+import type { MemberRole } from '@agt/core/lib/members';
 
 // Member accounts (#6, spec §9.4: MEM-1..MEM-11, AUTH-4; display names, docs/PLAN.md §3).
 
@@ -26,8 +26,13 @@ const sessionCount = (test: TestServer) => (test.context.db.prepare('SELECT coun
 
 /** An AGT member stored as their first sign-in would (IAM-7). */
 function seedIamMember(test: TestServer, role: MemberRole = 'Reporter') {
-  return asOperationOwner(() => upsertIamMember(test.context.db, '5f0c3a1e-2b4d-4c6e-8f10-123456789abc',
-    { travellerId: '00000000-A0B0-0000', travellerName: 'ExampleTraveller', permission: 'WRITE', role, securityLevel: 2 }, false));
+  return asOperationOwner(() => {
+    const member = insertMember(test.context.db, {
+      id: '5f0c3a1e-2b4d-4c6e-8f10-123456789abc', authSource: 'agt_iam', displayName: 'ExampleTraveller', role, securityLevel: 2,
+    });
+    saveAgtAccount(test.context.db, member.id, '00000000-A0B0-0000', 'WRITE');
+    return member;
+  });
 }
 
 describe('member sign-in (MEM-3, MEM-4, MEM-6)', () => {

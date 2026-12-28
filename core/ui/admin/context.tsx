@@ -4,14 +4,42 @@ import type { CoreAdminTranslations } from '../../lib/adminTranslations';
 import type { DisplaySettings, SettingsStore } from '../../lib/displaySettings';
 import { errorText, fieldErrorText } from '../../lib/errors';
 import type { FieldError } from '../../lib/errors';
+import type { AdminMember, MemberRole } from '../../lib/members';
 import type { CoreTranslations, Locale } from '../../lib/translations';
 
 /** One of an app's own tabs. */
 export interface AdminTab<T extends CoreAdminTranslations> {
-  /** Unlike the standard ones: `settings`, `serverLog`, `auditLog`, `backup`, `account`. */
+  /** Unlike the standard ones: `members`, `settings`, `serverLog`, `auditLog`, `backup`, `account`. */
   id: string;
   label: (t: T) => string;
   Panel: ComponentType;
+}
+
+/** What the Members tab needs from an app that has members (MEM-7). */
+export interface MembersAdmin<T extends CoreAdminTranslations, P extends CoreTranslations> {
+  /** Least powerful first (MEM-1). */
+  roles: readonly MemberRole[];
+  roleName: (role: MemberRole, pt: P) => string;
+  /** Members have an AGT security level (MEM-2). */
+  securityLevels: boolean;
+  texts: (t: T) => {
+    /** What members may do, by role. */
+    intro: string;
+    /** Where a display name shows. */
+    displayNameHelp: string;
+    /** What a level opens. */
+    securityLevelHelp?: string;
+    /** The question before a member is deleted, with `{{name}}`: what stays of them. */
+    confirmDelete: string;
+  };
+  /** Members whose account the Admin did not create, by `authSource`. */
+  otherAccounts?: Record<string, {
+    label: (t: T) => string;
+    /** Why the Admin cannot change them. */
+    managedNote: (t: T) => string;
+    /** A line of its own below the member. */
+    details?: (member: AdminMember, t: T) => string;
+  }>;
 }
 
 /** What an app tells the dashboard about itself; the rest is the same in every app. */
@@ -28,8 +56,9 @@ export interface AdminDefinition<T extends CoreAdminTranslations = CoreAdminTran
   strings: (locale: Locale) => T;
   /** The public pages' strings: names, field labels and error texts. */
   publicStrings: (locale: Locale) => P;
-  /** The app's tabs in their order; the standard ones follow. */
+  /** The app's tabs in their order; the standard ones follow, Members first in an app that has them. */
   tabs: AdminTab<T>[];
+  members?: MembersAdmin<T, P>;
   /** What a backup counts, by its key in the manifest's `counts`. */
   backupCounts: { key: string; label: (t: T) => string }[];
   /** Where the app's own server log entries come from, beside the core's sources (LOG-7). */

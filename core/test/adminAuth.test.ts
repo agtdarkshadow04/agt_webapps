@@ -38,7 +38,7 @@ async function example(setupPassword: string | null = SETUP.setupPassword) {
     method, url, auth, writesData: false, hide: true, schema: {}, handler: async (request) => ({ admin: signedInAdmin(context, request) }),
   });
   const table = [
-    ...adminAuthRoutes(context, (field, code, label) => ({ field, code, message: label })),
+    ...adminAuthRoutes(context),
     thing('/api/admin/thing', 'admin'), thing('/api/member/thing', 'member'), thing('/api/member/thing', 'member', 'POST'), thing('/api/open', 'none'),
     route({ method: 'GET', url: '/api/openapi.json', auth: 'none', writesData: false, hide: true, schema: {}, handler: async () => app.swagger() }),
   ];

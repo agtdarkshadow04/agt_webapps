@@ -303,9 +303,10 @@ test.describe('writing and review', () => {
     expect(added.some((text) => text.startsWith('[data-radix-select-viewport]{scrollbar-width:none;'))).toBe(true);
     const violation = 'console: CSP violation: style-src-elem inline';
     const chromeLine = 'console: Applying inline style violates the following Content Security Policy directive \'style-src \'self\'\'.';
+    // The browser sends these reports after the fact, so the select can have closed before the last one arrives.
+    await expect.poll(() => pageProblems.filter((problem) => problem === violation).length).toBe(added.length);
+    await expect.poll(() => pageProblems.filter((problem) => problem.startsWith(chromeLine)).length).toBe(added.length);
     expect(pageProblems.filter((problem) => problem !== violation && !problem.startsWith(chromeLine))).toEqual([]);
-    expect(pageProblems.filter((problem) => problem === violation)).toHaveLength(added.length);
-    expect(pageProblems.filter((problem) => problem.startsWith(chromeLine))).toHaveLength(added.length);
     const allowed = pageProblems.length;
 
     // The link dialog opens and closes with Escape.

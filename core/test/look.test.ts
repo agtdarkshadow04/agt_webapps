@@ -22,9 +22,9 @@ const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(
 
 const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
-/** The classes of the frame, the dialogs, the actions, the messages, the chips, the reading page and the dashboard; `icon`, `button` and the like are general names. */
+/** The classes of the frame, the dialogs, the actions, the messages, the chips, the reading page, the members and the dashboard; `icon`, `button` and the like are general names. */
 const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
-  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/admin/admin.css'))]
+  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/members.css')), ...classesIn(read('ui/admin/admin.css'))]
   .filter((name) => !['icon', 'is-open', 'eyebrow', 'button', 'button-primary', 'danger', 'field', 'field-help', 'error-note'].includes(name)));
 
 const appStyles = readdirSync('../apps').flatMap((app) => {
@@ -61,7 +61,7 @@ describe('the shared look', () => {
     }
   });
 
-  it('is used for every dialog, menu, icon button, chip, title bar and rendered text: an app builds none of its own', () => {
+  it('is used for every dialog, menu, icon button, chip, title bar, rendered text and member account: an app builds none of its own', () => {
     const files = readdirSync('../apps').flatMap((app) => readdirSync(path.join('../apps', app, 'src'), { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.tsx')).map((name) => path.join('../apps', app, 'src', name)));
     assert.ok(files.length > 0);
@@ -74,6 +74,8 @@ describe('the shared look', () => {
         `${file}: use Chip or RemovableChip of @agt/core/ui/Chip, and usePageNotices for the page's messages`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /from '(react-markdown|remark-[\w-]+|rehype-[\w-]+)'|className="[^"]*\b(article-text|title-bar|contents-pane)\b/,
         `${file}: use Reader, TitleBar or Markdown of @agt/core/ui`);
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member\/(session|login|logout|password)|admin\/members)\b/,
+        `${file}: members sign in, manage their account and are managed with the core's SignInPage, MemberAccount and Members tab`);
     }
   });
 

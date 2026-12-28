@@ -27,8 +27,6 @@ export interface BackupDefinition {
   /** The app's name in messages, such as "AGT Example". */
   title: string;
   schema: AppSchema;
-  /** Tables with sessions besides `sessions`. They are never backed up, and a restore empties them (BAK-2, MEM-9). */
-  sessionTables?: string[];
   /** The app's settings functions, from `defineSettings()`. */
   settings: AppSettings;
   /** Rows per content table, for the restore report. */
@@ -46,7 +44,8 @@ export interface BackupDefinition {
 }
 
 export const uploadFileName = (upload: StoredUpload): string => `${upload.id}.${upload.extension}`;
-export const sessionTables = (app: BackupDefinition): string[] => ['sessions', ...(app.sessionTables ?? [])];
+/** Never backed up, and emptied by a restore (BAK-2, MEM-9). */
+export const SESSION_TABLES = ['sessions', 'member_sessions'];
 
 /** What making a backup needs of the context. */
 export type BackupContext = Pick<CoreContext, 'config' | 'db' | 'logs' | 'version'>;
@@ -183,9 +182,8 @@ export async function createBackup(
     let uploads: string[];
     try {
       // Sessions are never backed up (BAK-2, MEM-9).
-      const sessions = sessionTables(app);
-      const absent = missingTables(snapshotDb, sessions);
-      for (const table of sessions) if (!absent.includes(table)) snapshotDb.prepare(`DELETE FROM ${table}`).run();
+      const absent = missingTables(snapshotDb, SESSION_TABLES);
+      for (const table of SESSION_TABLES) if (!absent.includes(table)) snapshotDb.prepare(`DELETE FROM ${table}`).run();
       // A database from before the app recorded uploads the way it does now: every stored file goes in.
       const readable = earlier === null || earlier === app.schema.earlier?.migrations.at(-1)?.version;
       const missing = readable ? dropMissingUploads(app, snapshotDb, context.config.uploadsDir) : [];

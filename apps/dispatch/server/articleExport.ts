@@ -13,7 +13,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { roleAtLeast } from '../src/lib/api';
 import { articleFileName, articleToMarkdown, exportBase, uniqueFileNames } from '../src/lib/articleMarkdown';
 import { utcToday } from '../src/lib/articles';
-import { isUuidV4 } from '../src/lib/validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';

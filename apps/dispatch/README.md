@@ -236,10 +236,10 @@ size, language and time zone), which the site and the dashboard share. The dashb
   images**. See [Images](#images).
 - **Civilizations**: the civilization list, which entries the article form offers, **Sync now** and the last sync's
   status. See [Civilizations](#civilizations).
-- **Members**: create, edit, deactivate, sign out and delete member accounts. See [Members](#members).
 - **Discord**: each webhook's state (on, off, or on without something it needs, named), how many messages wait, were
   sent and were given up, **Send a test message**, and the latest messages given up with their reason. See
   [Discord](#discord).
+- **Members**: create, edit, deactivate, sign out and delete member accounts. See [Members](#members).
 - **Settings**: the dashboard-editable keys above. Keys defined in `config.yaml` are read-only. Under `iam.enabled`, it
   shows whether AGT sign-in works and, if not, what is missing.
 - **Server log**: warnings, errors and other entries the server recorded by itself. A badge on the tab (red when there are errors) and a button in the header show new warnings and errors; opening the tab marks them as seen. See [Logs](#logs).

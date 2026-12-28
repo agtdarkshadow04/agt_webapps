@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isUuidV4 } from './validation';
+import { isUuidV4 } from '../lib/validation';
 
 describe('isUuidV4', () => {
   it('accepts only RFC 9562 version 4 UUIDs (DATA-6)', () => {

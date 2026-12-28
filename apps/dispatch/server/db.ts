@@ -1,8 +1,9 @@
-import { openMigrated } from '@agt/core/server/schema';
+import { CORE_MIGRATIONS, openMigrated } from '@agt/core/server/schema';
 import type { AppSchema, OnOwnedMigration } from '@agt/core/server/schema';
 import type { Db, Migration } from '@agt/core/server/sqlite';
 import initialSchema from './migrations/0001_initial.sql';
 import members from './migrations/0002_members.sql';
+import agtAccounts from './migrations/0002_agt_accounts.sql';
 import articles from './migrations/0003_articles.sql';
 import writing from './migrations/0004_writing.sql';
 import images from './migrations/0005_images.sql';
@@ -10,8 +11,8 @@ import discord from './migrations/0006_discord.sql';
 import listFetches from './migrations/0007_list_fetches.sql';
 
 /**
- * Dispatch 1.x had this one list for everything. The core has the tables of its first migration now; the others are
- * still Dispatch's own and keep their numbers. Never edit it: 1.x databases and backups depend on it.
+ * Dispatch 1.x had this one list for everything. The core has the tables of its first two migrations now (`MOVE_MEMBERS`);
+ * the others are still Dispatch's own and keep their numbers. Never edit it: 1.x databases and backups depend on it.
  */
 const BEFORE_THE_CORE: Migration[] = [
   { version: 1, name: '0001_initial', sql: initialSchema },
@@ -25,17 +26,39 @@ const BEFORE_THE_CORE: Migration[] = [
 
 /** Dispatch's own migrations. Never edit a released one; add a new one at the end. */
 export const MIGRATIONS: Migration[] = [
-  ...BEFORE_THE_CORE.slice(1),
+  { version: 2, name: '0002_agt_accounts', sql: agtAccounts },
+  ...BEFORE_THE_CORE.slice(2),
 ];
+
+/**
+ * Moves 1.x's members into the core's table and `agt_accounts`, with their sessions. The old tables are dropped, never
+ * renamed, which would change how the other tables refer to them.
+ */
+const MOVE_MEMBERS = `
+  CREATE TEMP TABLE old_members AS SELECT * FROM members ORDER BY rowid;
+  CREATE TEMP TABLE old_member_sessions AS SELECT * FROM member_sessions ORDER BY rowid;
+  DROP TABLE member_sessions;
+  DROP TABLE members;
+  ${CORE_MIGRATIONS.find(({ name }) => name === '0002_members')!.sql}
+  ${agtAccounts}
+  INSERT INTO members (id, auth_source, username, display_name, name_key, password_hash, role, security_level, is_active, created_at, updated_at)
+    SELECT id, auth_source, username, display_name, name_key, password_hash, role, security_level, is_active, created_at, updated_at FROM old_members;
+  INSERT INTO agt_accounts (member_id, traveller_id, permission, created_at, updated_at)
+    SELECT id, iam_traveller_id, coalesce(iam_permission, ''), created_at, coalesce(iam_synced_at, updated_at) FROM old_members WHERE auth_source = 'agt_iam';
+  INSERT INTO member_sessions (token_hash, member_id, remembered, expires_at, created_at)
+    SELECT token_hash, member_id, remembered, expires_at, created_at FROM old_member_sessions;
+  DROP TABLE old_members;
+  DROP TABLE old_member_sessions;
+`;
 
 export const SCHEMA: AppSchema = {
   migrations: MIGRATIONS,
   tables: [
-    'members', 'member_sessions',
+    'agt_accounts',
     'categories', 'civilizations', 'articles', 'article_events', 'articles_fts',
     'article_revisions', 'deletion_requests', 'uploads', 'upload_uses', 'discord_outbox', 'list_fetches',
   ],
-  earlier: { migrations: BEFORE_THE_CORE, versions: { core: 1, app: 7 } },
+  earlier: { migrations: BEFORE_THE_CORE, versions: { core: 2, app: 7 }, reshape: MOVE_MEMBERS },
 };
 
 /** Opens Dispatch's database and runs its pending migrations. */

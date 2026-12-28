@@ -2,15 +2,12 @@
 import type { FastifyInstance } from 'fastify';
 import { auditFailure } from './audit';
 import { HttpError } from './http';
-import type { CoreFieldCode } from '../lib/errors';
+import { coreFieldError } from '../lib/errors';
 import type { FieldError } from './http';
 import { ZipRejectedError } from './zip';
 
 /** JSON request bodies are limited to 2 MiB (AUTH-5); multipart uploads have their own limits. */
 export const BODY_LIMIT_BYTES = 2 * 1024 * 1024;
-
-/** Builds a field error with the app's English text (API-6). */
-export type FieldErrorBuilder = (field: string, code: CoreFieldCode, label: string, params?: Record<string, number>) => FieldError;
 
 interface SchemaIssue {
   keyword?: string;
@@ -22,26 +19,26 @@ interface SchemaIssue {
  * Field errors with standard codes (API-6) from a request body's schema validation. Field names and limits only,
  * never the submitted values.
  */
-function schemaErrorFields(validation: unknown, fieldError: FieldErrorBuilder): FieldError[] {
+function schemaErrorFields(validation: unknown): FieldError[] {
   if (!Array.isArray(validation)) return [];
   return validation.map((issue: SchemaIssue) => {
     const pathField = (issue.instancePath ?? '').replace(/^\//, '').replaceAll('/', '.');
     const field = [pathField, issue.params?.missingProperty ?? issue.params?.additionalProperty].filter(Boolean).join('.') || '(body)';
     const limit = issue.params?.limit;
     switch (issue.keyword) {
-      case 'required': return fieldError(field, 'required', field);
-      case 'maxLength': return fieldError(field, 'too_long', field, { max: limit ?? 0 });
-      case 'minLength': return limit === 1 ? fieldError(field, 'required', field) : fieldError(field, 'too_short', field, { min: limit ?? 0 });
-      case 'maxItems': return fieldError(field, 'too_many', field, { max: limit ?? 0 });
-      case 'maximum': return fieldError(field, 'out_of_range', field, { max: limit ?? 0 });
-      case 'minimum': return fieldError(field, 'out_of_range', field, { min: limit ?? 0 });
-      case 'additionalProperties': case 'enum': case 'const': return fieldError(field, 'not_allowed', field);
-      default: return fieldError(field, 'invalid_format', field);
+      case 'required': return coreFieldError(field, 'required', field);
+      case 'maxLength': return coreFieldError(field, 'too_long', field, { max: limit ?? 0 });
+      case 'minLength': return limit === 1 ? coreFieldError(field, 'required', field) : coreFieldError(field, 'too_short', field, { min: limit ?? 0 });
+      case 'maxItems': return coreFieldError(field, 'too_many', field, { max: limit ?? 0 });
+      case 'maximum': return coreFieldError(field, 'out_of_range', field, { max: limit ?? 0 });
+      case 'minimum': return coreFieldError(field, 'out_of_range', field, { min: limit ?? 0 });
+      case 'additionalProperties': case 'enum': case 'const': return coreFieldError(field, 'not_allowed', field);
+      default: return coreFieldError(field, 'invalid_format', field);
     }
   });
 }
 
-export function registerErrorHandler(app: FastifyInstance, fieldError: FieldErrorBuilder): void {
+export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error: Error & { statusCode?: number; code?: string; validation?: unknown; validationContext?: string }, request, reply) => {
     if (error instanceof HttpError) {
       auditFailure(request, error.code, error.fields);
@@ -57,7 +54,7 @@ export function registerErrorHandler(app: FastifyInstance, fieldError: FieldErro
       // A body that fails its schema is a validation error with field codes (API-6, AUTH-3); bad paths and
       // query strings are malformed requests.
       if (error.validationContext === 'body') {
-        const fields = schemaErrorFields(error.validation, fieldError);
+        const fields = schemaErrorFields(error.validation);
         auditFailure(request, 'validation_failed', fields);
         return reply.status(400).send({ error: 'validation_failed', message: fields[0]?.message ?? error.message, fields });
       }
