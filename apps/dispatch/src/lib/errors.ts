@@ -5,6 +5,7 @@
 import { AGT_SIGN_IN_ERROR_CODES, AGT_SIGN_IN_FIELD_CODES } from '@agt/agt-sign-in/lib/errors';
 import { CORE_ERROR_CODES, CORE_FIELD_CODES, fieldErrorText } from '@agt/core/lib/errors';
 import type { ErrorParams, ErrorTranslations, FieldError as CoreFieldError } from '@agt/core/lib/errors';
+import { DISCORD_ADMIN_ERROR_CODES } from '@agt/discord/lib/errors';
 import { getTranslations } from '../translations';
 
 /** Every `error` code the public pages can get. */
@@ -18,7 +19,7 @@ export const ERROR_CODES = [
 ] as const;
 
 /** App-specific error codes that only the admin dashboard can get; their strings live in `src/admin/i18n.ts`. */
-export const ADMIN_ERROR_CODES = ['file_required', 'discord_unavailable', 'fetch_unavailable', 'fetch_running'] as const;
+export const ADMIN_ERROR_CODES = ['file_required', ...DISCORD_ADMIN_ERROR_CODES, 'fetch_unavailable', 'fetch_running'] as const;
 
 /** Every field `code`. */
 export const FIELD_CODES = [

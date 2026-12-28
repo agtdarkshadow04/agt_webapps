@@ -7,6 +7,10 @@ import type { AppStartup } from '@agt/core/server/startup';
 import { readIamApiKey } from '@agt/agt-sign-in/server/config';
 import { agtSignInMethod } from '@agt/agt-sign-in/server/method';
 import { publicAgtSignIn } from '@agt/agt-sign-in/server/status';
+import { readDiscordWebhooks } from '@agt/discord/server/config';
+import { discordRoutes } from '@agt/discord/server/routes';
+import { scheduleDiscordSender } from '@agt/discord/server/sender';
+import { logDiscordUnavailable } from '@agt/discord/server/status';
 import type { FastifyInstance } from 'fastify';
 import { MEMBER_ROLES } from '../src/lib/api';
 import type { PublicSettings } from '../src/lib/api';
@@ -16,16 +20,15 @@ import { scheduleArticleJob } from './articleWorkflow';
 import { articleWriteRoutes } from './articleWriteRoutes';
 import { BACKUP } from './backup';
 import { civilizationRoutes, scheduleCivilizationSync } from './civilizations';
-import { APP_NAME, loadConfig } from './config';
+import { APP_NAME, DISCORD_WEBHOOKS, loadConfig } from './config';
 import { setting } from './context';
 import type { AppContext } from './context';
-import { discordRoutes, readDiscordWebhooks, scheduleDiscordSender } from './discord';
+import { DISCORD_MESSAGES } from './discord';
 import { discoveryRoutes } from './discoveryRoutes';
 import { EMBED_PATH, embedRoutes } from './embed';
 import { IMAGES } from './images';
 import { API_DESCRIPTION, errorResponses } from './openapi';
 import { PublicSettingsSchema } from './schemas';
-import { logUnavailable } from './startup';
 
 export function publicSettings(context: AppContext): PublicSettings {
   return {
@@ -50,14 +53,14 @@ const routes = (context: AppContext): RouteDefinition[] => [
   ...discoveryRoutes(context),
   ...articleWriteRoutes(context),
   ...articleExportRoutes(context),
-  ...discordRoutes(context),
+  ...discordRoutes(context, DISCORD_MESSAGES),
   ...civilizationRoutes(context),
   ...embedRoutes(context),
 ];
 
 function start(app: FastifyInstance, context: AppContext): void {
   scheduleArticleJob(app, context);
-  scheduleDiscordSender(app, context);
+  scheduleDiscordSender(app, context, DISCORD_MESSAGES);
   scheduleCivilizationSync(app, context);
 }
 
@@ -67,10 +70,10 @@ export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
   loadConfig,
   ownContext: (env) => ({
     // A webhook URL that is set but is not one refuses startup, naming the variable, never its value (DSC-1).
-    discordWebhooks: readDiscordWebhooks(env),
+    discordWebhooks: readDiscordWebhooks(APP_NAME, DISCORD_WEBHOOKS, env),
     iamApiKey: readIamApiKey(APP_NAME, env),
   }),
-  logWarnings: logUnavailable,
+  logWarnings: logDiscordUnavailable,
   api: API_DESCRIPTION,
   errorResponses,
   // Reader < Reporter < Editor < Chief Editor (docs/PLAN.md §3). What a member reads depends only on their level (MEM-2).

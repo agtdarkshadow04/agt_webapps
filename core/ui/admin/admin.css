@@ -113,6 +113,8 @@
 
 .admin-panel .admin-notice {
   color: var(--notice-text);
+  /* The name of a missing variable is long: it wraps on a narrow screen. */
+  overflow-wrap: anywhere;
 }
 
 .admin-panel .admin-notice.danger,

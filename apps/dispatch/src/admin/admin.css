@@ -1,10 +1,5 @@
 /* Dispatch's own tabs; the dashboard itself is the core's. */
 
-/* The Discord tab (#11): a missing setting's name, such as AGT_DISPATCH_DISCORD_ANNOUNCE_WEBHOOK_URL, wraps at 300 px. */
-.discord-state {
-  overflow-wrap: anywhere;
-}
-
 /* The Civilizations tab (#11): one row per entry, its checkbox and name, then its markers. */
 .civilization-source {
   overflow-wrap: anywhere;

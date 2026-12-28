@@ -76,7 +76,7 @@ export default defineConfig({
     },
     // The fake Discord webhook the staff messages and test messages go to (discord.spec.ts, DSC-7).
     {
-      command: 'node tests/e2e/fake-discord.ts',
+      command: 'node ../../libraries/discord/testing/fake-discord.ts',
       url: `http://127.0.0.1:${E2E_DISCORD_PORT}/health`,
       reuseExistingServer: false,
       env: { FAKE_DISCORD_PORT: String(E2E_DISCORD_PORT), PATH: process.env.PATH ?? '' },

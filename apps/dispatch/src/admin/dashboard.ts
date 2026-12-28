@@ -1,5 +1,6 @@
 import type { AdminDefinition } from '@agt/core/ui/admin/context';
 import { agtAccountsAdmin, agtSignInSettingNotes } from '@agt/agt-sign-in/ui/agtSignInAdmin';
+import { discordTab } from '@agt/discord/ui/discordTab';
 import { MEMBER_ROLES } from '../lib/api';
 import { imageUseLabel } from '../lib/imageUses';
 import { settingsStore } from '../lib/settings';
@@ -8,7 +9,6 @@ import { getTranslations } from '../translations';
 import type { Translations } from '../translations';
 import { ArticlesPanel } from './ArticlesPanel';
 import { CivilizationsPanel } from './CivilizationsPanel';
-import { DiscordPanel } from './DiscordPanel';
 import { getAdminTranslations } from './i18n';
 import type { AdminTranslations } from './i18n';
 
@@ -23,7 +23,16 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
   tabs: [
     { id: 'articles', label: (t) => t.tabArticles, Panel: ArticlesPanel },
     { id: 'civilizations', label: (t) => t.tabCivilizations, Panel: CivilizationsPanel },
-    { id: 'discord', label: (t) => t.tabDiscord, Panel: DiscordPanel },
+    discordTab((t) => ({
+      webhooks: {
+        announce: { label: t.discordAnnounce, intro: t.discordAnnounceIntro },
+        staff: { label: t.discordStaff, intro: t.discordStaffIntro },
+      },
+      events: {
+        published: t.discordEventPublished, submitted: t.discordEventSubmitted, revision: t.discordEventRevision, deletion_request: t.discordEventDeletionRequest,
+      },
+      subject: t.discordArticle,
+    })),
   ],
   images: { useLabel: (use, pt) => imageUseLabel(use, pt) },
   members: {

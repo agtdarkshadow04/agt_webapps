@@ -30,14 +30,6 @@ declare module '@agt/core/lib/members' {
 /** True when `role` is `minimum` or more powerful. The server authorizes every member route with it (MEM-1). */
 export const roleAtLeast = roleOrder(MEMBER_ROLES);
 
-/** One Discord webhook's status for the Admin (DSC-1, DSC-5). */
-export interface DiscordWebhookStatus {
-  name: 'announce' | 'staff';
-  enabled: boolean;
-  available: boolean;
-  missing: ('webhookUrl' | 'publicUrl')[];
-}
-
 export interface Page<T> {
   items: T[];
   nextCursor: string | null;

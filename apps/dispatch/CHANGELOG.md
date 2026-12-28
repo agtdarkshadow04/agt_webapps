@@ -82,6 +82,9 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   images** and the Images tab are now part of the shared core, so their texts speak of content rather than articles. An
   upgrade keeps every image and every cover.
 - AGT sign-in is now a library every AGT app can use. It works as before, and an upgrade keeps every AGT account.
+- Discord is now a library every AGT app can use too. It works as before, and an upgrade keeps the waiting messages and
+  which articles were announced. A test message now names its webhook. In the API, `GET /api/admin/discord` calls a given-up
+  message's article `subjectId` and `subjectTitle`, in place of `articleId` and `articleTitle`.
 - The titles of the author, sign-in, writing and **My images** pages have the same look, no longer in capitals.
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.

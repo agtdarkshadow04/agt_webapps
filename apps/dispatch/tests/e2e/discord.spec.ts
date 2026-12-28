@@ -65,15 +65,15 @@ test('the Discord tab: each webhook\'s state, a test message, and the messages g
     expect((await setStaff(null)).status()).toBe(200);
   }
 
-  // Messages are given up only after hours of retries or by a restore, so the list's rows are canned here; the server
-  // test (server/test/discord.test.ts) checks the real ones.
+  // Messages are given up only after hours of retries or by a restore, so the list's rows are canned here; the library's
+  // tests check the real ones.
   await page.route('**/api/admin/discord', async (route) => {
     const response = await route.fetch();
     const body = await response.json() as { failed: unknown[] };
     body.failed = [
-      { id: 'a', webhook: 'staff', event: 'submitted', articleId: 'x', articleTitle: 'Crash landing on Eissentam, with a long title to wrap', attempts: 5, error: 'http_500', updatedAt: '2026-12-01T10:00:00.000Z' },
-      { id: 'b', webhook: 'announce', event: 'published', articleId: 'y', articleTitle: 'Restored news', attempts: 0, error: 'restored', updatedAt: '2026-11-30T09:00:00.000Z' },
-      { id: 'c', webhook: 'staff', event: 'deletion_request', articleId: 'z', articleTitle: 'Gone quiet', attempts: 1, error: 'unavailable', updatedAt: '2026-11-29T08:00:00.000Z' },
+      { id: 'a', webhook: 'staff', event: 'submitted', subjectId: 'x', subjectTitle: 'Crash landing on Eissentam, with a long title to wrap', attempts: 5, error: 'http_500', updatedAt: '2026-12-01T10:00:00.000Z' },
+      { id: 'b', webhook: 'announce', event: 'published', subjectId: 'y', subjectTitle: 'Restored news', attempts: 0, error: 'restored', updatedAt: '2026-11-30T09:00:00.000Z' },
+      { id: 'c', webhook: 'staff', event: 'deletion_request', subjectId: 'z', subjectTitle: 'Gone quiet', attempts: 1, error: 'unavailable', updatedAt: '2026-11-29T08:00:00.000Z' },
     ];
     await route.fulfill({ response, json: body });
   });
