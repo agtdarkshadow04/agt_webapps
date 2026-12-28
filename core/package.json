@@ -1,0 +1,29 @@
+{
+  "name": "@agt/core",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0 <27",
+    "npm": ">=11.20.0 <12"
+  },
+  "exports": {
+    "./server/*": "./server/*.ts"
+  },
+  "scripts": {
+    "lint": "tsc --pretty false",
+    "check": "npm run lint && npm test",
+    "test": "esbuild test/*.test.ts --bundle --platform=node --target=node26 --format=esm --packages=external --loader:.sql=text --outdir=.test-build --out-extension:.js=.mjs && node --test .test-build/*.test.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "fastify": "^5.12.8",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "~7.0.2"
+  }
+}

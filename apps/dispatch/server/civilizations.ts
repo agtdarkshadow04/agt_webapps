@@ -9,7 +9,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { readCivilizationDirectory } from '../src/lib/civilizations';
 import { isUuidV4 } from '../src/lib/validation';
 import type { DirectoryEntry } from '../src/lib/civilizations';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from './http';

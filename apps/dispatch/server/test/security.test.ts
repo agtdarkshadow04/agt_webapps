@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { after, describe, it } from 'node:test';
 import { DEFAULT_HOST, parseConfigText, resolveConfig } from '../config';
 import { isLoopbackAddress } from '../http';
-import { hashPassword, parseStoredHash, verifyPassword } from '../passwords';
 import { readSetupPassword } from '../startup';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -36,49 +35,6 @@ describe('listen address (SEC-4, CFG-2)', () => {
 });
 
 describe('password hashes (AUTH-2)', () => {
-  it('hashes with the fixed profile and verifies', async () => {
-    const hash = await hashPassword(ADMIN.password);
-    assert.match(hash, /^scrypt\$32768\$8\$1\$[A-Za-z0-9+/]{22}==\$[A-Za-z0-9+/]{86}==$/);
-    assert.equal(await verifyPassword(ADMIN.password, hash), 'match');
-    assert.equal(await verifyPassword('wrong password!', hash), 'mismatch');
-  });
-
-  it('rejects hostile and malformed stored hashes without calling scrypt', async () => {
-    const hostile = [
-      '',
-      'not a hash',
-      `bcrypt$32768$8$1$${SALT}$${KEY}`,
-      `scrypt$32768$8$1$${SALT}`,
-      `scrypt$32768$8$1$${SALT}$${KEY}$extra`,
-      // Parameters that would take minutes, gigabytes, or throw if passed to scrypt.
-      `scrypt$1099511627776$8$1$${SALT}$${KEY}`,
-      `scrypt$32768$1024$1$${SALT}$${KEY}`,
-      `scrypt$32768$8$64$${SALT}$${KEY}`,
-      `scrypt$16384$8$1$${SALT}$${KEY}`,
-      // Not plain decimal.
-      `scrypt$032768$8$1$${SALT}$${KEY}`,
-      `scrypt$+32768$8$1$${SALT}$${KEY}`,
-      `scrypt$32768.0$8$1$${SALT}$${KEY}`,
-      `scrypt$0x8000$8$1$${SALT}$${KEY}`,
-      `scrypt$32768$08$1$${SALT}$${KEY}`,
-      // Wrong salt or key length, or not standard base64.
-      `scrypt$32768$8$1$${Buffer.alloc(8).toString('base64')}$${KEY}`,
-      `scrypt$32768$8$1$${SALT}$${Buffer.alloc(1024).toString('base64')}`,
-      `scrypt$32768$8$1$${SALT}$${Buffer.alloc(0).toString('base64')}`,
-      `scrypt$32768$8$1$${Buffer.alloc(16, 255).toString('base64url')}$${KEY}`,
-      `scrypt$32768$8$1$${SALT.replace(/=+$/, '')}$${KEY}`,
-      `scrypt$32768$8$1$${SALT}$${KEY.slice(0, -4)}!!!!`,
-    ];
-    for (const stored of hostile) {
-      assert.equal(parseStoredHash(stored), null, stored);
-      const started = performance.now();
-      assert.equal(await verifyPassword(ADMIN.password, stored), 'unsupported', stored);
-      // scrypt with the supported profile alone takes tens of milliseconds.
-      assert.ok(performance.now() - started < 20, `${stored} was rejected without scrypt`);
-    }
-    assert.notEqual(parseStoredHash(`scrypt$32768$8$1$${SALT}$${KEY}`), null);
-  });
-
   it('answers a malformed stored hash like a wrong password and logs an error without the hash', async () => {
     const test = await server();
     const cookie = await setupAdmin(test);

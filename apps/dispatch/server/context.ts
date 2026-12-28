@@ -2,8 +2,8 @@ import { Value } from '@sinclair/typebox/value';
 import { EDITABLE_SETTINGS, SETTING_KEYS, getFileValue } from './config';
 import type { ResolvedConfig, SettingKey } from './config';
 import type { OperationLock } from './dataWrite';
-import type { Db } from './db';
-import type { LogStore } from './logs';
+import type { Db } from '@agt/core/server/sqlite';
+import type { LogStore, RetentionLimits } from '@agt/core/server/logs';
 import { getSettingRows } from './repository';
 
 /** Mutable application state shared by all routes. `db` is swapped on restore. */
@@ -74,3 +74,11 @@ export function settingOrDefault<K extends SettingKey>(context: AppContext, key:
 export function setting<K extends SettingKey>(context: AppContext, key: K): (typeof EDITABLE_SETTINGS)[K]['default'] {
   return settingStates(context).find((state) => state.key === key)!.value as (typeof EDITABLE_SETTINGS)[K]['default'];
 }
+
+/** The log store's limits, from the settings (LOG-15). */
+export const retentionLimits = (context: AppContext): RetentionLimits => ({
+  serverRetentionDays: setting(context, 'logs.serverRetentionDays'),
+  serverMaxEntries: setting(context, 'logs.serverMaxEntries'),
+  auditRetentionDays: setting(context, 'logs.auditRetentionDays'),
+  auditMaxEntries: setting(context, 'logs.auditMaxEntries'),
+});

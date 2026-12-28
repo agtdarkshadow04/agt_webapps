@@ -7,6 +7,7 @@
     "npm": ">=11.20.0 <12"
   },
   "workspaces": [
+    "core",
     "apps/*"
   ],
   "scripts": {

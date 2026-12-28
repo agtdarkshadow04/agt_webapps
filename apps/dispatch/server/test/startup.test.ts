@@ -9,7 +9,7 @@ import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { build } from 'esbuild';
 import { SCHEMA_VERSION } from '../db';
-import { LOG_SCHEMA_VERSION } from '../logs';
+import { LOG_SCHEMA_VERSION } from '@agt/core/server/logs';
 import { refusalMessage } from '../startup';
 
 // SRV-8: the server refuses to start with exit code 1 and one clear line, never a stack trace.
@@ -37,7 +37,7 @@ describe('the server process (SRV-8)', () => {
   before(async () => {
     await build({
       entryPoints: ['server/index.ts'], bundle: true, platform: 'node', target: 'node26', format: 'esm',
-      packages: 'external', loader: { '.sql': 'text' }, outfile: entry, logLevel: 'silent',
+      alias: { '@agt/core': '../../core' }, packages: 'external', loader: { '.sql': 'text' }, outfile: entry, logLevel: 'silent',
     });
   });
 

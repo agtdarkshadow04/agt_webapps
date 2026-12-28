@@ -12,10 +12,8 @@ import { Readable } from 'node:stream';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import pino from 'pino';
 import type { Level, Logger, StreamEntry } from 'pino';
-import type { AppContext } from './context';
-import { setting } from './context';
-import { openSqlite, runMigrations } from './db';
-import type { Db, Migration, OnMigration } from './db';
+import { openSqlite, runMigrations } from './sqlite';
+import type { Db, Migration, OnMigration } from './sqlite';
 import initialLogSchema from './migrations/logs/0001_initial.sql';
 import memberActor from './migrations/logs/0002_member_actor.sql';
 
@@ -187,9 +185,9 @@ export function exportStream<T extends object>(entries: Iterable<T>, columns: re
   return Readable.from(lines());
 }
 
-/** Export file name: `agt-dispatch-<server|audit>-log-<timestamp>.<ext>` (LOG-22). */
-export function exportFileName(kind: 'server' | 'audit', format: 'jsonl' | 'csv', now = new Date()): string {
-  return `agt-dispatch-${kind}-log-${now.toISOString().replace(/[:.]/g, '-')}.${format}`;
+/** Export file name: `<app>-<server|audit>-log-<timestamp>.<ext>` (LOG-22). */
+export function exportFileName(app: string, kind: 'server' | 'audit', format: 'jsonl' | 'csv', now = new Date()): string {
+  return `${app}-${kind}-log-${now.toISOString().replace(/[:.]/g, '-')}.${format}`;
 }
 
 // ------------------------------------------------------------------ rows
@@ -293,7 +291,7 @@ export class LogStore {
   static open(file: string, onMigration?: OnMigration): LogStore {
     const db = openSqlite(file);
     try {
-      runMigrations(db, onMigration, LOG_MIGRATIONS, 'Log store');
+      runMigrations(db, LOG_MIGRATIONS, onMigration, 'Log store');
       return new LogStore(db);
     } catch (error) {
       db.close();
@@ -543,15 +541,10 @@ export function createLogger(store: LogStore, stdoutLevel: string, stdout: NodeJ
   return pino({ level: base }, pino.multistream(streams));
 }
 
-/** Runs log retention with the current settings and records what it deleted (LOG-15). */
-export function runRetention(context: AppContext, log: FastifyBaseLogger, now = Date.now()): RetentionResult | null {
+/** Runs log retention with the current limits and records what it deleted (LOG-15). */
+export function runRetention(logs: LogStore, limits: () => RetentionLimits, log: FastifyBaseLogger, now = Date.now()): RetentionResult | null {
   try {
-    const result = context.logs.applyRetention({
-      serverRetentionDays: setting(context, 'logs.serverRetentionDays'),
-      serverMaxEntries: setting(context, 'logs.serverMaxEntries'),
-      auditRetentionDays: setting(context, 'logs.auditRetentionDays'),
-      auditMaxEntries: setting(context, 'logs.auditMaxEntries'),
-    }, now);
+    const result = logs.applyRetention(limits(), now);
     const deleted = result.server.byAge + result.server.byCap + result.audit.byAge + result.audit.byCap;
     if (deleted > 0) log.info({ source: 'retention', ...result }, `Log retention deleted ${deleted} entries.`);
     return result;
@@ -566,13 +559,21 @@ export const RETENTION_INTERVAL_MS = 60 * 60 * 1000;
 /** The retention job writes only the log store, so it is not a data write (BAK-8). */
 export const RETENTION_JOB = { name: 'logRetention', writesData: false } as const;
 
+export interface RetentionOptions {
+  logs: LogStore;
+  /** The current settings, read again for every run. */
+  limits: () => RetentionLimits;
+  /** Runs a job under the app's operation lock. */
+  runJob: (job: typeof RETENTION_JOB, run: () => void) => unknown;
+}
+
 /**
  * Runs retention when the app is ready and then every hour, without keeping the process alive. It is counted by the
  * operation lock and paused during a restore (BAK-8).
  */
-export function scheduleRetention(app: FastifyInstance, context: AppContext): void {
+export function scheduleRetention(app: FastifyInstance, options: RetentionOptions): void {
   let timer: NodeJS.Timeout | null = null;
-  const run = () => void context.operation.runJob(RETENTION_JOB, () => runRetention(context, app.log));
+  const run = () => void options.runJob(RETENTION_JOB, () => { runRetention(options.logs, options.limits, app.log); });
   app.addHook('onReady', async () => {
     run();
     timer = setInterval(run, RETENTION_INTERVAL_MS);

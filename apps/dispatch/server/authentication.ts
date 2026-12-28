@@ -11,7 +11,7 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { AdminMember } from '../src/lib/api';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { HttpError } from './http';
 import { MemberAuthService } from './members';

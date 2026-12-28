@@ -7,8 +7,8 @@ import type { AppContext } from './context';
 import { OperationLock } from './dataWrite';
 import { readDiscordWebhooks } from './discord';
 import { openDatabase } from './db';
-import type { Migration } from './db';
-import { LogStore, createLogger } from './logs';
+import type { Migration } from '@agt/core/server/sqlite';
+import { LogStore, createLogger } from '@agt/core/server/logs';
 import { getAdmin } from './repository';
 import { logStartup, readSetupPassword, refusalMessage, restoreFailedError } from './startup';
 

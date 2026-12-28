@@ -9,7 +9,7 @@ import type { TSchema } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
 import { ArticleService } from './articleWorkflow';
 import type { ArticleActor } from './articleWorkflow';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import { articleFiltersOf, cursorOf, encodeSearchCursor, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
 import { SECURITY, errorResponses } from './openapi';
