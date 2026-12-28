@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
-import { asOperationOwner } from '../dataWrite';
+import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { upsertIamMember } from '../repository';
 import { MEMBER_SESSION_COOKIE, SESSION_COOKIE } from '../session';
 import {

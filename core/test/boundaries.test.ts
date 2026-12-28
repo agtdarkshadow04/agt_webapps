@@ -37,7 +37,7 @@ describe('core boundaries', () => {
       const text = readFileSync(file, 'utf8');
       for (const app of apps) {
         const words = app.split('-').join('[-_ ]');
-        assert.doesNotMatch(text, new RegExp(`\\bagt[-_ ]${words}\\b`, 'i'), `${file} names the app ${app}`);
+        assert.doesNotMatch(text, new RegExp(`\\bagt[-_ ]${words}`, 'i'), `${file} names the app ${app}`);
       }
     }
   });

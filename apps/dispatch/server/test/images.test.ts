@@ -5,7 +5,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import type { MemberRole, SecurityLevel } from '../../src/lib/api';
 import { utcToday } from '../../src/lib/articles';
-import { asOperationOwner } from '../dataWrite';
+import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { UNUSED_UPLOAD_MS, detectImage, expireUploads, uploadFile } from '../images';
 import { getArticleRecord, getUpload, listCategories } from '../repository';
 import { openSafeZip } from '../zip';

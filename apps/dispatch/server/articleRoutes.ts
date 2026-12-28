@@ -17,7 +17,7 @@ import { categoryNameError, civilizationNameError, isUuidV4 } from '../src/lib/v
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { SECURITY, errorResponses } from './openapi';
 import * as repo from './repository';
 import {

@@ -23,7 +23,7 @@ import { isUuidV4, validateArticleInput } from '../src/lib/validation';
 import type { ArticleInput } from '../src/lib/validation';
 import type { AppContext } from './context';
 import { queueAnnouncement, queueStaffMessage } from './discord';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import * as repo from './repository';
 import type { ArticleChanges, ArticleFilters, ArticleRecord, ArticleScope, ListStatus, ManagedArticlePosition, SortedPosition } from './repository';
 import { uploadIdsInMarkdown, uploadIdsInUrl } from './markdownUploads';

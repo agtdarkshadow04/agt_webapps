@@ -6,8 +6,9 @@ import type { MemberRole, SecurityLevel } from '../../src/lib/api';
 import type { Article as PublicArticle } from '../../src/lib/articles';
 import { daysBefore, utcToday } from '../../src/lib/articles';
 import { ArticleService } from '../articleWorkflow';
-import { ConfigError, parseConfigText } from '../config';
-import { asOperationOwner, maintenanceError } from '../dataWrite';
+import { ConfigError } from '@agt/core/server/config';
+import { parseConfigText } from '../config';
+import { asOperationOwner, maintenanceError } from '@agt/core/server/dataWrite';
 import {
   DISCORD_MAX_ATTEMPTS, DiscordClient, announcementPayload, backoffSeconds, checkDiscordWebhookUrl, readDiscordWebhooks,
   sendDueMessages, staffPayload,

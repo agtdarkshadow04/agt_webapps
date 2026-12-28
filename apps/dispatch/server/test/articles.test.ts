@@ -4,7 +4,7 @@ import { daysBefore, utcToday } from '../../src/lib/articles';
 import type { MemberRole, SecurityLevel } from '../../src/lib/api';
 import { MEMBER_ROLES } from '../../src/lib/api';
 import { decodeArticleCursor, encodeArticleCursor, frontPageSince } from '../articleRoutes';
-import { asOperationOwner } from '../dataWrite';
+import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { deleteMember, frontPageArticles, listCivilizations, olderArticles } from '../repository';
 import type { ArticlePosition } from '../repository';
 import { createMember, createTestServer, memberCookie } from './helpers';

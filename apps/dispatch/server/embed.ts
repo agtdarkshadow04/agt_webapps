@@ -10,7 +10,7 @@ import { EMBED_DEFAULT_COUNT } from '../src/lib/embed';
 import { fieldError } from '../src/lib/errors';
 import { isUuidV4 } from '../src/lib/validation';
 import type { AppContext } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { SECURITY, errorResponses } from './openapi';
 import * as repo from './repository';
 import { EmbedHeadlinesQuery, EmbedHeadlinesSchema } from './schemas';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import type { MemberRole } from '../../src/lib/api';
-import { asOperationOwner } from '../dataWrite';
+import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { CSRF, createMember, createTestServer, memberCookie, seedArticle, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

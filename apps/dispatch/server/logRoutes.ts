@@ -8,7 +8,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Readable } from 'node:stream';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { AUDIT_LOG_COLUMNS, SERVER_LOG_COLUMNS, decodeCursor, exportFileName, exportStream } from '@agt/core/server/logs';
 import type { AuditLogFilters, ServerLogFilters } from '@agt/core/server/logs';
 import { SECURITY, errorResponses } from './openapi';

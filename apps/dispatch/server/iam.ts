@@ -10,7 +10,7 @@ import type { IamStatus, MemberRole, SecurityLevel } from '../src/lib/api';
 import { fieldError } from '../src/lib/errors';
 import type { AppContext } from './context';
 import { setting } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 
 /** Whether AGT sign-in is on and configured (IAM-1). */
 export function iamStatus(context: Pick<AppContext, 'config' | 'iamApiKey' | 'db'>, enabled?: boolean): IamStatus {

@@ -18,7 +18,7 @@ import { isUuidV4 } from '../src/lib/validation';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { SECURITY, errorResponses } from './openapi';
 import { exportArticleRecords } from './repository';
 import type { ArticleRecord } from './repository';

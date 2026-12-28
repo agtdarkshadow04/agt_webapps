@@ -13,7 +13,7 @@ import { setAudit } from '@agt/core/server/audit';
 import { articleFiltersOf, cursorOf, encodeSearchCursor, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
 import { SECURITY, errorResponses } from './openapi';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { LIST_STATUS_CONDITIONS, getAdmin, listCivilizations, similarArticles } from './repository';
 import type { ListStatus } from './repository';
 import { setting } from './context';

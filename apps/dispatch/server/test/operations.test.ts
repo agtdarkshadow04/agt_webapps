@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { OperationLock, asOperationOwner } from '../dataWrite';
-import { setSetting } from '../repository';
+import { setSetting } from '@agt/core/server/repository/settings';
 import { openSafeZip } from '../zip';
 import { CSRF, createTestServer, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -121,15 +120,6 @@ describe('data writes (BAK-8)', () => {
       assert.equal((await get(url, headers)).statusCode, 200, url);
     }
     assert.equal(changes(), before, 'admin GET routes wrote to the main database');
-  });
-
-  it('pauses jobs during a restore and runs them otherwise', async () => {
-    const lock = new OperationLock();
-    let runs = 0;
-    await lock.runJob({ name: 'test', writesData: true }, () => asOperationOwner(() => { runs += 1; }));
-    lock.state = 'restore';
-    assert.equal(await lock.runJob({ name: 'test', writesData: false }, () => { runs += 1; }), undefined);
-    assert.equal(runs, 1);
   });
 });
 
