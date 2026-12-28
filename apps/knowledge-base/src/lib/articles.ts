@@ -5,6 +5,8 @@ import { isSecurityLevel } from '@agt/core/lib/members';
 import type { MemberSession, SecurityLevel } from '@agt/core/lib/members';
 import { errorsOf, lengthOf } from '@agt/core/lib/validation';
 import { roleAtLeast } from './api';
+import { TAG_LIMITS } from './tags';
+import type { Tag } from './tags';
 
 export interface ArticleInput {
   title: string;
@@ -12,6 +14,7 @@ export interface ArticleInput {
   body: string;
   /** Readers at this level and above see the article; visitors read level 0. */
   securityLevel: SecurityLevel;
+  tagIds: string[];
 }
 
 export interface ArticleListItem {
@@ -25,6 +28,8 @@ export interface ArticleListItem {
   protected: boolean;
   /** A Moderator has checked it. */
   verified: boolean;
+  /** In the order the writer chose. */
+  tags: Tag[];
   createdBy: string;
   updatedBy: string;
   createdAt: string;
@@ -47,10 +52,12 @@ function textError(field: 'title' | 'body', value: string, label: string) {
 }
 
 /** `level` is the writer's own: nobody writes what they could not read. */
-export const articleErrors = ({ title, body, securityLevel }: ArticleInput, level: SecurityLevel): FieldError[] => errorsOf(
+export const articleErrors = ({ title, body, securityLevel, tagIds }: ArticleInput, level: SecurityLevel): FieldError[] => errorsOf(
   textError('title', title.trim(), 'The title'),
   textError('body', body, 'The text'),
   isSecurityLevel(securityLevel) && securityLevel <= level ? null : coreFieldError('securityLevel', 'not_allowed', 'The security level'),
+  tagIds.length > TAG_LIMITS.forEachArticle ? coreFieldError('tagIds', 'too_many', 'The list of tags', { max: TAG_LIMITS.forEachArticle })
+    : new Set(tagIds).size < tagIds.length ? coreFieldError('tagIds', 'not_allowed', 'The list of tags') : null,
 );
 
 /** What a Moderator does to an article besides editing it: the action's name in the address of its route, and what it sets. */

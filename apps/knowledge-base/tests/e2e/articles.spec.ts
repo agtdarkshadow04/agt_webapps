@@ -155,6 +155,107 @@ test.describe.serial('articles', () => {
     await context.close();
   });
 
+  test('a Moderator looks after the tags, and writers choose them', async ({ page, browser }) => {
+    await signIn(page, MODERATOR);
+    await page.getByRole('button', { name: 'Manage tags' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Manage tags' });
+    await dialog.getByRole('button', { name: 'Create tag' }).click();
+    await expect(dialog.getByText('Name is required.')).toBeVisible();
+    await dialog.getByLabel('Name').fill('Planets');
+    await dialog.getByLabel('Color').fill('#000080');
+    await dialog.getByRole('button', { name: 'Create tag' }).click();
+    await expect(dialog.getByText('The tag was created.')).toBeVisible();
+    await dialog.getByLabel('Name').fill('PLANETS');
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByText('Name already exists.')).toBeVisible();
+    await dialog.getByLabel('Name').fill('Short-lived');
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('listitem')).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'Edit Planets' }).click();
+    await dialog.getByLabel('Name').fill('Worlds');
+    await dialog.getByRole('button', { name: 'Save tag' }).click();
+    await expect(dialog.getByText('The tag was saved.')).toBeVisible();
+    await expectGoodPage(page, 'the tags');
+    await page.keyboard.press('Escape');
+
+    // The picker, with the keyboard alone. A name that no tag has becomes one.
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Bases' }).click();
+    await page.getByRole('link', { name: 'Edit the article' }).click();
+    const picker = page.getByRole('combobox', { name: 'Tags' });
+    await picker.fill('wor');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Tags selected: 0 of 12.')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option', { name: 'Worlds' })).toHaveAttribute('aria-selected', 'true');
+    await expectNoAxeViolations(page, 'the open tag picker');
+    await picker.fill('Teleporters');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Tags selected: 2 of 12.')).toBeVisible();
+    await picker.fill('short');
+    await page.getByRole('option', { name: 'Short-lived' }).click();
+    await picker.press('Escape');
+    await expect(page.locator('.tag-option')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove Worlds' }).click();
+    await expectGoodPage(page, 'the write page with tags');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Article saved.')).toBeVisible();
+
+    // A deleted tag leaves the article, also the one being written, which has nothing to save for it.
+    await page.getByRole('button', { name: 'Manage tags' }).click();
+    await dialog.getByRole('button', { name: 'Delete Short-lived' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Short-lived' }).click();
+    await expect(dialog.getByText('The tag was deleted.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Tags selected: 1 of 12.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('.title-bar .chip')).toHaveText(['Public', 'Teleporters']);
+    await expectGoodPage(page, 'an article with tags');
+
+    // An Editor chooses from the list, and cannot add to it.
+    const context = await browser.newContext();
+    const editor = await context.newPage();
+    await signIn(editor, EDITOR);
+    await expect(editor.getByRole('button', { name: 'Manage tags' })).toHaveCount(0);
+    await editor.getByRole('link', { name: 'New article' }).click();
+    await editor.getByRole('combobox', { name: 'Tags' }).fill('Mine');
+    await expect(editor.getByText('No matching tags.')).toBeVisible();
+    await expect(editor.locator('.tag-option')).toHaveCount(0);
+    await context.close();
+  });
+
+  test('readers filter the list, and see it as cards or as rows', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await page.goto('/');
+    await expect(cards(page)).toHaveCount(3);
+    await page.getByRole('button', { name: 'Filters' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Filter articles' });
+    await expect(dialog.getByLabel('Security level').locator('option')).toHaveCount(4);
+    await dialog.getByLabel('Tag').selectOption({ label: 'Teleporters' });
+    await dialog.getByLabel('Pinned').selectOption({ label: 'No' });
+    await expectGoodPage(page, 'the filters');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(cards(page)).toHaveText(['Bases']);
+    await expect(page).toHaveURL(/\?tag=[0-9a-f-]+&pinned=false$/);
+    await expect(page.getByRole('button', { name: 'Filters (2 active)' })).toBeVisible();
+    await expectGoodPage(page, 'the filtered list');
+    // The filters are in the address, so they survive a reload.
+    await page.reload();
+    await expect(cards(page)).toHaveText(['Bases']);
+    await page.getByRole('button', { name: 'Remove filter Tag: Teleporters' }).click();
+    await expect(cards(page)).toHaveCount(3);
+
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByLabel('Article list').selectOption('rows');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.article-list.is-rows')).toBeVisible();
+    await expectGoodPage(page, 'the list as rows');
+    await page.reload();
+    await expect(page.locator('.article-list.is-rows')).toBeVisible();
+  });
+
   test('a Moderator pins, protects, verifies and deletes', async ({ page, browser }) => {
     await signIn(page, MODERATOR);
     await page.goto('/');
@@ -189,7 +290,7 @@ test.describe.serial('articles', () => {
     await page.getByRole('menuitem', { name: 'Delete the article' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete the article' }).click();
     await expect(page.getByText('Article deleted.')).toBeVisible();
-    await expect(cards(page)).toHaveText(['Quiet planets', 'Bases']);
+    await expect(cards(page)).toHaveText(['Bases', 'Quiet planets']);
   });
 
   test('visitors are asked to sign in while the Admin keeps the articles to members', async ({ page, browser }) => {

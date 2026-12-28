@@ -17,6 +17,7 @@ import type { Article, FlagAction } from '../lib/articles';
 import { viewHref } from '../lib/pages';
 import type { Translations } from '../translations';
 import { ArticleChips } from './ArticleChips';
+import { TagChip } from './TagChip';
 import { MissingArticle } from './MissingArticle';
 
 interface ArticlePageProps {
@@ -24,6 +25,8 @@ interface ArticlePageProps {
   locale: string;
   offsetMinutes: number;
   id: string;
+  /** Counts the changes to tags, after which the article looks different. */
+  revision: number;
   member: MemberSession | null;
   pinned: boolean;
   onPin: (pinned: boolean) => void;
@@ -33,7 +36,7 @@ interface ArticlePageProps {
 }
 
 /** One article, on the core's reading page. */
-export function ArticlePage({ t, locale, offsetMinutes, id, member, pinned, onPin, onEdit, onDeleted, onHome }: ArticlePageProps) {
+export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pinned, onPin, onEdit, onDeleted, onHome }: ArticlePageProps) {
   const [article, setArticle] = useState<Article | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [asking, setAsking] = useState(false);
@@ -44,7 +47,7 @@ export function ArticlePage({ t, locale, offsetMinutes, id, member, pinned, onPi
     getArticle(id, controller.signal).then(setArticle)
       .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
     return () => controller.abort();
-  }, [id]);
+  }, [id, revision]);
 
   async function flag(action: FlagAction) {
     notices.clear();
@@ -75,7 +78,7 @@ export function ArticlePage({ t, locale, offsetMinutes, id, member, pinned, onPi
   return (
     <>
       <Reader t={t} id="article-title" title={article.title} text={article.body} pinned={pinned} onPin={onPin}
-        chips={<ArticleChips t={t} article={article} />}
+        chips={<><ArticleChips t={t} article={article} />{article.tags.map((tag) => <TagChip key={tag.id} tag={tag} />)}</>}
         facts={[
           { label: t.written, value: <>{time(article.createdAt)} · {article.createdBy}</> },
           ...(article.version > 1 ? [{ label: t.updated, value: <>{time(article.updatedAt)} · {article.updatedBy}</> }] : []),

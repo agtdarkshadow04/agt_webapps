@@ -43,8 +43,8 @@ site. They read and write articles up to their own security level (0–5), whate
 
 | Role | What they can do |
 | --- | --- |
-| Editor | Write articles, change those that are not protected, and upload images |
-| Moderator | Also pin, protect, verify and delete articles, and change protected ones |
+| Editor | Write articles, change those that are not protected, choose their tags, and upload images |
+| Moderator | Also pin, protect, verify and delete articles, change protected ones, and manage the tags |
 
 The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
 

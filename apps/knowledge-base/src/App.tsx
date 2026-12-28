@@ -5,11 +5,11 @@ import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { PenIcon } from '@agt/core/ui/Icons';
+import { PenIcon, TagIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
-import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
+import { SettingsDialog, SettingsField } from '@agt/core/ui/SettingsDialog';
 import { SignInPage } from '@agt/core/ui/SignInPage';
 import { SiteFrame } from '@agt/core/ui/SiteFrame';
 import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
@@ -20,9 +20,12 @@ import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
 import { useView } from '@agt/core/ui/useView';
 import { ArticleList } from './components/ArticleList';
 import { ArticlePage } from './components/ArticlePage';
+import { TagsDialog } from './components/TagsDialog';
 import { WritePage } from './components/WritePage';
+import { useTags } from './components/useTags';
 import type { PublicSettings } from './lib/api';
 import { EVERY_ARTICLE } from './lib/articleList';
+import { isModerator } from './lib/articles';
 import { viewFromSearch, viewHref } from './lib/pages';
 import type { View } from './lib/pages';
 import { settingsStore } from './lib/settings';
@@ -43,6 +46,10 @@ function App() {
   const [member, setMember] = useMemberSession();
   const { view, visit, navigation } = useView<View>({ fromSearch: viewFromSearch, toHref: viewHref });
   const [showSettings, setShowSettings] = useState(false);
+  const [showTags, setShowTags] = useState(false);
+  /** Counts the changes to tags: an article shows them, so it is loaded again. */
+  const [revision, setRevision] = useState(0);
+  const { tags, reloadTags } = useTags(member);
   const [showAccount, setShowAccount] = useState(false);
   const notices = usePageNotices();
   const t = getTranslations(settings.locale);
@@ -80,12 +87,13 @@ function App() {
         return (
           // Signing in or out shows other articles.
           <ArticleList key={member?.id ?? ''} t={t} locale={locale} offsetMinutes={offsetMinutes} {...toolbar} query={view.list}
+            tags={tags} revision={revision} maxLevel={member?.securityLevel ?? 0} rows={settings.rows === true}
             title={publicSettings.siteTitle} subtitle={publicSettings.siteSubtitle} onQuery={(list) => navigation.open({ kind: 'home', list })}
             onOpen={(id) => navigation.open({ kind: 'article', id })} onSignIn={openSignIn} />
         );
       case 'article':
         return (
-          <ArticlePage key={`${view.id} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} member={member ?? null} {...toolbar} onHome={openHome}
+          <ArticlePage key={`${view.id} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} revision={revision} member={member ?? null} {...toolbar} onHome={openHome}
             onEdit={() => navigation.open({ kind: 'write', id: view.id })}
             onDeleted={() => { openHome(); notices.show('success', t.articleDeleted); }} />
         );
@@ -114,7 +122,7 @@ function App() {
     }
     if (view.kind === 'images') return <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes} useLabel={(use) => (use.status === 'earlier' ? t.earlierVersion : t.article)} />;
     return (
-      <WritePage key={visit} t={t} locale={locale} member={member} newLevel={publicSettings.newArticleLevel} id={view.id} maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar} onHome={openHome}
+      <WritePage key={visit} t={t} locale={locale} member={member} newLevel={publicSettings.newArticleLevel} tags={tags} onTagsChanged={reloadTags} id={view.id} maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar} onHome={openHome}
         // The page stays, now with the article's address, unless the member has left it meanwhile.
         onCreated={(id) => { if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id }); }}
         onClose={(article) => navigation.open(article ? { kind: 'article', id: article.id } : HOME)} />
@@ -126,8 +134,13 @@ function App() {
       supportUrl={safeHttpUrl(publicSettings.supportUrl)}
       settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
       buttons={member && (
-        <HeaderButton icon={<PenIcon />} label={t.newArticle} href={viewHref({ kind: 'write', id: null })}
-          onNavigate={() => navigation.open({ kind: 'write', id: null })} current={view.kind === 'write' && view.id === null} />
+        <>
+          <HeaderButton icon={<PenIcon />} label={t.newArticle} href={viewHref({ kind: 'write', id: null })}
+            onNavigate={() => navigation.open({ kind: 'write', id: null })} current={view.kind === 'write' && view.id === null} />
+          {isModerator(member) && (
+            <HeaderButton icon={<TagIcon />} label={t.manageTags} dialog={{ id: 'tags-dialog', open: showTags }} onClick={() => setShowTags(true)} />
+          )}
+        </>
       )}
       dialogs={(
         <>
@@ -137,8 +150,22 @@ function App() {
               <NavLink href={viewHref({ kind: 'images' })} onNavigate={() => { setShowAccount(false); navigation.open({ kind: 'images' }); }}>{t.myImages}</NavLink>
             )}
           </MemberAccount>
+          {showTags && member && isModerator(member) && (
+            <TagsDialog t={t} tags={tags ?? []} onClose={() => setShowTags(false)}
+              onChanged={() => reloadTags().finally(() => setRevision((now) => now + 1))} />
+          )}
           {showSettings && (
-            <SettingsDialog t={t} productName={t.productName} store={settingsStore} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />
+            <SettingsDialog t={t} productName={t.productName} store={settingsStore} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)}>
+              <SettingsField label={t.listLayout} help={t.listLayoutHelp}>
+                <select value={settings.rows ? 'rows' : 'cards'} onChange={(event) => {
+                  const { rows: _was, ...rest } = settings;
+                  setSettings(event.target.value === 'rows' ? { ...rest, rows: true } : rest);
+                }}>
+                  <option value="cards">{t.cards}</option>
+                  <option value="rows">{t.rows}</option>
+                </select>
+              </SettingsField>
+            </SettingsDialog>
           )}
         </>
       )}>

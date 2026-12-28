@@ -43,7 +43,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 | `useView`, `usePublicSettings`, `useDisplaySettings`, `useMemberSession` | The page that the address names, the settings, and who is signed in |
 | `TitleBar`, `Reader`, `ContentsPane`, `Markdown` | The head of every page, and the page of one article. `Markdown` is the only renderer of what members write |
 | `ActionBar`, `QuietButton`, `QuietLink`, `MenuButton`, `useTooltip` | Actions: a row of quiet icons with tooltips, and a menu |
-| `SearchField` | The search of a list, in its action bar |
+| `SearchField`, `FiltersButton`, `FiltersDialog`, `ActiveFilters` | Searching and filtering a list, in its action bar |
 | `Dialog`, `ConfirmDialog` | Every dialog |
 | `NotificationBar`, `usePageNotices` | What a page tells the reader about an action. A field's or a dialog's message stays there |
 | `Chip`, `RemovableChip` | Every rounded label: a status, a level, a filter |
@@ -57,7 +57,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 Code without React, which the server uses too: the languages and the core's strings (`translations.ts`,
 `adminTranslations.ts`), error codes and their texts (`errors.ts`), calling the API (`client.ts`), display settings,
 members and their roles (`members.ts`; an app names its roles by augmenting `AppMembers`), checks, times, addresses,
-uploads, Markdown, a text's excerpt (`excerpt.ts`) and a reader's search words (`search.ts`).
+uploads, Markdown, a text's excerpt (`excerpt.ts`), colours that stay readable (`colors.ts`) and a reader's search words (`search.ts`).
 
 ## `public/`, `build/` and `testing/`
 

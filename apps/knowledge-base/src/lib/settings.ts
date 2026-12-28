@@ -5,9 +5,11 @@ import type { DisplaySettings } from '@agt/core/lib/displaySettings';
 interface OwnSettings {
   /** Whether the action bar stays below the header. */
   pinToolbar?: boolean;
+  /** The list as rows instead of cards. */
+  rows?: boolean;
 }
 
 export type AppSettings = DisplaySettings & OwnSettings;
 
 export const settingsStore = createSettingsStore<OwnSettings>('agt_knowledge_base_settings',
-  (saved) => (saved.pinToolbar === true ? { pinToolbar: true } : {}));
+  (saved) => ({ ...(saved.pinToolbar === true && { pinToolbar: true }), ...(saved.rows === true && { rows: true }) }));

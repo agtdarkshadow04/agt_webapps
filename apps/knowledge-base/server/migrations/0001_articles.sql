@@ -20,6 +20,25 @@ CREATE TABLE articles (
 CREATE INDEX articles_created_by ON articles (created_by);
 CREATE INDEX articles_updated_by ON articles (updated_by);
 
+CREATE TABLE tags (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  -- The name without its capitals, which no other tag has.
+  name_key TEXT NOT NULL UNIQUE,
+  color TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) STRICT;
+
+-- The tags of the articles as they are now, in the order their writers chose.
+CREATE TABLE article_tags (
+  article_id TEXT NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
+  tag_id TEXT NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (article_id, tag_id)
+) STRICT;
+CREATE INDEX article_tags_tag ON article_tags (tag_id);
+
 -- Every version of every article, the current one included.
 CREATE TABLE article_revisions (
   article_id TEXT NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
@@ -28,6 +47,8 @@ CREATE TABLE article_revisions (
   body TEXT NOT NULL,
   -- The IDs of the uploads the text shows, as a JSON array.
   images TEXT NOT NULL,
+  -- The IDs of its tags, as a JSON array. A tag that has been deleted since is still in it.
+  tags TEXT NOT NULL,
   security_level INTEGER NOT NULL CHECK (security_level BETWEEN 0 AND 5),
   pinned INTEGER NOT NULL,
   protected INTEGER NOT NULL,

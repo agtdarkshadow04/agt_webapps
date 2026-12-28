@@ -30,6 +30,7 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
   backupCounts: [
     { key: 'members', label: (t) => t.tabMembers },
     { key: 'articles', label: (t) => t.backupArticles },
+    { key: 'tags', label: (t) => t.backupTags },
   ],
   logSources: [],
   settingNotes: agtSignInSettingNotes,

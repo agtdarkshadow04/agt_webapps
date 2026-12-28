@@ -9,7 +9,7 @@ import { createTestServer } from './helpers';
 
 checkVersions(createTestServer);
 // The routes that show a signed-in member more than a visitor (`auth: 'viewer'`).
-checkApiDocument(createTestServer, (url) => url.startsWith('/api/articles'));
+checkApiDocument(createTestServer, (url) => url.startsWith('/api/articles') || url === '/api/tags');
 checkErrorCodes(createTestServer, { errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
 
 describe('config.yaml', () => {
