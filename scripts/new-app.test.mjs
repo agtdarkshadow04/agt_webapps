@@ -36,16 +36,17 @@ describe('a new app from the template', () => {
     assert.match(read('Dockerfile'), /--workspace apps\/star-map && /);
   });
 
-  it('finds the core and the libraries one folder higher', () => {
+  it('finds the core, the libraries and the guide one folder higher', () => {
     let found = 0;
     for (const file of files) {
-      for (const [, up, place] of read(file).matchAll(/(?<![\w/])((?:\.\.\/)+)((?:core|libraries)\/[\w./-]*)/g)) {
+      for (const [, up, place] of read(file).matchAll(/(?<![\w/])((?:\.\.\/)+)((?:core|libraries|docs)\/[\w./-]*)/g)) {
         assert.equal(up, '../../', `${file}: ${up}${place}`);
         assert.ok(existsSync(place), `${file}: ${place}`);
         found += 1;
       }
     }
     assert.ok(found >= 5);
+    assert.match(read('AGENTS.md'), /\]\(\.\.\/\.\.\/docs\/guide\.md\)/);
   });
 
   it('gets a row in the root README', () => {

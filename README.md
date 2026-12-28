@@ -25,6 +25,6 @@ npm run test:e2e    # browser tests (once before: npx playwright install --with-
 
 To run one app's scripts, use its folder, or add `--workspace apps/dispatch`.
 
-To start a new app, see the [template](template/README.md): one command copies it, and the copy is a working app.
+The [guide](docs/guide.md) says what the code of an app has to follow. To start a new app, see the [template](template/README.md): one command copies it, and the copy is a working app.
 
 The code is written with AI assistance and reviewed by the maintainer. Licensed under the [MIT License](LICENSE).

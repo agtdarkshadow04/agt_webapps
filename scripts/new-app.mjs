@@ -44,7 +44,7 @@ export function renamed(text, { name, title, port }) {
     .replaceAll('19089', String(port + 11000))
     .replaceAll('8089', String(port))
     // The app is one folder deeper than the template, and in another place of the suite.
-    .replace(/(?<![\w./])\.\.\/(?=(core|libraries|README\.md|AGENTS\.md)\b)/g, '../../')
+    .replace(/(?<![\w./])\.\.\/(?=(core|libraries|docs|README\.md|AGENTS\.md)\b)/g, '../../')
     .replace(/^(\s*context: )\.\.$/m, '$1../..')
     .replaceAll('/suite/template/', `/suite/apps/${name}/`)
     .replace(/(?<![\w/-])template(?=\/|$|\s+(&&|template\/|template$))/gm, `apps/${name}`);

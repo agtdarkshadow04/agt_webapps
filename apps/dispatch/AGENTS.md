@@ -32,6 +32,8 @@ silent, follow its reference implementation `agtdarkshadow04/agt_event_calendar`
 members, AGT sign-in, uploads, revisions and the Discord client came from `agtdarkshadow04/agt_htf_operations_log`
 (whose members and sign-in came from `agtdarkshadow04/agt_trivia`).
 
+The suite's [guide](../../docs/guide.md) replaces the specification. Where the two differ, the guide holds.
+
 ## Branches
 
 - `main` is the default branch. Work on a feature branch and open a PR into `main`.

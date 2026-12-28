@@ -26,8 +26,8 @@ const readJson = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as 
 
 // ------------------------------------------------------------------ versions
 
-/** SemVer 2.0.0 without build metadata, optionally with a release-candidate suffix (VER-1, VER-7). */
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc\.[1-9]\d*)?$/;
+/** SemVer 2.0.0 without build metadata, optionally with a stage before the final version, such as `-rc.1`. */
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(alpha|beta|rc)\.[1-9]\d*)?$/;
 const HEADING = /^## \[([^\]]+)\] - (Unreleased|\d{4}-\d{2}-\d{2})$/;
 const GROUPS = ['Upgrade notes', 'Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security'];
 

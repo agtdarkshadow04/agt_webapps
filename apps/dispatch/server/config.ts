@@ -152,7 +152,7 @@ export function resolveConfig(
   rawText: string | null,
   filePath: string,
   baseDir = process.cwd(),
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = {},
 ): ResolvedConfig {
   return {
     ...resolveCoreConfig(file, rawText, filePath, { app: APP_NAME, port: DEFAULT_PORT, envHost: env.AGT_DISPATCH_SERVER_HOST, baseDir }),
