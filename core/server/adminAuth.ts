@@ -12,6 +12,7 @@ import { setAudit } from './audit';
 import { ADMIN_LOGIN_ROUTE } from './authentication';
 import { envName } from './config';
 import type { CoreContext } from './context';
+import type { FieldErrorBuilder } from './errorHandler';
 import { HttpError, isLoopbackAddress } from './http';
 import type { FieldError } from './http';
 import { SECURITY } from './openapi';
@@ -32,8 +33,7 @@ const OkSchema = Type.Object({ ok: Type.Literal(true) });
 export interface AdminAuthOptions {
   /** The error responses every route of the app declares (API-11). */
   errorResponses: { default: TSchema };
-  /** Builds a field error with the app's English text (API-6). */
-  fieldError: (field: string, code: 'required' | 'too_short' | 'same_as_setup_password', label: string, params?: { min: number }) => FieldError;
+  fieldError: FieldErrorBuilder;
 }
 
 export async function registerAdminAuth(

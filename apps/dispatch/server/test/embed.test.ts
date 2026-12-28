@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import { CONTENT_SECURITY_POLICY } from '../app';
+import { CONTENT_SECURITY_POLICY } from '@agt/core/server/headers';
 import { ConfigError } from '@agt/core/server/config';
 import { DEFAULT_EMBED_ORIGINS, checkEmbedOrigins, parseConfigText, resolveConfig } from '../config';
 import { asOperationOwner } from '@agt/core/server/dataWrite';

@@ -16,7 +16,7 @@ export interface AppAuthentication<Mode extends string> {
   /** The app's mode of a route that is not the Admin's, or null when it needs neither a session nor the CSRF header. */
   mode: (route: string) => Mode | null;
   /** Checks a request in the app's mode: puts who is signed in on the request, or throws `401`. */
-  authenticate: (mode: Mode, request: FastifyRequest, reply: FastifyReply) => void | Promise<void>;
+  authenticate(mode: Mode, request: FastifyRequest, reply: FastifyReply): void | Promise<void>;
 }
 
 const isWrite = (request: FastifyRequest) => request.method !== 'GET' && request.method !== 'HEAD';

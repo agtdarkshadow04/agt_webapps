@@ -4,14 +4,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 import type { BackupDefinition, StoredUpload } from '../../server/backup';
-import { BACKUP_SETTINGS, resolveCoreConfig, siteSettings } from '../../server/config';
+import { BACKUP_SETTINGS, LOG_SETTINGS, resolveCoreConfig, siteSettings } from '../../server/config';
 import type { CoreContext } from '../../server/context';
 import { OperationLock } from '../../server/dataWrite';
 import { LogStore } from '../../server/logs';
 import { defineSettings } from '../../server/settings';
 import { openMigrated } from '../../server/sqlite';
 
-const settings = defineSettings({ ...siteSettings('Example'), ...BACKUP_SETTINGS });
+export const settings = defineSettings({ ...siteSettings('Example'), ...BACKUP_SETTINGS, ...LOG_SETTINGS });
 const TIMES = 'created_at TEXT NOT NULL, updated_at TEXT NOT NULL';
 
 export const NOTES: BackupDefinition = {

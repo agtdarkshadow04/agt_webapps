@@ -1,77 +1,33 @@
-import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import fastifyCookie from '@fastify/cookie';
-import fastifyMultipart from '@fastify/multipart';
-import fastifyRateLimit from '@fastify/rate-limit';
-import fastifyStatic from '@fastify/static';
+/** Dispatch as the core sees it: its data, API, sign-in modes, routes and jobs. The core builds and runs the server. */
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { Type } from '@sinclair/typebox';
-import Fastify, { LogController } from 'fastify';
-import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify';
+import { buildApp as buildCoreApp } from '@agt/core/server/app';
+import type { AppDefinition, BuildOptions } from '@agt/core/server/app';
+import { SECURITY } from '@agt/core/server/openapi';
+import type { AppStartup } from '@agt/core/server/startup';
+import type { FastifyInstance } from 'fastify';
 import { fieldError } from '../src/lib/errors';
-import type { FieldError } from '../src/lib/errors';
 import type { PublicSettings } from '../src/lib/api';
 import { registerAdminRoutes } from './adminRoutes';
-import { registerArticleRoutes } from './articleRoutes';
-import { registerCivilizationRoutes } from './civilizations';
-import { EMBED_PATH, embedContentSecurityPolicy, registerEmbedRoutes } from './embed';
-import { registerDiscordRoutes } from './discord';
-import { registerDiscoveryRoutes } from './discoveryRoutes';
 import { registerArticleExportRoutes } from './articleExport';
-import { registerArticleWriteRoutes } from './articleWriteRoutes';
+import { registerArticleRoutes } from './articleRoutes';
 import { scheduleArticleJob } from './articleWorkflow';
+import { registerArticleWriteRoutes } from './articleWriteRoutes';
+import { memberAuthentication } from './authentication';
+import { BACKUP } from './backup';
+import { registerCivilizationRoutes } from './civilizations';
+import { APP_NAME, loadConfig } from './config';
+import { backupLimits, isDefinedInConfig, retentionLimits, setting, SETTING_KEYS } from './context';
+import type { AppContext } from './context';
+import { readDiscordWebhooks, registerDiscordRoutes } from './discord';
+import { registerDiscoveryRoutes } from './discoveryRoutes';
+import { EMBED_PATH, registerEmbedRoutes } from './embed';
 import { iamStatus } from './iam';
 import { registerImageRoutes } from './images';
 import { registerMemberRoutes } from './memberRoutes';
 import { applyRememberMeLimits } from './members';
-import { registerAdminAuth } from '@agt/core/server/adminAuth';
-import { registerAuthentication } from '@agt/core/server/authentication';
-import { memberAuthentication } from './authentication';
-import { registerBackupRoutes } from '@agt/core/server/backupRoutes';
-import { BACKUP } from './backup';
-import { auditFailure, registerAudit } from '@agt/core/server/audit';
-import type { AppContext } from './context';
-import { retentionLimits, setting } from './context';
-import { registerOperationLock } from '@agt/core/server/dataWrite';
-import { HttpError } from '@agt/core/server/http';
-import { createLogger, scheduleRetention } from '@agt/core/server/logs';
-import { SECURITY, registerOpenApi } from '@agt/core/server/openapi';
-import { isRecoveryRequest, signedInAdmin } from '@agt/core/server/session';
 import { API_DESCRIPTION, errorResponses } from './openapi';
 import { PublicSettingsSchema } from './schemas';
-import { ZipRejectedError } from '@agt/core/server/zip';
-
-/**
- * The Content-Security-Policy sent with every response (SEC-1), unchanged from the spec. Scripts may only come from
- * the app itself; images may come from anywhere, because articles may show images by URL (SEC-14).
- */
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' https: http: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "media-src 'self'",
-  "worker-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
-
-const NO_STORE = 'no-store, no-cache, must-revalidate, max-age=0';
-
-export interface BuildOptions {
-  /**
-   * The pino logger from `createLogger()` (stdout + server log). Without one,
-   * entries still go to the server log but not to stdout.
-   */
-  logger?: FastifyBaseLogger;
-  /** Directory with the built SPA (`dist/`). Skipped when it does not exist. */
-  staticDir?: string;
-}
+import { logUnavailable } from './startup';
 
 export function publicSettings(context: AppContext): PublicSettings {
   return {
@@ -91,165 +47,11 @@ function iamSignIn(context: AppContext): PublicSettings['iam'] {
   return available && context.config.iam.baseUrl ? { signIn: true, url: context.config.iam.baseUrl } : { signIn: false };
 }
 
-/** JSON request bodies are limited to 2 MiB (AUTH-5); multipart uploads have their own limits. */
-const BODY_LIMIT_BYTES = 2 * 1024 * 1024;
-
-interface SchemaIssue {
-  keyword?: string;
-  instancePath?: string;
-  params?: { missingProperty?: string; additionalProperty?: string; limit?: number };
-}
-
-/**
- * Field errors with standard codes (API-6) from a request body's schema validation. Field names and limits only,
- * never the submitted values.
- */
-function schemaErrorFields(validation: unknown): FieldError[] {
-  if (!Array.isArray(validation)) return [];
-  return validation.map((issue: SchemaIssue) => {
-    const pathField = (issue.instancePath ?? '').replace(/^\//, '').replaceAll('/', '.');
-    const field = [pathField, issue.params?.missingProperty ?? issue.params?.additionalProperty].filter(Boolean).join('.') || '(body)';
-    const limit = issue.params?.limit;
-    switch (issue.keyword) {
-      case 'required': return fieldError(field, 'required', field);
-      case 'maxLength': return fieldError(field, 'too_long', field, { max: limit ?? 0 });
-      case 'minLength': return limit === 1 ? fieldError(field, 'required', field) : fieldError(field, 'too_short', field, { min: limit ?? 0 });
-      case 'maxItems': return fieldError(field, 'too_many', field, { max: limit ?? 0 });
-      case 'maximum': return fieldError(field, 'out_of_range', field, { max: limit ?? 0 });
-      case 'minimum': return fieldError(field, 'out_of_range', field, { min: limit ?? 0 });
-      case 'additionalProperties': case 'enum': case 'const': return fieldError(field, 'not_allowed', field);
-      default: return fieldError(field, 'invalid_format', field);
-    }
-  });
-}
-
-export async function buildApp(context: AppContext, options: BuildOptions = {}): Promise<FastifyInstance> {
+async function register(fastify: FastifyInstance, context: AppContext): Promise<void> {
+  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
   // MEM-11 at startup: the effective Remember me values, `config.yaml` included, limit the stored sessions.
   applyRememberMeLimits(context);
-  const app = Fastify({
-    loggerInstance: options.logger ?? createLogger(context.logs, 'silent', null),
-    // Access logs describe user activity, which the audit log covers (LOG-6).
-    logController: new LogController({ disableRequestLogging: true }),
-    // Request IDs link an audit entry to the server log entry of the same request.
-    genReqId: () => randomUUID(),
-    trustProxy: context.config.trustProxy,
-    bodyLimit: BODY_LIMIT_BYTES,
-    // An undeclared property answers 400 validation_failed instead of being dropped (docs/API.md, Conventions).
-    ajv: { customOptions: { removeAdditional: false } },
-  }).withTypeProvider<TypeBoxTypeProvider>();
-
-  // Cookies first: the lock's onRequest hook reads the session cookie of a failed restore's recovery session.
-  await app.register(fastifyCookie);
-  registerOperationLock(app, context.operation, (request) => isRecoveryRequest(context, request));
-  // After the lock, so no session is looked up during a restore.
-  registerAuthentication(app, context, memberAuthentication(context));
-  await registerOpenApi(app, context, API_DESCRIPTION);
-  registerAudit(app, {
-    logs: context.logs,
-    adminName: (request) => signedInAdmin(context, request),
-  });
-  scheduleRetention(app, {
-    logs: context.logs, limits: () => retentionLimits(context), runJob: (job, run) => context.operation.runJob(job, run),
-  });
   scheduleArticleJob(app, context);
-  await app.register(fastifyMultipart, { throwFileSizeLimit: true });
-  await app.register(fastifyRateLimit, {
-    global: false,
-    // Thrown by the plugin, so the error handler answers it like every other error, with params (API-6).
-    errorResponseBuilder: (_request, rate) => {
-      const retryAfterSeconds = Math.max(1, Math.ceil(rate.ttl / 1000));
-      return new HttpError(429, 'rate_limited', `Too many requests. Try again in ${retryAfterSeconds} seconds.`, undefined, { retryAfterSeconds });
-    },
-  });
-
-  // Only the embed page's own HTML document may be framed, by the allowed origins (EMB-2); every other response,
-  // the embed's scripts, styles and API read included, keeps SEC-1 and SEC-2.
-  const frameOrigins = context.config.embed.allowedOrigins;
-  const embedPolicy = embedContentSecurityPolicy(CONTENT_SECURITY_POLICY, frameOrigins);
-  const isFramableEmbed = (request: FastifyRequest, statusCode: number) => frameOrigins.length > 0 && statusCode === 200
-    && (request.method === 'GET' || request.method === 'HEAD') && request.routeOptions.url === EMBED_PATH;
-
-  app.addHook('onSend', async (request, reply, payload) => {
-    const framable = isFramableEmbed(request, reply.statusCode);
-    reply.header('Content-Security-Policy', framable ? embedPolicy : CONTENT_SECURITY_POLICY);
-    reply.header('X-Content-Type-Options', 'nosniff');
-    if (framable) reply.removeHeader('X-Frame-Options');
-    else reply.header('X-Frame-Options', 'DENY');
-    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
-    reply.header('Cross-Origin-Opener-Policy', 'same-origin');
-    const url = request.url;
-    if (!url.startsWith('/assets/') && !reply.hasHeader('Cache-Control')) {
-      reply.header('Cache-Control', NO_STORE);
-      reply.header('Pragma', 'no-cache');
-      reply.header('Expires', '0');
-    }
-    return payload;
-  });
-
-  app.setErrorHandler((error: Error & { statusCode?: number; code?: string; validation?: unknown; validationContext?: string }, request, reply) => {
-    if (error instanceof HttpError) {
-      auditFailure(request, error.code, error.fields);
-      const retryAfter = error.params?.retryAfterSeconds;
-      if (typeof retryAfter === 'number') reply.header('Retry-After', String(retryAfter));
-      return reply.status(error.statusCode).send({ error: error.code, message: error.message, fields: error.fields, params: error.params });
-    }
-    if (error instanceof ZipRejectedError) {
-      auditFailure(request, 'archive_rejected');
-      return reply.status(422).send({ error: 'archive_rejected', message: error.message });
-    }
-    if (error.validation) {
-      // A body that fails its schema is a validation error with field codes (API-6, AUTH-3); bad paths and
-      // query strings are malformed requests.
-      if (error.validationContext === 'body') {
-        const fields = schemaErrorFields(error.validation);
-        auditFailure(request, 'validation_failed', fields);
-        return reply.status(400).send({ error: 'validation_failed', message: fields[0]?.message ?? error.message, fields });
-      }
-      auditFailure(request, 'invalid_request');
-      return reply.status(400).send({ error: 'invalid_request', message: error.message });
-    }
-    if (error.code === 'FST_REQ_FILE_TOO_LARGE' || error.statusCode === 413) {
-      auditFailure(request, 'file_too_large');
-      return reply.status(413).send({ error: 'file_too_large', message: 'The upload is too large.', params: { maxBytes: BODY_LIMIT_BYTES } });
-    }
-    if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
-      // Fastify's own client errors (malformed JSON, unsupported media type, …) get a standard code.
-      const code = error.statusCode === 415 ? 'multipart_required' : 'invalid_request';
-      auditFailure(request, code);
-      return reply.status(error.statusCode).send({ error: code, message: error.message });
-    }
-    auditFailure(request, 'internal');
-    // Only the error's name, message and stack, and the route: never headers or the body (LOG-9).
-    request.log.error({
-      source: 'http',
-      err: { name: error.name, message: error.message, stack: error.stack },
-      method: request.method,
-      route: request.routeOptions.url ?? null,
-    }, `Unexpected error: ${error.message}`);
-    return reply.status(500).send({ error: 'internal', message: 'An unexpected server error occurred.' });
-  });
-
-  // ------------------------------------------------------------- public API
-
-  app.get('/api/health', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getHealth', tags: ['public'], summary: 'Checks that the server and database respond.',
-      security: SECURITY.public,
-      response: {
-        200: Type.Object({
-          status: Type.Union([Type.Literal('ok'), Type.Literal('maintenance')], {
-            description: '`maintenance` while a restore runs (SRV-11); the database is not queried then.',
-          }),
-        }),
-        ...errorResponses,
-      },
-    },
-  }, async () => {
-    if (context.operation.maintenance) return { status: 'maintenance' as const };
-    context.db.prepare('SELECT 1').get();
-    return { status: 'ok' as const };
-  });
 
   app.get('/api/settings/public', {
     config: { writesData: false },
@@ -260,12 +62,7 @@ export async function buildApp(context: AppContext, options: BuildOptions = {}):
     },
   }, async () => publicSettings(context));
 
-  // ------------------------------------------------------------- first-run setup & auth
-
-  await registerAdminAuth(app, context, { errorResponses, fieldError });
-
   await app.register(async (admin) => registerAdminRoutes(admin, context));
-  registerBackupRoutes(app, context, BACKUP, { errorResponses });
   registerMemberRoutes(app, context);
   registerArticleRoutes(app, context);
   registerDiscoveryRoutes(app, context);
@@ -275,35 +72,26 @@ export async function buildApp(context: AppContext, options: BuildOptions = {}):
   registerDiscordRoutes(app, context);
   registerCivilizationRoutes(app, context);
   registerEmbedRoutes(app, context);
-
-  // ------------------------------------------------------------- built SPA
-
-  const staticDir = options.staticDir;
-  if (staticDir && existsSync(path.join(staticDir, 'index.html'))) {
-    await app.register(fastifyStatic, {
-      root: staticDir,
-      index: false,
-      wildcard: true,
-      setHeaders: (response, filePath) => {
-        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
-          response.header('Cache-Control', 'public, max-age=31536000, immutable');
-        } else {
-          response.header('Cache-Control', NO_STORE);
-        }
-      },
-    });
-    app.get('/', (_request, reply) => reply.header('Cache-Control', NO_STORE).sendFile('index.html'));
-    app.get('/admin', (_request, reply) => reply.header('Cache-Control', NO_STORE).sendFile('admin.html'));
-    app.get('/admin/', (_request, reply) => reply.redirect('/admin'));
-    // The embed (EMB-1): only at /embed. Its built file is never served under its own name, nor at /embed/.
-    app.get(EMBED_PATH, (_request, reply) => reply.header('Cache-Control', NO_STORE).sendFile('embed.html'));
-    app.get('/embed.html', (_request, reply) => reply.callNotFound());
-    app.get('/embed/', (_request, reply) => reply.callNotFound());
-  }
-
-  app.setNotFoundHandler((request, reply) => {
-    reply.status(404).send({ error: 'not_found', message: `${request.method} ${request.url.split('?')[0]} was not found.` });
-  });
-
-  return app;
 }
+
+export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
+  ...BACKUP,
+  name: APP_NAME,
+  settings: { keys: SETTING_KEYS, isDefinedInConfig, backupLimits, retentionLimits },
+  loadConfig,
+  ownContext: (env) => ({
+    // A webhook URL that is set but is not one refuses startup, naming the variable, never its value (DSC-1).
+    discordWebhooks: readDiscordWebhooks(env),
+    iamApiKey: env.AGT_DISPATCH_IAM_API_KEY?.trim() || null,
+  }),
+  logWarnings: logUnavailable,
+  api: API_DESCRIPTION,
+  errorResponses,
+  fieldError,
+  authentication: memberAuthentication,
+  embedPages: (context) => [{ path: EMBED_PATH, file: 'embed.html', allowedOrigins: context.config.embed.allowedOrigins }],
+  register,
+};
+
+/** Dispatch's server without listening, for the tests. */
+export const buildApp = (context: AppContext, options?: BuildOptions): Promise<FastifyInstance> => buildCoreApp(DISPATCH, context, options);
