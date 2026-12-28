@@ -19,7 +19,7 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
    library or an app, a library never on another library or an app, and neither names an app: an app passes in what they
    need (`core/test/boundaries.test.ts` checks it).
 2. When a second app needs a feature, the feature moves into a library.
-3. An app overrides the shared look or behaviour only with a documented deviation. `core/test/look.test.ts` fails when an
+3. An app overrides the shared look or behaviour only with an entry in its `deviations.json`. `core/test/look.test.ts` fails when an
    app redefines a token or a font, or restyles the page frame, and the compiler refuses an app's string that replaces
    one of the core's or a library's.
 4. Before building a part: reuse working code from the current apps, else a well-maintained package, else build it.

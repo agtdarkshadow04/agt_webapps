@@ -3,8 +3,9 @@
 All notable changes to AGT Dispatch are documented in this file.
 
 The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), as described in §21 of the
-[AGT Web Application Specification](docs/agt-webapp-spec.md).
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), as described in the suite's
+[guide](../../docs/guide.md#12-versions-and-releases). Codes such as VER-3 are rules of the
+[specification](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md) that the guide replaces.
 
 ## [2.0.0] - Unreleased
 

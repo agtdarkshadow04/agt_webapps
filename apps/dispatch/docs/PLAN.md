@@ -3,7 +3,8 @@
 Status: reviewed, ready to build. This plan is for the maintainer, the reviewers from the AGT Discord thread, and the
 agents that build the app. It follows the
 [AGT Web Application Specification](https://github.com/agtdarkshadow04/agt_webapp_specification) **v8.1.0**
-(pinned at [`agt-webapp-spec.md`](agt-webapp-spec.md)); rule IDs below refer to that version. Step 1 (§11) added the
+([`agt-webapp-spec.md`](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md)), which the suite's
+[guide](../../../docs/guide.md) replaces since 2.0.0; rule IDs below refer to that version. Step 1 (§11) added the
 three optional sections this app needs to the spec in 8.1.0: Discord webhooks (§10.9), fetching a public list
 (§10.10) and embeds (§10.11).
 

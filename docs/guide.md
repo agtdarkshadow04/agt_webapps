@@ -14,7 +14,7 @@ automatically.
 
 1. **Self-hosted.** An app runs entirely on its operator's machine. No cloud services, no CDNs, no telemetry.
 2. **The apps are one family.** They look the same and behave the same. An app differs only in what it is about.
-   Any other difference needs a good reason, written in its `AGENTS.md` under **Deviations**.
+   Any other difference needs a good reason, written in its `deviations.json` ✓ and agreed with the maintainer.
 3. **Safe by default.** Nobody has to change a setting to be safe, and `config.yaml` always wins over the dashboard.
 4. **Recoverable and accountable.** Everything can be backed up and restored, and the Admin can see what happened.
 5. **For everyone.** Every page is accessible and in all ten AGT languages.
@@ -198,9 +198,15 @@ the app:
 - Only the maintainer decides on a release. The release pull request follows the
   [checklist](../.github/PULL_REQUEST_TEMPLATE/release.md). The tag is `<name>-vX.Y.Z`, and is never moved or deleted.
 
-## 13. An app's README
+## 13. An app's documents
 
-It is for the people who run the app. It starts with the line about AI (`> **AI Disclosure:** This software was created
+`AGENTS.md` is short and has the same parts in every app ✓: what the app is, **Where things live**, **Libraries**, **Working
+here** and **Deviations**. It never repeats this guide or what the core does. Details go in files in the app's `docs/`.
+
+`deviations.json` lists where the app differs from the shared look or behaviour, and is `[]` if it does not. An entry says
+`what` differs, `why`, and whether it is `permanent`; one that is not names the `issue` that ends it.
+
+The README is for the people who run the app. It starts with the line about AI (`> **AI Disclosure:** This software was created
 using generative AI.`), what the app is, and what it never does (cloud, CDNs, outbound requests). Then, in this order, what
 applies to the app:
 
