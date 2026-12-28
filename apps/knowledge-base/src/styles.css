@@ -88,6 +88,76 @@
   background: none;
 }
 
+.thumbnail {
+  width: 100%;
+  max-width: 20rem;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  object-fit: cover;
+}
+
+.article-card .thumbnail {
+  max-width: none;
+}
+
+@media (min-width: 640px) {
+  .is-rows .article-card:has(> .thumbnail) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    align-content: start;
+    column-gap: 1.2rem;
+  }
+
+  .is-rows .article-card > * {
+    grid-column: 1;
+  }
+
+  .is-rows .article-card > .thumbnail {
+    grid-area: 1 / 2 / span 6;
+  }
+}
+
+.thumbnail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.thumbnail-choices {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.7rem;
+  list-style: none;
+}
+
+.thumbnail-choices button {
+  width: 100%;
+  padding: 0.4rem;
+  display: grid;
+  gap: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.thumbnail-choices button:hover {
+  background: var(--surface-soft);
+}
+
+.thumbnail-choices button[aria-pressed='true'] {
+  border-color: var(--agt-orange);
+  outline: 1px solid var(--agt-orange);
+}
+
 .tag-picker {
   position: relative;
 }
@@ -283,4 +353,25 @@
   .version-list {
     max-height: 16rem;
   }
+}
+
+/*
+ * An article as a PDF is dark on white, for paper. This goes before every other style of the text, also because the library
+ * that draws it stops at colours it does not know, such as color-mix().
+ */
+.article-pdf,
+.article-pdf * {
+  border-color: #cccccc !important;
+  color: #1a1a1a !important;
+  background: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.article-pdf a {
+  color: #1d4ed8 !important;
+}
+
+.article-pdf :is(h1, h2, h3, h4, h5, h6, pre, blockquote, table, img) {
+  break-inside: avoid;
 }

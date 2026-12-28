@@ -4,11 +4,9 @@
  * export). This app's image paths, `/uploads/<id>.<ext>`, are written as absolute links on `site.publicUrl` (or the
  * page's own origin), so they keep working outside Dispatch, and import maps them back.
  */
-import remarkGfm from 'remark-gfm';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
 import { parse, stringify } from 'yaml';
 import { articleSummary, isIsoDate } from './articles';
+import { absoluteUploadLinks, fileSlug, rewriteLinkUrls } from '@agt/core/lib/markdownFile';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 
 /** The header's keys, in the order they are written. `author` and `published` are written only, never read. */
@@ -35,58 +33,6 @@ export interface ExportableArticle {
   author: { name: string };
   publishedAt: string | null;
 }
-
-/** The base absolute upload links are written on: `site.publicUrl` when it is set, else the page's own origin. */
-export const exportBase = (publicUrl: string | null, origin: string): string => (publicUrl || origin).replace(/\/+$/, '');
-
-interface MdNode {
-  type: string;
-  url?: string;
-  position?: { start: { offset?: number }; end: { offset?: number } };
-  children?: MdNode[];
-}
-
-const parser = unified().use(remarkParse).use(remarkGfm);
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * Rewrites the destinations of the links, images and reference definitions whose URL `map` returns a new value for,
- * where the source writes that URL as it is (between `](` or `]:` and an optional `<`). Code, text and every other
- * URL stay byte for byte as they are.
- */
-export function rewriteLinkUrls(body: string, map: (url: string) => string | null): string {
-  const edits: { at: number; length: number; text: string }[] = [];
-  const visit = (node: MdNode) => {
-    if ((node.type === 'link' || node.type === 'image' || node.type === 'definition') && typeof node.url === 'string') {
-      const next = map(node.url);
-      // A link's destination comes after its label, which may hold an image with the same URL ("click to enlarge"):
-      // search from the end of the label, not from the link's start.
-      const start = node.type === 'link' && node.children?.length
-        ? node.children[node.children.length - 1].position?.end.offset
-        : node.position?.start.offset;
-      const end = node.position?.end.offset;
-      if (next !== null && start !== undefined && end !== undefined) {
-        const source = body.slice(start, end);
-        const lead = node.type === 'definition' ? '\\]:[ \\t]*\\n?[ \\t]*<?' : '\\]\\([ \\t]*\\n?[ \\t]*<?';
-        const match = new RegExp(`${lead}(${escapeRegExp(node.url)})`).exec(source);
-        const at = match ? start + match.index + match[0].length - node.url.length : -1;
-        // A second edit at the same place would cut into the first one's result.
-        if (match && !edits.some((edit) => edit.at === at)) edits.push({ at, length: node.url.length, text: next });
-      }
-    }
-    for (const child of node.children ?? []) visit(child);
-  };
-  visit(parser.parse(body) as MdNode);
-  let result = body;
-  for (const edit of edits.sort((a, b) => b.at - a.at)) {
-    result = `${result.slice(0, edit.at)}${edit.text}${result.slice(edit.at + edit.length)}`;
-  }
-  return result;
-}
-
-/** This app's upload paths as absolute links on `base` (export). */
-export const absoluteUploadLinks = (body: string, base: string): string =>
-  rewriteLinkUrls(body, (url) => (parseUploadUrl(url) ? `${base}${url}` : null));
 
 /** An absolute link to an upload on `base`, back to its path (import); null for any other URL. */
 export function localUploadPath(url: string, base: string): string | null {
@@ -122,10 +68,8 @@ export function articleToMarkdown(article: ExportableArticle, base: string): str
 
 /** The file name of an article: `<releaseDate>-<slug of the title>.md`, or `<releaseDate>-article-<id>.md`. */
 export function articleFileName(article: { id: string; title: string; releaseDate: string }): string {
-  const slug = article.title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
   const date = isIsoDate(article.releaseDate) ? article.releaseDate : 'undated';
-  return `${date}-${slug || `article-${article.id.slice(0, 8)}`}.md`;
+  return `${date}-${fileSlug(article)}.md`;
 }
 
 /** File names made unique within one ZIP: a second `x.md` becomes `x-2.md`, ignoring case. */

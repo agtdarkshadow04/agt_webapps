@@ -2,19 +2,24 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiError } from '@agt/core/lib/client';
 import { formatTimestamp } from '@agt/core/lib/datetime';
+import { downloadBlob } from '@agt/core/lib/download';
 import { errorText } from '@agt/core/lib/errors';
+import { absoluteUploadLinks, fileSlug } from '@agt/core/lib/markdownFile';
 import type { MemberSession } from '@agt/core/lib/members';
+import { siteBase } from '@agt/core/lib/share';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
-import { CheckIcon, HistoryIcon, LockIcon, PenIcon, PinIcon, TrashIcon } from '@agt/core/ui/Icons';
+import { CheckIcon, DocumentIcon, DownloadIcon, HistoryIcon, LockIcon, PenIcon, PinIcon, TrashIcon } from '@agt/core/ui/Icons';
+import { Markdown } from '@agt/core/ui/Markdown';
 import { MenuButton } from '@agt/core/ui/MenuButton';
-import { QuietLink } from '@agt/core/ui/QuietButton';
+import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { Reader } from '@agt/core/ui/Reader';
+import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { deleteArticle, flagArticle, getArticle } from '../lib/articleApi';
 import { canEdit, isModerator } from '../lib/articles';
 import type { Article, FlagAction } from '../lib/articles';
-import { viewHref } from '../lib/pages';
+import { articleHref, viewHref } from '../lib/pages';
 import type { Translations } from '../translations';
 import { ArticleChips } from './ArticleChips';
 import { TagChip } from './TagChip';
@@ -30,6 +35,12 @@ interface ArticlePageProps {
   member: MemberSession | null;
   pinned: boolean;
   onPin: (pinned: boolean) => void;
+  /** `site.publicUrl`, for links that leave the site. */
+  publicUrl: string | null;
+  /** Whether visitors may read articles of level 0. */
+  publicBrowsing: boolean;
+  /** Whether the member wants to download articles. */
+  downloads: boolean;
   onEdit: () => void;
   onHistory: () => void;
   onDeleted: () => void;
@@ -37,10 +48,11 @@ interface ArticlePageProps {
 }
 
 /** One article, on the core's reading page. */
-export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pinned, onPin, onEdit, onHistory, onDeleted, onHome }: ArticlePageProps) {
+export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pinned, onPin, publicUrl, publicBrowsing, downloads, onEdit, onHistory, onDeleted, onHome }: ArticlePageProps) {
   const [article, setArticle] = useState<Article | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [asking, setAsking] = useState(false);
+  const [creatingPdf, setCreatingPdf] = useState(false);
   const notices = usePageNotices();
 
   useEffect(() => {
@@ -57,6 +69,20 @@ export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pi
       notices.show('success', t[`done.${action}`]);
     } catch (error) {
       notices.show('error', errorText(error, t));
+    }
+  }
+
+  async function downloadPdf({ title, body }: Article) {
+    notices.show('info', t.creatingPdf);
+    setCreatingPdf(true);
+    try {
+      const { savePdf } = await import('./articlePdf');
+      await savePdf(`${fileSlug(article!)}.pdf`, title, <Markdown t={t}>{body}</Markdown>);
+      notices.clear();
+    } catch {
+      notices.show('error', t.pdfFailed);
+    } finally {
+      setCreatingPdf(false);
     }
   }
 
@@ -88,6 +114,13 @@ export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pi
           <>
             {canEdit(member, article) && <QuietLink icon={<PenIcon />} label={t.editArticle} main href={viewHref({ kind: 'write', id })} onNavigate={onEdit} />}
             <QuietLink icon={<HistoryIcon />} label={t.history} href={viewHref({ kind: 'history', id })} onNavigate={onHistory} />
+            {downloads && (
+              <>
+                <QuietButton icon={<DownloadIcon />} label={t.downloadMarkdown} onClick={() => downloadBlob(
+                  new Blob([absoluteUploadLinks(article.body, siteBase(publicUrl, window.location.origin))], { type: 'text/markdown;charset=utf-8' }), `${fileSlug(article)}.md`)} />
+                <QuietButton icon={<DocumentIcon />} label={t.downloadPdf} disabled={creatingPdf} onClick={() => void downloadPdf(article)} />
+              </>
+            )}
             {isModerator(member) && (
               <MenuButton label={t.moreActions} groups={[
                 [
@@ -99,7 +132,9 @@ export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pi
               ]} />
             )}
           </>
-        )} />
+        )}>
+        <ShareLinks t={t} title={article.title} href={articleHref(id)} isPublic={article.securityLevel === 0 && publicBrowsing} publicUrl={publicUrl} />
+      </Reader>
       {asking && (
         <ConfirmDialog title={t.deleteArticle} text={formatTranslation(t.confirmDeleteArticle, { title: article.title })} confirmLabel={t.deleteArticle}
           cancelLabel={t.cancel} onConfirm={() => void remove()} onCancel={() => setAsking(false)} />

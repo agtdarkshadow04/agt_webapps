@@ -8,7 +8,7 @@ import { CSRF, createMember, createTestServer, memberCookie, multipart, setupAdm
 import type { TestServer } from './helpers';
 
 const SHIPS = { name: 'Ships', color: '#FFB451' };
-const ARTICLE = { title: 'Warp drives', body: 'How to build a warp drive at home.', securityLevel: 0 };
+const ARTICLE = { title: 'Warp drives', body: 'How to build a warp drive at home.', securityLevel: 0, thumbnailId: null };
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 const send = ({ app }: TestServer, method: Method, url: string, cookie?: string, payload?: object) =>
@@ -29,7 +29,7 @@ const createTag = async (test: TestServer, cookie: string, payload: object = SHI
 const createArticle = async (test: TestServer, cookie: string, payload: object) =>
   (await answer<{ article: Article }>(send(test, 'POST', '/api/member/articles', cookie, { ...ARTICLE, tagIds: [], ...payload }), 201)).article;
 const replace = async (test: TestServer, cookie: string, { id, title, body, securityLevel, version }: Article, tagIds: string[]) =>
-  (await answer<{ article: Article }>(send(test, 'PUT', `/api/member/articles/${id}`, cookie, { title, body, securityLevel, version, tagIds }))).article;
+  (await answer<{ article: Article }>(send(test, 'PUT', `/api/member/articles/${id}`, cookie, { title, body, securityLevel, version, tagIds, thumbnailId: null }))).article;
 const read = (test: TestServer, { id }: Article) => answer<Article>(send(test, 'GET', `/api/articles/${id}`));
 const names = ({ tags }: Pick<Article, 'tags'>) => tags.map(({ name }) => name);
 

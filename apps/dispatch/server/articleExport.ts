@@ -11,7 +11,8 @@
  */
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { roleAtLeast } from '../src/lib/api';
-import { articleFileName, articleToMarkdown, exportBase, uniqueFileNames } from '../src/lib/articleMarkdown';
+import { siteBase } from '@agt/core/lib/share';
+import { articleFileName, articleToMarkdown, uniqueFileNames } from '../src/lib/articleMarkdown';
 import { utcToday } from '../src/lib/articles';
 import { isUuidV4 } from '@agt/core/lib/validation';
 import { setAudit } from '@agt/core/server/audit';
@@ -45,7 +46,7 @@ function idsOf(text: string, max: number): string[] {
 }
 
 /** Where upload links point: `site.publicUrl`, else the address the request came to (as share links use the page's). */
-const baseOf = (context: AppContext, request: FastifyRequest) => exportBase(context.config.publicUrl ?? null, `${request.protocol}://${request.host}`);
+const baseOf = (context: AppContext, request: FastifyRequest) => siteBase(context.config.publicUrl ?? null, `${request.protocol}://${request.host}`);
 
 async function send(request: FastifyRequest, reply: FastifyReply, records: ArticleRecord[], base: string, prefix: string) {
   const zip = await articlesZip(records, base);

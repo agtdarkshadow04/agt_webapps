@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { SHARE_TARGETS, articleUrl, shareUrl } from './share';
+import { SHARE_TARGETS, shareUrl, siteBase } from '../lib/share';
 
 const id = '5f0c3a1e-2b4d-4c6e-8f10-123456789abc';
 
-describe('share links (#10)', () => {
-  it('builds the article address on site.publicUrl, or on the page origin without it', () => {
-    assert.equal(articleUrl(id, 'https://news.example.org', 'http://localhost:8084'), `https://news.example.org/?article=${id}`);
-    assert.equal(articleUrl(id, 'https://example.org/dispatch/', 'http://x'), `https://example.org/dispatch/?article=${id}`);
-    assert.equal(articleUrl(id, null, 'http://localhost:8084'), `http://localhost:8084/?article=${id}`);
+describe('share links', () => {
+  it('start at site.publicUrl, or at the page\'s origin without it', () => {
+    assert.equal(siteBase('https://example.org/news/', 'http://localhost'), 'https://example.org/news');
+    assert.equal(siteBase(null, 'http://localhost:8084'), 'http://localhost:8084');
   });
 
   it('fills in the title and address, encoded, on each https share form', () => {

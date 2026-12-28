@@ -3,6 +3,7 @@ import { coreFieldError } from '@agt/core/lib/errors';
 import type { FieldError } from '@agt/core/lib/errors';
 import { isSecurityLevel } from '@agt/core/lib/members';
 import type { MemberSession, SecurityLevel } from '@agt/core/lib/members';
+import { parseUploadUrl } from '@agt/core/lib/uploads';
 import { errorsOf, lengthOf } from '@agt/core/lib/validation';
 import { roleAtLeast } from './api';
 import { TAG_LIMITS } from './tags';
@@ -15,6 +16,8 @@ export interface ArticleInput {
   /** Readers at this level and above see the article; visitors read level 0. */
   securityLevel: SecurityLevel;
   tagIds: string[];
+  /** The ID of an uploaded image. */
+  thumbnailId: string | null;
 }
 
 export interface ArticleListItem {
@@ -28,6 +31,8 @@ export interface ArticleListItem {
   protected: boolean;
   /** A Moderator has checked it. */
   verified: boolean;
+  /** The address of an image, for the list. */
+  thumbnail: string | null;
   /** In the order the writer chose. */
   tags: Tag[];
   createdBy: string;
@@ -43,7 +48,7 @@ export interface Article extends Omit<ArticleListItem, 'excerpt'> {
 }
 
 /** A version of an article, in the list of its history. */
-export interface VersionItem extends Pick<Article, 'version' | 'title' | 'securityLevel' | 'pinned' | 'protected' | 'verified' | 'tags' | 'updatedBy' | 'updatedAt'> {
+export interface VersionItem extends Pick<Article, 'version' | 'title' | 'securityLevel' | 'pinned' | 'protected' | 'verified' | 'thumbnail' | 'tags' | 'updatedBy' | 'updatedAt'> {
   /** The article as it is now. */
   current: boolean;
 }
@@ -58,6 +63,9 @@ export interface VersionPage {
 export interface ArticleVersion extends VersionItem {
   body: string;
 }
+
+/** The ID of an article's thumbnail, as a change of the article names it. */
+export const thumbnailIdOf = ({ thumbnail }: Pick<Article, 'thumbnail'>): string | null => (thumbnail === null ? null : parseUploadUrl(thumbnail)?.id ?? null);
 
 export const ARTICLE_LIMITS = { title: { min: 3, max: 180 }, body: { min: 20, max: 250_000 } } as const;
 

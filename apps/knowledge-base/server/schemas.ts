@@ -31,6 +31,7 @@ const shared = {
   pinned: Type.Boolean(),
   protected: Type.Boolean({ description: 'Only Moderators edit it.' }),
   verified: Type.Boolean({ description: 'A Moderator has checked it.' }),
+  thumbnail: Nullable(Type.String({ description: 'The address of an image, `/uploads/<id>.<ext>`.' })),
   tags: Type.Array(TagSchema, { description: 'In the order the writer chose.' }),
   createdBy: Type.String({ description: 'A name, kept as text once the member is deleted.' }),
   updatedBy: Type.String(),
@@ -72,6 +73,7 @@ export const ArticleVersion = Type.Object({ version: Version }, { additionalProp
 const input = {
   title: Type.String(), body: Type.String(), securityLevel: Level,
   tagIds: Type.Array(Type.String({ maxLength: 64 }), { description: `The IDs of up to ${TAG_LIMITS.forEachArticle} tags.` }),
+  thumbnailId: Nullable(Type.String({ maxLength: 64, description: 'The ID of an image that the writer uploaded, or that a version of this article shows.' })),
 };
 export const ArticleCreateSchema = Type.Object(input, { additionalProperties: false });
 export const ArticleReplaceSchema = Type.Object({ ...input, version: Version }, { additionalProperties: false });
@@ -81,6 +83,7 @@ const versionFields = {
   version: Type.Integer(),
   current: Type.Boolean({ description: 'Whether it is the article as it is now.' }),
   title: shared.title, securityLevel: shared.securityLevel, pinned: shared.pinned, protected: shared.protected, verified: shared.verified,
+  thumbnail: shared.thumbnail,
   tags: Type.Array(TagSchema, { description: 'Without those that have been deleted since.' }),
   updatedBy: shared.updatedBy,
   updatedAt: shared.updatedAt,

@@ -26,3 +26,7 @@ This version can't be installed over 3.x yet. How to bring the data along comes 
 - A deleted tag leaves every article at once. It used to stay in each one, hidden, until a Moderator removed it there.
 - A tag whose colour is too dark to read is shown in a lighter shade of it.
 - **An article's history shows what changed between two versions**, line by line, instead of both whole texts.
+- **Sharing** is below the article instead of in a dialog. Articles that visitors may read also have links that share them on
+  other sites.
+- In a Markdown download, links to images start with the site's address, so they work outside it.
+- A PDF of a long article is made much faster.

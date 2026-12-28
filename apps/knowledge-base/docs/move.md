@@ -10,7 +10,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 1 | Articles: reading, searching, writing, security levels, and what Moderators set | Done |
 | 2 | Tags with their colours, the list's filters, and rows instead of cards | Done |
 | 3 | History: earlier versions, comparing and restoring them | Done |
-| 4 | Thumbnails, sharing and downloads | |
+| 4 | Thumbnails, sharing and downloads | Done |
 | 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | |
 | 6 | Moving the data from PostgreSQL | |
 | 7 | Comparing old and new on a copy of the data, then the release | |
@@ -24,15 +24,15 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Public browsing | The Admin can close the articles and their images to visitors | Yes |
 | Articles | Title 3–180 characters, text 20–250,000. A change names the version it was made on | Yes |
 | Versions | Every change, a pin too, keeps the whole article. A member sees only versions at or below their level | Yes |
-| Front page | Title and subtitle, cards with an excerpt, 12 at a time, pinned first | Yes; thumbnails in step 4 |
+| Front page | Title and subtitle, cards with an excerpt, 12 at a time, pinned first | Yes |
 | Search and orders | Title and text, the title counting more. By update, creation, title or best match, in the address | Yes |
 | Filters | Tag, level, pinned, protected, verified | Yes, in the shared Filters dialog |
 | Cards or rows | A display setting | Yes |
 | Tags | Up to 12 for each article, from one list with colours that Moderators manage; the picker can create one | Yes |
 | History | Every version, comparing any two, and restoring one as a new version | Yes. Instead of two whole texts, the page shows what changed, line by line |
-| Thumbnails | An image cropped to 640×360 in the browser | Step 4 |
-| Share | The permanent link, copied or given to the browser's share menu | Step 4 |
-| Downloads | Markdown and PDF, for members who turn them on | Step 4 |
+| Thumbnails | One of the article's images, or another that the browser crops to 640×360 | Yes |
+| Share | The permanent link, copied or given to the browser's share menu | Yes, below the article. One that visitors may read also has links to other sites, as in Dispatch |
+| Downloads | Markdown and PDF, for members who turn them on | Yes. In the Markdown file, links to images start with the site's address, so they work outside it |
 | Contents pane, Back to top | Beside an article | The pane, from the core |
 | "Was this helpful?" | Members answer once for each article. Moderators see the counts, never who answered | Step 5 |
 | Images | PNG, JPEG, WebP and GIF up to 10 MB, seen by whoever may read an article or a version that shows them. My images, and the dashboard's Images tab | Yes |
@@ -54,5 +54,5 @@ current app keeps running, untouched, until the maintainer switches. This file g
 - Members have no email address, and sign in with their username.
 - The dashboard's API tab is gone. The document stays at `/api/openapi.json`.
 - Old server and audit logs stay with the old installation. Backups never had them.
-- PDF downloads stay, as this app's own feature (step 4).
+- PDF downloads stay, as this app's own feature.
 - What 3.x lists as deprecated is not moved in.
