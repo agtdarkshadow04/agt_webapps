@@ -27,7 +27,8 @@ import { queueAnnouncement, queueStaffMessage } from './discord';
 import { HttpError } from '@agt/core/server/http';
 import * as repo from './repository';
 import type { ArticleChanges, ArticleFilters, ArticleRecord, ArticleScope, ListStatus, ManagedArticlePosition, SortedPosition } from './repository';
-import { uploadIdsInMarkdown, uploadIdsInUrl } from './markdownUploads';
+import { uploadIdsInMarkdown, uploadIdsInUrl } from '@agt/core/server/markdownUploads';
+import { uploadsOwnedBy } from '@agt/core/server/repository/uploads';
 
 /** The content `checkReferences()` reads: a body, and an article's cover. */
 type ReferencingContent = { body: string; coverUploadId?: string | null; coverUrl?: string | null };
@@ -284,7 +285,7 @@ export class ArticleService {
     const cover = added(content.coverUploadId ? [content.coverUploadId] : []);
     const coverUrl = added(content.coverUrl ? uploadIdsInUrl(content.coverUrl) : []);
     if (body.length === 0 && cover.length === 0 && coverUrl.length === 0) return;
-    const owned = actor.kind === 'member' ? repo.uploadsOwnedBy(this.db, [...body, ...cover, ...coverUrl], actor.member.id) : new Set<string>();
+    const owned = actor.kind === 'member' ? uploadsOwnedBy(this.db, [...body, ...cover, ...coverUrl], actor.member.id) : new Set<string>();
     const errors: FieldError[] = [];
     if (body.some((id) => !owned.has(id))) errors.push(fieldError('body', 'not_allowed', 'The body'));
     if (cover.some((id) => !owned.has(id))) errors.push(fieldError('coverUploadId', 'not_allowed', 'The cover image'));

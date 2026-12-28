@@ -78,6 +78,9 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - **The Members tab of the Admin dashboard comes after Dispatch's own tabs**, where every AGT app will have it. Members and
   their sessions are now part of the shared core. An upgrade keeps every account, and everyone stays signed in.
+- **The Images tab of the Admin dashboard also comes after Dispatch's own tabs**, just before Members. Uploading images, **My
+  images** and the Images tab are now part of the shared core, so their texts speak of content rather than articles. An
+  upgrade keeps every image and every cover.
 - The titles of the author, sign-in, writing and **My images** pages have the same look, no longer in capitals.
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.

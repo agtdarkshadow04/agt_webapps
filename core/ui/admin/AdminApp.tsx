@@ -16,6 +16,7 @@ import { TitleBar } from '../TitleBar';
 import { AccountPanel } from './AccountPanel';
 import { AuditLogPanel } from './AuditLogPanel';
 import { BackupPanel } from './BackupPanel';
+import { ImagesPanel } from './ImagesPanel';
 import { MembersPanel } from './MembersPanel';
 import { ServerLogPanel } from './ServerLogPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -40,7 +41,7 @@ const openSite = () => window.location.assign('/');
 
 /**
  * The whole Admin dashboard of an AGT app: first-run setup, sign-in, the header, and the tabs, the app's own first and
- * then Members (in an app that has them), Settings, Server log, Audit log, Backup & restore and Account.
+ * then Images and Members (in an app that has them), Settings, Server log, Audit log, Backup & restore and Account.
  */
 export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslations, S extends DisplaySettings>(
   { definition }: { definition: AdminDefinition<T, P, S> },
@@ -56,7 +57,7 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
     t, pt, locale, timeZone: zone.label, timeZoneOffset: zone.offsetMinutes, definition: definition as unknown as AdminDefinition,
   }), [t, pt, locale, zone, definition]);
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
-  const [shown, setShown] = useState(definition.tabs[0]?.id ?? (definition.members ? 'members' : 'settings'));
+  const [shown, setShown] = useState(definition.tabs[0]?.id ?? (definition.images ? 'images' : definition.members ? 'members' : 'settings'));
   const [logSummary, setLogSummary] = useState({ unseenWarnings: 0, unseenErrors: 0 });
   const [loginNotice, setLoginNotice] = useState('');
   const tabList = useRef<HTMLDivElement>(null);
@@ -143,6 +144,7 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
 
   const tabs: Tab[] = [
     ...definition.tabs.map(({ id, label, Panel }) => ({ id, label: label(t), panel: <Panel /> })),
+    ...(definition.images ? [{ id: 'images', label: t.tabImages, panel: <ImagesPanel /> }] : []),
     ...(definition.members ? [{ id: 'members', label: t.tabMembers, panel: <MembersPanel /> }] : []),
     { id: 'settings', label: t.tabSettings, panel: <SettingsPanel /> },
     { id: 'serverLog', label: t.tabServerLog, panel: <ServerLogPanel onCleared={() => void refreshLogSummary(true)} /> },

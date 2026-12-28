@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adminImageFile, cleanUpImages, deleteAdminImage, imageSummary, listAdminImages } from '../lib/imageApi';
-import type { AdminImage, ImageSummary } from '../lib/imageApi';
-import { formatBytes } from '@agt/core/lib/uploads';
-import { formatTranslation } from '../translations';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
-import { ImageBrowser } from '../components/ImageList';
-import type { ImageListItem } from '../components/ImageList';
+import { adminImageFile, cleanUpImages, deleteAdminImage, imageSummary, listAdminImages } from '../../lib/imageApi';
+import type { AdminImage, ImageSummary } from '../../lib/imageApi';
+import { formatTranslation } from '../../lib/translations';
+import { formatBytes } from '../../lib/uploads';
+import { ConfirmDialog } from '../Dialog';
+import { ImageBrowser } from '../ImageBrowser';
+import type { ImageListItem } from '../ImageBrowser';
+import { usePageNotices } from '../usePageNotices';
 import { errorMessage, useAdmin } from './context';
-import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /**
- * The Images tab (#9, UPL-4): every upload, newest first, with the summary, **Unused only**, each image's uses, and
+ * The Images tab (UPL-4): every upload, newest first, with the summary, **Unused only**, each image's uses, and
  * **Delete** (whatever uses it: a cover is emptied, a text keeps its link and shows the missing-image fallback) and
  * **Remove unused images**, both asked first (A11Y-2). Previews load from `…/file`: the image route never reads the
  * Admin cookie (MEM-5).
  */
 export function ImagesPanel() {
-  const { t, pt, locale, timeZoneOffset } = useAdmin();
+  const { t, pt, locale, timeZoneOffset, definition } = useAdmin();
   const [summary, setSummary] = useState<ImageSummary | null>(null);
   const [confirmCleanUp, setConfirmCleanUp] = useState(false);
   const notices = usePageNotices();
@@ -71,8 +71,8 @@ export function ImagesPanel() {
             {t.removeUnusedImages}
           </button>
         </div>
-        <ImageBrowser translations={pt} locale={locale} offsetMinutes={timeZoneOffset} headingId="images-title"
-          load={listAdminImages} toItem={toItem} remove={deleteAdminImage} linkHref={(url) => `/${url}`}
+        <ImageBrowser t={pt} locale={locale} offsetMinutes={timeZoneOffset} headingId="images-title"
+          load={listAdminImages} toItem={toItem} remove={deleteAdminImage} linkHref={(url) => `/${url}`} useLabel={(use) => definition.images!.useLabel(use, pt)}
           onChanged={() => void refreshSummary()} reloadKey={reloadKey} empty={pt.noImages} />
       </section>
       {confirmCleanUp && summary && (

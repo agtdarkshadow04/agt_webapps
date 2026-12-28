@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { localInputToUtcIso, utcIsoToLocalInput } from '../lib/datetime';
+import { formatTimestamp, localInputToUtcIso, utcIsoToLocalInput } from '../lib/datetime';
 
 describe('datetime-local conversions', () => {
   it('converts from the chosen offset to UTC and back', () => {
@@ -15,5 +15,12 @@ describe('datetime-local conversions', () => {
     assert.equal(localInputToUtcIso('', 0), null);
     assert.equal(localInputToUtcIso('2026-02-30T10:00', 0), null);
     assert.equal(localInputToUtcIso('2026-09-01 20:30', 0), null);
+  });
+});
+
+describe('timestamps (I18N-5)', () => {
+  it('writes a timestamp at the reader\'s offset in their language', () => {
+    assert.equal(formatTimestamp('2026-07-12T23:30:00.000Z', 'en-GB', 60), '13 Jul 2026, 00:30');
+    assert.equal(formatTimestamp('not a time', 'en', 0), 'not a time');
   });
 });

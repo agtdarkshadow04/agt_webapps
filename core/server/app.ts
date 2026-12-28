@@ -25,6 +25,9 @@ import { BODY_LIMIT_BYTES, registerErrorHandler } from './errorHandler';
 import { NO_STORE, registerHeaders } from './headers';
 import type { EmbedPage } from './headers';
 import { HttpError } from './http';
+import { imageRoutes } from './imageRoutes';
+import { scheduleUploadExpiry } from './images';
+import type { ImagesDefinition } from './images';
 import { logRoutes } from './logRoutes';
 import { memberRoutes } from './memberRoutes';
 import { memberAuthentication } from './memberSession';
@@ -47,6 +50,8 @@ export interface AppDefinition<Context extends CoreContext = CoreContext> extend
   errorResponses: { default: TSchema };
   /** The app's member accounts (MEM-1). Left out by an app without members. Its settings need `SESSION_SETTINGS`. */
   members?: MembersDefinition<Context>;
+  /** The images members upload (spec §7.4). Left out by an app without. Needs members, and `IMAGE_SETTINGS`. */
+  images?: ImagesDefinition<Context>;
   /**
    * Does what has to follow a settings change, in the same transaction, such as ending sessions. `before` holds the
    * values until now; if it throws, nothing is changed.
@@ -72,7 +77,7 @@ export interface BuildOptions {
 
 /** The routes every app has. */
 function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Context>, context: Context): RouteDefinition[] {
-  const { members, settings } = definition;
+  const { members, images, settings } = definition;
   return [
     route({
       method: 'GET', url: '/api/openapi.json', auth: 'none', writesData: false, hide: true,
@@ -109,6 +114,7 @@ function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Conte
       },
     }),
     ...(members ? memberRoutes({ members, settings }, context) : []),
+    ...(members && images ? imageRoutes({ images, roles: members.roles, settings }, context) : []),
     ...logRoutes(context),
     ...backupRoutes(context, definition),
   ];
@@ -119,8 +125,9 @@ export async function buildApp<Context extends CoreContext>(
 ): Promise<FastifyInstance> {
   const { errorResponses } = definition;
   const embedPages = definition.embedPages?.(context) ?? [];
-  const { members, settings } = definition;
+  const { members, images, settings } = definition;
   if (members && !settings.keys.includes('session.rememberMe')) throw new Error('An app with members needs SESSION_SETTINGS among its settings.');
+  if (images && !(members && settings.keys.includes('uploads.maxImageBytes'))) throw new Error('An app with images needs members, and IMAGE_SETTINGS among its settings.');
   const authenticateMember = members && memberAuthentication({ members, settings }, context);
   const table = [...coreRoutes(definition, context), ...definition.routes(context)];
   checkRoutes(table, { hasMembers: authenticateMember !== undefined });
@@ -165,6 +172,7 @@ export async function buildApp<Context extends CoreContext>(
 
   // MEM-11 at startup: the effective Remember me values, `config.yaml` included, limit the stored sessions.
   if (members) applyRememberMeLimits(context, settings);
+  if (images) scheduleUploadExpiry(app, context);
   await definition.start?.(app, context);
   registerRoutes(app, context, table, { errorResponses });
   tableIsComplete();

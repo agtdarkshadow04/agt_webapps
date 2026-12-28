@@ -23,7 +23,7 @@ import { discoveryRoutes } from './discoveryRoutes';
 import { EMBED_PATH, embedRoutes } from './embed';
 import { iamStatus } from './iam';
 import { AGT_SIGN_IN, iamRoutes } from './iamRoutes';
-import { imageRoutes, scheduleUploadExpiry } from './images';
+import { IMAGES } from './images';
 import { API_DESCRIPTION, errorResponses } from './openapi';
 import { PublicSettingsSchema } from './schemas';
 import { logUnavailable } from './startup';
@@ -64,7 +64,6 @@ const routes = (context: AppContext): RouteDefinition[] => [
   ...discoveryRoutes(context),
   ...articleWriteRoutes(context),
   ...articleExportRoutes(context),
-  ...imageRoutes(context),
   ...discordRoutes(context),
   ...civilizationRoutes(context),
   ...embedRoutes(context),
@@ -72,7 +71,6 @@ const routes = (context: AppContext): RouteDefinition[] => [
 
 function start(app: FastifyInstance, context: AppContext): void {
   scheduleArticleJob(app, context);
-  scheduleUploadExpiry(app, context);
   scheduleDiscordSender(app, context);
   scheduleCivilizationSync(app, context);
 }
@@ -90,6 +88,7 @@ export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
   api: API_DESCRIPTION,
   errorResponses,
   members: MEMBERS.members,
+  images: IMAGES,
   embedPages: (context) => [{ path: EMBED_PATH, file: 'embed.html', allowedOrigins: context.config.embed.allowedOrigins }],
   onSettingsChange: (context, before) => {
     // IAM-8: turning AGT sign-in off ends every AGT member's sessions in the same write.

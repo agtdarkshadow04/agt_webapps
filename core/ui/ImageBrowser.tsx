@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatTimestamp } from '../lib/articles';
-import { errorText } from '@agt/core/lib/errors';
+import { formatTimestamp } from '../lib/datetime';
+import { errorText } from '../lib/errors';
 import type { ImagePage, ImageUse } from '../lib/imageApi';
-import { formatBytes, imageTypeName, UNUSED_UPLOAD_HOURS } from '@agt/core/lib/uploads';
-import type { Translations } from '../translations';
-import { formatTranslation } from '../translations';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
-import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { formatBytes, imageTypeName, UNUSED_UPLOAD_HOURS } from '../lib/uploads';
+import { formatTranslation } from '../lib/translations';
+import type { CoreTranslations } from '../lib/translations';
+import { ConfirmDialog } from './Dialog';
+import { usePageNotices } from './usePageNotices';
 
 /** One image as the list shows it, from the Admin's or a member's list (UPL-4, UPL-5). */
 export interface ImageListItem {
@@ -27,7 +27,7 @@ export interface ImageListItem {
 }
 
 interface ImageBrowserProps<T> {
-  translations: Translations;
+  t: CoreTranslations;
   locale: string;
   offsetMinutes: number;
   /** The list's heading level, under the page's or the tab's heading. */
@@ -37,6 +37,8 @@ interface ImageBrowserProps<T> {
   remove: (id: string) => Promise<unknown>;
   /** A use's link: members follow it in the page; the Admin's opens the public page (`/` + the link). */
   linkHref: (url: string) => string;
+  /** What a use is or its state, in the reader's language. */
+  useLabel: (use: ImageUse) => string;
   /** Something was deleted (the Admin's summary refreshes). */
   onChanged?: () => void;
   /** Bumped by the caller to reload from the first page (after the Admin's clean-up). */
@@ -51,7 +53,7 @@ const unusedUntil = (since: string) => new Date(Date.parse(since) + UNUSED_UPLOA
  * **Unused only** and **Delete** with a confirmation (A11Y-2). Each image is scaled by the browser, lazily, with a text
  * alternative that gives its type, size and time (A11Y-3); its uses are links, or it says when it will be deleted.
  */
-export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headingId, load, toItem, remove, linkHref, onChanged, reloadKey = 0, empty }: ImageBrowserProps<T>) {
+export function ImageBrowser<T>({ t, locale, offsetMinutes, headingId, load, toItem, remove, linkHref, useLabel, onChanged, reloadKey = 0, empty }: ImageBrowserProps<T>) {
   const [unused, setUnused] = useState(false);
   const [items, setItems] = useState<ImageListItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -113,7 +115,6 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
     if (item.unusedSince) return t.confirmDeleteImage;
     return item.useCount === null ? t.confirmDeleteImageInUse : formatTranslation(t.confirmDeleteImageUses, { count: item.useCount });
   };
-  const statusLabel = (use: ImageUse) => (use.status === 'deleted' ? t.statusDeleted : t[`status.${use.status}` as keyof Translations] ?? use.status);
 
   return (
     <div className="image-browser">
@@ -144,7 +145,7 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
                       {item.uses.map((use) => (
                         <li key={`${use.targetType}:${use.targetId}`}>
                           {use.url ? <a href={linkHref(use.url)}>{use.title}</a> : use.title}
-                          {' · '}{use.targetType === 'revision' ? t.imageUseRevision : statusLabel(use)}
+                          {' · '}{useLabel(use)}
                         </li>
                       ))}
                     </ul>

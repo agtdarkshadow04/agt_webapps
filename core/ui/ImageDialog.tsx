@@ -1,19 +1,18 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Dialog } from '@agt/core/ui/Dialog';
-import { ApiError } from '@agt/core/lib/client';
-import { errorText, fieldErrorText } from '@agt/core/lib/errors';
+import { ApiError } from '../lib/client';
+import { errorText, fieldErrorText } from '../lib/errors';
 import { uploadImage } from '../lib/imageApi';
 import type { Upload } from '../lib/imageApi';
-import { formatBytes, imageFileProblem, UPLOAD_ACCEPT } from '@agt/core/lib/uploads';
-import { ARTICLE_LIMITS } from '../lib/validation';
-import type { Translations } from '../translations';
-import { formatTranslation } from '../translations';
-import { FormField } from '@agt/core/ui/FormField';
-import { TextField } from '@agt/core/ui/TextField';
+import { formatTranslation } from '../lib/translations';
+import type { CoreTranslations } from '../lib/translations';
+import { formatBytes, IMAGE_ALT_MAX, imageFileProblem, UPLOAD_ACCEPT } from '../lib/uploads';
+import { Dialog } from './Dialog';
+import { FormField } from './FormField';
+import { TextField } from './TextField';
 
 interface ImageDialogProps {
-  translations: Translations;
+  t: CoreTranslations;
   locale: string;
   /** The dialog's heading and its confirm button: Insert image, or Upload a cover image. */
   title: string;
@@ -24,7 +23,7 @@ interface ImageDialogProps {
   /** After the upload: the stored image and the text that describes it (A11Y-3). */
   onDone: (upload: Upload, alt: string) => void;
   /**
-   * Editing an image already in the text (the visual editor, #48): no file, only its description, which this gets.
+   * Editing an image already in the text (a visual editor): no file, only its description, which this gets.
    * Without it, the dialog uploads a new image.
    */
   onAltOnly?: (alt: string) => void;
@@ -32,10 +31,10 @@ interface ImageDialogProps {
 }
 
 /**
- * Uploads an image with the text that describes it (#9, SEC-9, A11Y-3): both are required. The file is checked in the
+ * Uploads an image with the text that describes it (SEC-9, A11Y-3): both are required. The file is checked in the
  * browser first (type and size); the server reads its bytes and stays the authority (`415 image_rejected`).
  */
-export function ImageDialog({ translations: t, locale, title, confirmLabel, maxBytes, initialAlt = '', onDone, onAltOnly, onCancel }: ImageDialogProps) {
+export function ImageDialog({ t, locale, title, confirmLabel, maxBytes, initialAlt = '', onDone, onAltOnly, onCancel }: ImageDialogProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const altRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -47,7 +46,7 @@ export function ImageDialog({ translations: t, locale, title, confirmLabel, maxB
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // In the visual editor the dialog renders outside the article form, but React still bubbles its submit there.
+    // In a visual editor the dialog renders outside the form around it, but React still bubbles its submit there.
     event.stopPropagation();
     setFormError('');
     if (onAltOnly) {
@@ -88,7 +87,7 @@ export function ImageDialog({ translations: t, locale, title, confirmLabel, maxB
             )}
           </FormField>
         )}
-        <TextField ref={altRef} label={t.imageAlt} value={alt} maxLength={ARTICLE_LIMITS.coverAlt.max} required error={fields.alt}
+        <TextField ref={altRef} label={t.imageAlt} value={alt} maxLength={IMAGE_ALT_MAX} required error={fields.alt}
           help={t.imageAltHelp} onChange={(event) => setAlt(event.target.value)} />
         <div role="status">{busy && <p className="loading-note">{t.uploadingImage}</p>}</div>
         <div className="form-actions">

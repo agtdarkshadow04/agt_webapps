@@ -97,7 +97,7 @@ describe('a started app (SRV-7)', () => {
     assert.ok(messages.includes('Shutting down (SIGTERM).'));
     const startup = entries.find((entry) => entry.source === 'startup')!;
     assert.match(startup.message, /^AGT Example 4\.5\.6 started on http:\/\/127\.0\.0\.1:\d+ \(configuration from /);
-    assert.deepEqual(startup.details.schemaVersions, { core: 2, app: 1 });
+    assert.deepEqual(startup.details.schemaVersions, { core: 3, app: 1 });
   });
 
   it("refuses to start when the app's own variables are wrong", async () => {

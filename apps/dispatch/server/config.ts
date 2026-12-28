@@ -1,13 +1,12 @@
 import { Type } from '@sinclair/typebox';
 import type { Static } from '@sinclair/typebox';
 import {
-  BACKUP_SETTINGS, CORE_SECTIONS, ConfigError, LOG_SETTINGS, SESSION_SETTINGS, isLoopbackHost, parseConfig, readConfigText, resolveCoreConfig, section, siteSettings,
+  BACKUP_SETTINGS, CORE_SECTIONS, ConfigError, IMAGE_SETTINGS, LOG_SETTINGS, SESSION_SETTINGS, isLoopbackHost, parseConfig, readConfigText, resolveCoreConfig, section, siteSettings,
 } from '@agt/core/server/config';
 import type { CoreConfig } from '@agt/core/server/config';
 import type { SettingDefinition } from '@agt/core/server/settings';
 import { MEMBER_ROLES } from '../src/lib/api';
 import type { MemberRole } from '@agt/core/lib/members';
-import { MAX_IMAGE_BYTES } from '@agt/core/lib/uploads';
 
 /** The news settings (plan §10). */
 const NEWS_LIMITS = {
@@ -15,8 +14,6 @@ const NEWS_LIMITS = {
   pageSize: Type.Integer({ minimum: 10, maximum: 100 }),
 };
 const MemberRoleSchema = Type.Union([Type.Literal('Reader'), Type.Literal('Reporter'), Type.Literal('Editor'), Type.Literal('Chief Editor')]) satisfies { anyOf: { const: (typeof MEMBER_ROLES)[number] }[] };
-/** The largest image an upload may be (SEC-9): at most 10 MB. */
-const MAX_IMAGE_BYTES_SCHEMA = Type.Integer({ minimum: 1024, maximum: MAX_IMAGE_BYTES });
 /** `civilizations.syncIntervalHours` (FET-1): 0 means only when the Admin asks. */
 const SYNC_INTERVAL_HOURS = Type.Integer({ minimum: 0, maximum: 168 });
 /**
@@ -26,10 +23,6 @@ const SYNC_INTERVAL_HOURS = Type.Integer({ minimum: 0, maximum: 168 });
  */
 export const ConfigFileSchema = Type.Object({
   ...CORE_SECTIONS,
-  uploads: section({
-    maxImageBytes: Type.Optional(MAX_IMAGE_BYTES_SCHEMA),
-    membersManage: Type.Optional(Type.Boolean()),
-  }),
   news: section({
     frontPageDays: Type.Optional(NEWS_LIMITS.frontPageDays),
     pageSize: Type.Optional(NEWS_LIMITS.pageSize),
@@ -67,8 +60,7 @@ export const EDITABLE_SETTINGS = {
   ...siteSettings('AGT Dispatch'),
   'news.frontPageDays': { schema: NEWS_LIMITS.frontPageDays, default: 60, description: 'Days GET /api/articles/front-page covers (1–365); the front page itself lists every article.' },
   'news.pageSize': { schema: NEWS_LIMITS.pageSize, default: 25, description: 'Articles per page of older articles and search results (10–100).' },
-  'uploads.maxImageBytes': { schema: MAX_IMAGE_BYTES_SCHEMA, default: MAX_IMAGE_BYTES, description: 'Largest image a member may upload, in bytes (at most 10 MB).' },
-  'uploads.membersManage': { schema: Type.Boolean(), default: true, description: 'Members manage their own images on a My images page (UPL-5).' },
+  ...IMAGE_SETTINGS,
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,
   'iam.enabled': { schema: Type.Boolean(), default: false, description: 'AGT sign-in: members sign in with their AGT account through AGT IAM. Needs iam.baseUrl, iam.appId and AGT_DISPATCH_IAM_API_KEY.' },

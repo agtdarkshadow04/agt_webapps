@@ -82,7 +82,7 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
         <FilterField label={t.logSource}>
           <select value={draft.source} onChange={(change) => set('source', change.target.value)}>
             <option value="">{t.allValues}</option>
-            {[...SOURCES, ...admin.definition.logSources].map((source) => <option key={source} value={source}>{source}</option>)}
+            {[...SOURCES, ...(admin.definition.images ? ['uploads'] : []), ...admin.definition.logSources].map((source) => <option key={source} value={source}>{source}</option>)}
           </select>
         </FilterField>
         <FilterField label={t.logFrom}>

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { cpSync, copyFileSync, existsSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
-import { SESSION_TABLES, createBackup, stageRestore, timestamp, uploadFileName } from './backup';
+import { SESSION_TABLES, createBackup, stageRestore, timestamp, uploadFileName, uploadsIn } from './backup';
 import type { BackupDefinition, RestoreReport, StagedRestore } from './backup';
 import type { CoreContext } from './context';
 import { asOperationOwner } from './dataWrite';
@@ -71,7 +71,7 @@ function dataProblem(app: BackupDefinition, db: Db, uploadsDir: string): string 
   }
   const missing = missingTables(db, expectedTables(app.schema));
   if (missing.length > 0) return `tables are missing: ${missing.join(', ')}`;
-  for (const upload of app.uploads?.stored(db) ?? []) {
+  for (const upload of uploadsIn(app, db)) {
     if (!existsSync(path.join(uploadsDir, uploadFileName(upload)))) return `the file of upload ${upload.id} is missing`;
   }
   return null;

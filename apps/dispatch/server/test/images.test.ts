@@ -6,8 +6,9 @@ import { after, describe, it } from 'node:test';
 import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
 import { utcToday } from '../../src/lib/articles';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
-import { UNUSED_UPLOAD_MS, detectImage, expireUploads, uploadFile } from '../images';
-import { getArticleRecord, getUpload, listCategories } from '../repository';
+import { UNUSED_UPLOAD_MS, expireUploads, uploadFile } from '@agt/core/server/images';
+import { getUpload, recordImageUses } from '@agt/core/server/repository/uploads';
+import { getArticleRecord, listCategories } from '../repository';
 import { openSafeZip } from '@agt/core/server/zip';
 import { CSRF, PNG, createMember, createTestServer, makeZip, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -107,18 +108,6 @@ async function published(f: Fixture, extra: Record<string, unknown> = {}, level 
 }
 
 const unusedSince = (f: Fixture, id: string) => getUpload(f.test.context.db, id)!.unusedSince;
-
-describe('detectImage (SEC-9)', () => {
-  it('reads PNG, GIF, WebP and JPEG by their bytes, and nothing else', () => {
-    assert.deepEqual(detectImage(PNG), { mimeType: 'image/png', extension: 'png', width: 1, height: 1 });
-    assert.deepEqual(detectImage(GIF), { mimeType: 'image/gif', extension: 'gif', width: 2, height: 3 });
-    assert.deepEqual(detectImage(WEBP), { mimeType: 'image/webp', extension: 'webp', width: 4, height: 5 });
-    assert.deepEqual(detectImage(JPEG), { mimeType: 'image/jpeg', extension: 'jpg', width: 6, height: 7 });
-    for (const data of [SVG, Buffer.from('%PDF-1.7'), Buffer.from('<html></html>'), Buffer.alloc(0), PNG.subarray(0, 20)]) {
-      assert.equal(detectImage(data), null);
-    }
-  });
-});
 
 describe('POST /api/member/uploads (SEC-9, UPL-1)', () => {
   it('stores a Reporter\'s image under a server name, unused until an article uses it, and audits it without its bytes', async () => {
@@ -441,8 +430,7 @@ describe('My images (UPL-5)', () => {
     // The API lets writers add only their own uploads, so another member's content uses one only through data from
     // elsewhere (an older backup, a deleted author's article); recorded directly here.
     const editorArticle = await draft(f, 'chief', { body: 'Chief text.' });
-    f.test.context.db.prepare('INSERT INTO upload_uses (upload_id, target_type, target_id, article_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(inOthers.id, 'article', editorArticle.id, editorArticle.id, new Date().toISOString(), new Date().toISOString());
+    asOperationOwner(() => recordImageUses(f.test.context.db, { targetType: 'article', targetId: editorArticle.id }, [inOthers.id]));
     const conflict = await call(f, 'reporter', 'DELETE', `/api/member/images/${inOthers.id}`);
     assert.equal(conflict.statusCode, 409);
     assert.equal(conflict.json().error, 'image_in_use');

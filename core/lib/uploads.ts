@@ -1,7 +1,7 @@
 /**
- * Uploaded images (#9, SEC-9, DATA-9, spec §7.4): the accepted types, the stored names `<uuid>.<ext>`, the path an
- * article carries for one (`/uploads/<id>.<ext>`), and finding those paths in an article's text. Shared by the
- * server, which records the uses it finds (UPL-2), and the browser. Ported from the HTF Operations Log.
+ * Uploaded images (SEC-9, DATA-9, spec §7.4): the accepted types, the stored names `<uuid>.<ext>`, the path a
+ * text carries for one (`/uploads/<id>.<ext>`), and finding those paths in a text. Shared by the
+ * server, which records the uses it finds (UPL-2), and the browser.
  */
 
 /** The accepted image types by stored extension (SEC-9: never SVG). */
@@ -21,6 +21,9 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 /** How long an unused upload is kept before the hourly job deletes it (UPL-3): fixed, not a setting. */
 export const UNUSED_UPLOAD_HOURS = 24;
 
+/** The longest description of an image (A11Y-3). */
+export const IMAGE_ALT_MAX = 300;
+
 /** The `accept` attribute of the file input. */
 export const UPLOAD_ACCEPT = Object.values(UPLOAD_TYPES).join(',');
 
@@ -29,7 +32,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12
 /** A stored upload's file name (DATA-9). */
 export const STORED_UPLOAD_NAME = new RegExp(`^(${UUID})\\.(png|jpg|webp|gif)$`);
 
-/** The path of an upload on this app, as an article's text and cover image hold it. */
+/** The path of an upload on this app, as a text holds it. */
 export const uploadPath = (id: string, extension: UploadExtension) => `/uploads/${id}.${extension}`;
 
 /** The upload a URL points at, if it is exactly one of this app's upload paths; null for any other URL. */
@@ -42,7 +45,7 @@ export function parseUploadUrl(url: string): { id: string; extension: UploadExte
 const UPLOAD_PATH_IN_TEXT = new RegExp(`/uploads/(${UUID})\\.(?:png|jpg|webp|gif)(?![0-9A-Za-z])`, 'g');
 
 /**
- * The IDs of the uploads an article's text mentions, in order of first mention (UPL-2: the server finds them when it
+ * The IDs of the uploads a text mentions, in order of first mention (UPL-2: the server finds them when it
  * saves). Any mention counts, not only images, so a link to an upload is checked and recorded like an image.
  */
 export function uploadIdsIn(text: string): string[] {

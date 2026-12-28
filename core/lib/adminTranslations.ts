@@ -129,6 +129,16 @@ const english = {
   memberActive: 'Active',
   memberInactive: 'Deactivated',
   memberLevelShort: 'level {{level}}',
+  tabImages: 'Images',
+  imagesIntro: 'Every image members uploaded, newest first. Deleting an image takes it out of all content that uses it: a cover image is removed, and a text shows a missing image. Backups made before keep it; to remove a file for good, delete the backups that contain it too.',
+  imageSummary: 'Images: {{count}} ({{size}}). Unused: {{unusedCount}} ({{unusedSize}}).',
+  removeUnusedImages: 'Remove unused images',
+  confirmRemoveUnused: 'Unused images: {{count}} ({{size}}). They are removed now, including images uploaded in the last 24 hours for content not saved yet.',
+  unusedImagesRemoved: 'Images removed: {{count}} ({{size}}).',
+  uploadedByMember: 'Uploaded by {{name}}',
+  uploadedByDeletedMember: 'Uploaded by a deleted member',
+  uploadedAnonymously: 'Uploaded anonymously',
+  uploadedByAdmin: 'Uploaded by the Admin',
 } as const;
 
 export type CoreAdminTranslations = { readonly [Key in keyof typeof english]: string };
@@ -261,6 +271,16 @@ const french: CoreAdminTranslations = {
   memberActive: 'Actif',
   memberInactive: 'Désactivé',
   memberLevelShort: 'niveau {{level}}',
+  tabImages: 'Images',
+  imagesIntro: 'Toutes les images envoyées par les membres, les plus récentes d’abord. Supprimer une image la retire de tout le contenu qui l’utilise : une image de couverture est retirée, et un texte affiche une image manquante. Les sauvegardes antérieures la conservent ; pour retirer un fichier définitivement, supprimez aussi les sauvegardes qui le contiennent.',
+  imageSummary: 'Images : {{count}} ({{size}}). Inutilisées : {{unusedCount}} ({{unusedSize}}).',
+  removeUnusedImages: 'Retirer les images inutilisées',
+  confirmRemoveUnused: 'Images inutilisées : {{count}} ({{size}}). Elles sont retirées maintenant, y compris les images envoyées ces dernières 24 heures pour du contenu pas encore enregistré.',
+  unusedImagesRemoved: 'Images retirées : {{count}} ({{size}}).',
+  uploadedByMember: 'Envoyée par {{name}}',
+  uploadedByDeletedMember: 'Envoyée par un membre supprimé',
+  uploadedAnonymously: 'Envoyée anonymement',
+  uploadedByAdmin: 'Envoyée par l’Admin',
 };
 
 const german: CoreAdminTranslations = {
@@ -391,6 +411,16 @@ const german: CoreAdminTranslations = {
   memberActive: 'Aktiv',
   memberInactive: 'Deaktiviert',
   memberLevelShort: 'Stufe {{level}}',
+  tabImages: 'Bilder',
+  imagesIntro: 'Alle Bilder, die Mitglieder hochgeladen haben, die neuesten zuerst. Wenn Sie ein Bild löschen, verschwindet es aus allen Inhalten, die es verwenden: Ein Titelbild wird entfernt, und ein Text zeigt ein fehlendes Bild. Ältere Sicherungen behalten es; um eine Datei endgültig zu entfernen, löschen Sie auch die Sicherungen, die sie enthalten.',
+  imageSummary: 'Bilder: {{count}} ({{size}}). Unbenutzt: {{unusedCount}} ({{unusedSize}}).',
+  removeUnusedImages: 'Unbenutzte Bilder entfernen',
+  confirmRemoveUnused: 'Unbenutzte Bilder: {{count}} ({{size}}). Sie werden jetzt entfernt, auch Bilder, die in den letzten 24 Stunden für noch nicht gespeicherte Inhalte hochgeladen wurden.',
+  unusedImagesRemoved: 'Entfernte Bilder: {{count}} ({{size}}).',
+  uploadedByMember: 'Hochgeladen von {{name}}',
+  uploadedByDeletedMember: 'Hochgeladen von einem gelöschten Mitglied',
+  uploadedAnonymously: 'Anonym hochgeladen',
+  uploadedByAdmin: 'Hochgeladen vom Admin',
 };
 
 const spanish: CoreAdminTranslations = {
@@ -521,6 +551,16 @@ const spanish: CoreAdminTranslations = {
   memberActive: 'Activo',
   memberInactive: 'Desactivado',
   memberLevelShort: 'nivel {{level}}',
+  tabImages: 'Imágenes',
+  imagesIntro: 'Todas las imágenes que subieron los miembros, las más recientes primero. Eliminar una imagen la quita de todo el contenido que la usa: se quita una imagen de portada, y un texto muestra una imagen que falta. Las copias de seguridad anteriores la conservan; para quitar un archivo para siempre, elimina también las copias que lo contienen.',
+  imageSummary: 'Imágenes: {{count}} ({{size}}). Sin usar: {{unusedCount}} ({{unusedSize}}).',
+  removeUnusedImages: 'Quitar las imágenes sin usar',
+  confirmRemoveUnused: 'Imágenes sin usar: {{count}} ({{size}}). Se quitan ahora, incluidas las imágenes subidas en las últimas 24 horas para contenido aún no guardado.',
+  unusedImagesRemoved: 'Imágenes quitadas: {{count}} ({{size}}).',
+  uploadedByMember: 'Subida por {{name}}',
+  uploadedByDeletedMember: 'Subida por un miembro eliminado',
+  uploadedAnonymously: 'Subida de forma anónima',
+  uploadedByAdmin: 'Subida por el Admin',
 };
 
 const portuguese: CoreAdminTranslations = {
@@ -651,6 +691,16 @@ const portuguese: CoreAdminTranslations = {
   memberActive: 'Ativo',
   memberInactive: 'Desativado',
   memberLevelShort: 'nível {{level}}',
+  tabImages: 'Imagens',
+  imagesIntro: 'Todas as imagens que os membros enviaram, as mais recentes primeiro. Excluir uma imagem a tira de todo o conteúdo que a usa: uma imagem de capa é removida, e um texto mostra uma imagem ausente. Os backups anteriores a mantêm; para remover um arquivo de vez, exclua também os backups que o contêm.',
+  imageSummary: 'Imagens: {{count}} ({{size}}). Não usadas: {{unusedCount}} ({{unusedSize}}).',
+  removeUnusedImages: 'Remover imagens não usadas',
+  confirmRemoveUnused: 'Imagens não usadas: {{count}} ({{size}}). Elas são removidas agora, inclusive imagens enviadas nas últimas 24 horas para conteúdo ainda não salvo.',
+  unusedImagesRemoved: 'Imagens removidas: {{count}} ({{size}}).',
+  uploadedByMember: 'Enviada por {{name}}',
+  uploadedByDeletedMember: 'Enviada por um membro excluído',
+  uploadedAnonymously: 'Enviada anonimamente',
+  uploadedByAdmin: 'Enviada pelo Admin',
 };
 
 const italian: CoreAdminTranslations = {
@@ -781,6 +831,16 @@ const italian: CoreAdminTranslations = {
   memberActive: 'Attivo',
   memberInactive: 'Disattivato',
   memberLevelShort: 'livello {{level}}',
+  tabImages: 'Immagini',
+  imagesIntro: 'Tutte le immagini caricate dai membri, dalle più recenti. Eliminare un’immagine la toglie da tutti i contenuti che la usano: un’immagine di copertina viene rimossa, e un testo mostra un’immagine mancante. I backup precedenti la conservano; per rimuovere un file definitivamente, elimina anche i backup che lo contengono.',
+  imageSummary: 'Immagini: {{count}} ({{size}}). Inutilizzate: {{unusedCount}} ({{unusedSize}}).',
+  removeUnusedImages: 'Rimuovi le immagini inutilizzate',
+  confirmRemoveUnused: 'Immagini inutilizzate: {{count}} ({{size}}). Vengono rimosse ora, comprese le immagini caricate nelle ultime 24 ore per contenuti non ancora salvati.',
+  unusedImagesRemoved: 'Immagini rimosse: {{count}} ({{size}}).',
+  uploadedByMember: 'Caricata da {{name}}',
+  uploadedByDeletedMember: 'Caricata da un membro eliminato',
+  uploadedAnonymously: 'Caricata in forma anonima',
+  uploadedByAdmin: 'Caricata dall’Admin',
 };
 
 const thai: CoreAdminTranslations = {
@@ -911,6 +971,16 @@ const thai: CoreAdminTranslations = {
   memberActive: 'ใช้งานอยู่',
   memberInactive: 'ปิดใช้งาน',
   memberLevelShort: 'ระดับ {{level}}',
+  tabImages: 'รูปภาพ',
+  imagesIntro: 'รูปภาพทั้งหมดที่สมาชิกอัปโหลด เรียงจากใหม่สุด การลบรูปภาพจะนำรูปออกจากทุกเนื้อหาที่ใช้ รูปปกจะถูกนำออก และข้อความจะแสดงเป็นรูปภาพที่หายไป ข้อมูลสำรองที่ทำไว้ก่อนหน้ายังเก็บรูปไว้ หากต้องการนำไฟล์ออกถาวร ให้ลบข้อมูลสำรองที่มีไฟล์นั้นด้วย',
+  imageSummary: 'รูปภาพ: {{count}} ({{size}}) ไม่ได้ใช้: {{unusedCount}} ({{unusedSize}})',
+  removeUnusedImages: 'นำรูปภาพที่ไม่ได้ใช้ออก',
+  confirmRemoveUnused: 'รูปภาพที่ไม่ได้ใช้: {{count}} ({{size}}) จะถูกนำออกทันที รวมถึงรูปภาพที่อัปโหลดใน 24 ชั่วโมงที่ผ่านมาสำหรับเนื้อหาที่ยังไม่ได้บันทึก',
+  unusedImagesRemoved: 'นำรูปภาพออกแล้ว: {{count}} ({{size}})',
+  uploadedByMember: 'อัปโหลดโดย {{name}}',
+  uploadedByDeletedMember: 'อัปโหลดโดยสมาชิกที่ถูกลบแล้ว',
+  uploadedAnonymously: 'อัปโหลดแบบไม่ระบุตัวตน',
+  uploadedByAdmin: 'อัปโหลดโดยผู้ดูแลระบบ',
 };
 
 const chinese: CoreAdminTranslations = {
@@ -1041,6 +1111,16 @@ const chinese: CoreAdminTranslations = {
   memberActive: '已启用',
   memberInactive: '已停用',
   memberLevelShort: '级别 {{level}}',
+  tabImages: '图片',
+  imagesIntro: '成员上传的所有图片，最新的在前。删除一张图片会将它从所有使用它的内容中移除：封面图片会被移除，正文会显示缺失的图片。之前的备份仍保留它；要永久移除一个文件，还需删除包含它的备份。',
+  imageSummary: '图片：{{count}}（{{size}}）。未使用：{{unusedCount}}（{{unusedSize}}）。',
+  removeUnusedImages: '移除未使用的图片',
+  confirmRemoveUnused: '未使用的图片：{{count}}（{{size}}）。它们会立即被移除，包括过去 24 小时内为尚未保存的内容上传的图片。',
+  unusedImagesRemoved: '已移除的图片：{{count}}（{{size}}）。',
+  uploadedByMember: '由 {{name}} 上传',
+  uploadedByDeletedMember: '由已删除的成员上传',
+  uploadedAnonymously: '匿名上传',
+  uploadedByAdmin: '由管理员上传',
 };
 
 const hindi: CoreAdminTranslations = {
@@ -1171,6 +1251,16 @@ const hindi: CoreAdminTranslations = {
   memberActive: 'सक्रिय',
   memberInactive: 'निष्क्रिय',
   memberLevelShort: 'स्तर {{level}}',
+  tabImages: 'चित्र',
+  imagesIntro: 'सदस्यों द्वारा अपलोड किए गए सभी चित्र, सबसे नए पहले। किसी चित्र को हटाने से वह उसका उपयोग करने वाली हर सामग्री से निकल जाता है: कवर चित्र हटा दिया जाता है, और पाठ में गायब चित्र दिखता है। पहले बने बैकअप उसे रखते हैं; किसी फ़ाइल को स्थायी रूप से हटाने के लिए उसे रखने वाले बैकअप भी हटाएँ।',
+  imageSummary: 'चित्र: {{count}} ({{size}})। अप्रयुक्त: {{unusedCount}} ({{unusedSize}})।',
+  removeUnusedImages: 'अप्रयुक्त चित्र हटाएँ',
+  confirmRemoveUnused: 'अप्रयुक्त चित्र: {{count}} ({{size}})। वे अभी हटा दिए जाते हैं, उस सामग्री के लिए पिछले 24 घंटों में अपलोड किए गए चित्रों सहित जो अभी सहेजी नहीं गई है।',
+  unusedImagesRemoved: 'हटाए गए चित्र: {{count}} ({{size}})।',
+  uploadedByMember: '{{name}} द्वारा अपलोड किया गया',
+  uploadedByDeletedMember: 'हटाए गए सदस्य द्वारा अपलोड किया गया',
+  uploadedAnonymously: 'गुमनाम रूप से अपलोड किया गया',
+  uploadedByAdmin: 'Admin द्वारा अपलोड किया गया',
 };
 
 const japanese: CoreAdminTranslations = {
@@ -1301,6 +1391,16 @@ const japanese: CoreAdminTranslations = {
   memberActive: '有効',
   memberInactive: '無効',
   memberLevelShort: 'レベル {{level}}',
+  tabImages: '画像',
+  imagesIntro: 'メンバーがアップロードしたすべての画像（新しい順）。画像を削除すると、それを使っているすべてのコンテンツから外れます。カバー画像は外され、本文には画像が欠けた状態で表示されます。それ以前のバックアップには残ります。ファイルを完全に取り除くには、それを含むバックアップも削除してください。',
+  imageSummary: '画像: {{count}}（{{size}}）。未使用: {{unusedCount}}（{{unusedSize}}）。',
+  removeUnusedImages: '未使用の画像を削除',
+  confirmRemoveUnused: '未使用の画像: {{count}}（{{size}}）。直ちに削除されます。まだ保存されていないコンテンツのために過去 24 時間にアップロードされた画像も含まれます。',
+  unusedImagesRemoved: '削除した画像: {{count}}（{{size}}）。',
+  uploadedByMember: '{{name}} がアップロード',
+  uploadedByDeletedMember: '削除済みのメンバーがアップロード',
+  uploadedAnonymously: '匿名でアップロード',
+  uploadedByAdmin: '管理者がアップロード',
 };
 
 export const CORE_ADMIN_TRANSLATIONS: Record<Locale, CoreAdminTranslations> = {

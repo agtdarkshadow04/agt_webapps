@@ -3,36 +3,30 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
-import type { BackupDefinition, StoredUpload } from '../../server/backup';
-import { BACKUP_SETTINGS, LOG_SETTINGS, SESSION_SETTINGS, resolveCoreConfig, siteSettings } from '../../server/config';
+import type { BackupDefinition } from '../../server/backup';
+import { BACKUP_SETTINGS, IMAGE_SETTINGS, LOG_SETTINGS, SESSION_SETTINGS, resolveCoreConfig, siteSettings } from '../../server/config';
 import type { CoreContext } from '../../server/context';
-import { OperationLock } from '../../server/dataWrite';
+import { OperationLock, asOperationOwner } from '../../server/dataWrite';
 import { LogStore } from '../../server/logs';
+import { insertUpload } from '../../server/repository/uploads';
 import { defineSettings } from '../../server/settings';
 import { openMigrated } from '../../server/schema';
 
-export const settings = defineSettings({ ...siteSettings('Example'), ...BACKUP_SETTINGS, ...SESSION_SETTINGS, ...LOG_SETTINGS });
+export const settings = defineSettings({ ...siteSettings('Example'), ...BACKUP_SETTINGS, ...SESSION_SETTINGS, ...IMAGE_SETTINGS, ...LOG_SETTINGS });
 
 export const NOTES: BackupDefinition = {
   title: 'AGT Example',
   schema: {
     migrations: [{
-      version: 1, name: '0001_initial', sql: `
-        CREATE TABLE notes (text TEXT NOT NULL, upload_id TEXT REFERENCES uploads (id)) STRICT;
-        CREATE TABLE uploads (id TEXT PRIMARY KEY, size INTEGER NOT NULL, sha256 TEXT NOT NULL) STRICT;`,
+      version: 1, name: '0001_initial', sql: 'CREATE TABLE notes (text TEXT NOT NULL, upload_id TEXT REFERENCES uploads (id)) STRICT;',
     }],
-    tables: ['notes', 'uploads'],
+    tables: ['notes'],
   },
   settings,
   contentCounts: (db) => ({ notes: (db.prepare('SELECT count(*) AS n FROM notes').get() as { n: number }).n }),
-  uploads: {
-    fileName: /^[0-9a-f-]{36}\.txt$/,
-    stored: (db) => db.prepare("SELECT id, 'txt' AS extension, size AS sizeBytes, sha256 FROM uploads ORDER BY id").all() as StoredUpload[],
-    remove: (db, ids) => {
-      for (const id of ids) {
-        db.prepare('UPDATE notes SET upload_id = NULL WHERE upload_id = ?').run(id);
-        db.prepare('DELETE FROM uploads WHERE id = ?').run(id);
-      }
+  images: {
+    unlink: (db, ids) => {
+      for (const id of ids) db.prepare('UPDATE notes SET upload_id = NULL WHERE upload_id = ?').run(id);
     },
   },
 };
@@ -57,11 +51,13 @@ export function closeNotes(context: CoreContext): void {
 export function addNote(context: CoreContext, text: string): string {
   const id = randomUUID();
   mkdirSync(context.config.uploadsDir, { recursive: true });
-  writeFileSync(path.join(context.config.uploadsDir, `${id}.txt`), text);
-  context.db.prepare('INSERT INTO uploads (id, size, sha256) VALUES (?, ?, ?)')
-    .run(id, Buffer.byteLength(text), createHash('sha256').update(text).digest('hex'));
+  writeFileSync(path.join(context.config.uploadsDir, `${id}.png`), text);
+  asOperationOwner(() => insertUpload(context.db, {
+    id, uploaderType: 'admin', uploadedBy: null, mimeType: 'image/png', extension: 'png', sizeBytes: Buffer.byteLength(text),
+    sha256: createHash('sha256').update(text).digest('hex'), width: 1, height: 1,
+  }));
   context.db.prepare('INSERT INTO notes (text, upload_id) VALUES (?, ?)').run(text, id);
-  return `${id}.txt`;
+  return `${id}.png`;
 }
 
 export const notes = (context: CoreContext): string[] =>

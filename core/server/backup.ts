@@ -7,20 +7,21 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
+import { STORED_UPLOAD_NAME } from '../lib/uploads';
 import type { CoreContext } from './context';
 import { asOperationOwner } from './dataWrite';
 import { syncDirectories, syncFile } from './durable';
+import type { ImageLinks } from './images';
 import { parseStoredHash } from './passwords';
 import { getAdmin } from './repository/admin';
+import { deleteUploadRows, storedUploads } from './repository/uploads';
+import type { UploadRecord } from './repository/uploads';
 import type { AppSettings } from './settings';
 import { earlierVersion, expectedTables, migrate, schemaVersions, unsupportedSchema } from './schema';
 import type { AppSchema, SchemaVersions } from './schema';
 import { missingTables, schemaVersion } from './sqlite';
 import type { Db } from './sqlite';
 import { openSafeZip, writeZip, ZipRejectedError } from './zip';
-
-/** An uploaded file as the database records it. Its file is `uploads/<id>.<extension>`. */
-export interface StoredUpload { id: string; extension: string; sizeBytes: number; sha256: string }
 
 /** What a backup needs to know about an app. */
 export interface BackupDefinition {
@@ -31,19 +32,17 @@ export interface BackupDefinition {
   settings: AppSettings;
   /** Rows per content table, for the restore report. */
   contentCounts: (db: Db) => Record<string, number>;
-  /** Left out by an app without uploads. */
-  uploads?: {
-    /** Matches the name of a stored file. */
-    fileName: RegExp;
-    stored: (db: Db) => StoredUpload[];
-    /** Deletes these uploads and everything that points at them. Runs in a transaction on a backup's snapshot. */
-    remove: (db: Db, ids: string[]) => void;
-  };
+  /** Left out by an app without images. */
+  images?: ImageLinks;
   /** Changes the restored data in the transaction that completes the restore, such as cancelling messages to send. */
   onRestore?: (db: Db) => void;
 }
 
-export const uploadFileName = (upload: StoredUpload): string => `${upload.id}.${upload.extension}`;
+export const uploadFileName = (upload: Pick<UploadRecord, 'id' | 'extension'>): string => `${upload.id}.${upload.extension}`;
+
+/** The uploads a database names. One from before the core had their table, backed up before its upgrade, has none. */
+export const uploadsIn = (app: BackupDefinition, db: Db): UploadRecord[] =>
+  (app.images && missingTables(db, ['uploads']).length === 0 ? storedUploads(db) : []);
 /** Never backed up, and emptied by a restore (BAK-2, MEM-9). */
 export const SESSION_TABLES = ['sessions', 'member_sessions'];
 
@@ -148,21 +147,24 @@ function tempDir(context: Pick<CoreContext, 'config'>, prefix: string): string {
  * live database keeps them. Returns the stored names left out.
  */
 function dropMissingUploads(app: BackupDefinition, snapshotDb: Db, uploadsDir: string): string[] {
-  if (!app.uploads) return [];
-  const { stored, remove } = app.uploads;
-  const missing = stored(snapshotDb).filter((upload) => !existsSync(path.join(uploadsDir, uploadFileName(upload))));
+  const { images } = app;
+  if (!images) return [];
+  const missing = uploadsIn(app, snapshotDb).filter((upload) => !existsSync(path.join(uploadsDir, uploadFileName(upload))));
   if (missing.length > 0) {
-    asOperationOwner(() => snapshotDb.transaction(() => remove(snapshotDb, missing.map((upload) => upload.id)))());
+    const ids = missing.map((upload) => upload.id);
+    asOperationOwner(() => snapshotDb.transaction(() => {
+      images.unlink(snapshotDb, ids, null);
+      deleteUploadRows(snapshotDb, ids);
+    })());
   }
   return missing.map(uploadFileName);
 }
 
 /** The stored files the snapshot's upload rows name, sorted; without a snapshot to ask, all of them. */
 function uploadFiles(app: BackupDefinition, snapshotDb: Db | null, uploadsDir: string): string[] {
-  if (!app.uploads || !existsSync(uploadsDir)) return [];
-  const { fileName, stored } = app.uploads;
-  const named = snapshotDb && new Set(stored(snapshotDb).map(uploadFileName));
-  return readdirSync(uploadsDir).filter((name) => fileName.test(name) && (named?.has(name) ?? true)).sort();
+  if (!app.images || !existsSync(uploadsDir)) return [];
+  const named = snapshotDb && new Set(uploadsIn(app, snapshotDb).map(uploadFileName));
+  return readdirSync(uploadsDir).filter((name) => STORED_UPLOAD_NAME.test(name) && (named?.has(name) ?? true)).sort();
 }
 
 /**
@@ -316,7 +318,7 @@ export interface StagedRestore {
 
 /** Validates a backup archive and stages it in a temporary directory. Nothing live is touched. */
 export async function stageRestore(app: BackupDefinition, context: CoreContext, zipPath: string): Promise<StagedRestore> {
-  const isUpload = (name: string) => app.uploads !== undefined && name.startsWith('uploads/') && app.uploads.fileName.test(name.slice('uploads/'.length));
+  const isUpload = (name: string) => app.images !== undefined && name.startsWith('uploads/') && STORED_UPLOAD_NAME.test(name.slice('uploads/'.length));
   const zip = await openSafeZip(zipPath, app.settings.backupLimits(context));
   const dir = tempDir(context, 'restore');
   try {
@@ -392,7 +394,7 @@ export async function stageRestore(app: BackupDefinition, context: CoreContext, 
 
       // Every stored upload must be in the archive, unchanged; files no row names are dropped (BAK-3).
       const stored = new Set<string>();
-      for (const upload of app.uploads?.stored(db) ?? []) {
+      for (const upload of uploadsIn(app, db)) {
         const name = uploadFileName(upload);
         const data = uploads.get(name);
         if (!data) throw new RestoreRejectedError(`uploads/${name} is missing from the backup, but the database uses it.`);
