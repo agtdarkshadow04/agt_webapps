@@ -18,7 +18,7 @@
     "check": "npm run lint && npm test && npm run build",
     "test": "npm run test:client && npm run test:server",
     "test:client": "node ../core/build/bundle.mjs test src/lib",
-    "test:server": "node ../core/build/bundle.mjs test server/test --test-concurrency=1",
+    "test:server": "node ../core/build/bundle.mjs test server/test",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
