@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
+import { checkErrorCodes } from '@agt/core/testing/checks';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../../src/lib/errors';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -94,28 +95,6 @@ describe('error codes (API-6)', () => {
     const guide = readFileSync('docs/API.md', 'utf8');
     for (const code of [...ALL_ERROR_CODES, ...ALL_FIELD_CODES]) assert.ok(guide.includes(`\`${code}\``), `${code} is in docs/API.md`);
   });
-
-  it('every error code the server sends is a documented code', () => {
-    const sent = new Set<string>();
-    // Dispatch's own code, and what it sends through the core and its libraries.
-    const shared = Object.keys((JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies)
-      .filter((name) => name.startsWith('@agt/')).map((name) => `../../node_modules/${name}/server`);
-    assert.ok(shared.length > 0);
-    for (const folder of ['server', ...shared]) {
-      for (const file of (existsSync(folder) ? readdirSync(folder) : []).filter((name) => name.endsWith('.ts'))) {
-        const source = readFileSync(`${folder}/${file}`, 'utf8');
-        for (const match of source.matchAll(/HttpError\(\d{3}, '([a-z_]+)'/g)) sent.add(match[1]);
-        for (const match of source.matchAll(/error: '([a-z_]+)'/g)) sent.add(match[1]);
-      }
-    }
-    assert.ok(sent.size > 20);
-    for (const code of sent) assert.ok(ALL_ERROR_CODES.includes(code), `${code} is not in ERROR_CODES or ADMIN_ERROR_CODES`);
-  });
-
-  it('lists every error and field code in the OpenAPI schema descriptions', async () => {
-    const test = await server();
-    const document = (await test.app.inject({ method: 'GET', url: '/api/openapi.json' })).json();
-    const schemas = JSON.stringify(document);
-    for (const code of [...ALL_ERROR_CODES, ...ALL_FIELD_CODES]) assert.ok(schemas.includes(`\`${code}\``), code);
-  });
 });
+
+checkErrorCodes(createTestServer, { errors: ALL_ERROR_CODES, fields: ALL_FIELD_CODES });

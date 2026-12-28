@@ -36,6 +36,8 @@ import type { MembersDefinition } from './members';
 import { createLogger, scheduleRetention } from './logs';
 import { registerOpenApi } from './openapi';
 import type { ApiDescription } from './openapi';
+import { publicSettingsRoute } from './publicSettings';
+import type { PublicSettingsDefinition } from './publicSettings';
 import { checkRoutes, guardRoutes, registerRoutes, route } from './route';
 import type { RouteDefinition } from './route';
 import { isRecoveryRequest, signedInAdmin } from './session';
@@ -57,6 +59,8 @@ export interface AppDefinition<Context extends CoreContext = CoreContext> extend
    * values until now; if it throws, nothing is changed.
    */
   onSettingsChange?: (context: Context, before: SettingValues) => void;
+  /** What the app's public pages need besides the core's settings (CFG-10). Its settings need `siteSettings()`. */
+  publicSettings?: PublicSettingsDefinition<Context>;
   /** The app's own routes, which join the core's in one table (SRV-12). */
   routes: (context: Context) => RouteDefinition[];
   /** Work at startup and the app's jobs. */
@@ -104,6 +108,7 @@ function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Conte
       },
     }),
 
+    publicSettingsRoute(definition, context),
     ...adminAuthRoutes(context),
     ...settingsRoutes<Context>(context, {
       settings,

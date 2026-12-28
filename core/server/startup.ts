@@ -23,8 +23,8 @@ import type { Db, Migration } from './sqlite';
 export interface AppStartup<Context extends CoreContext = CoreContext> {
   /** The app's package name, such as `agt-example`. Its variables are named after it (CFG-2). */
   name: string;
-  /** Reads and checks `config.yaml`. A missing file means "all defaults". */
-  loadConfig: (filePath: string, env: NodeJS.ProcessEnv) => Context['config'];
+  /** Reads and checks `config.yaml`. A missing file means "all defaults". Relative storage paths resolve against `baseDir`. */
+  loadConfig: (filePath: string, env: NodeJS.ProcessEnv, baseDir: string) => Context['config'];
   /** What the app adds to the context, such as its secrets. A thrown error refuses the start, so it never holds a secret's value. */
   ownContext: (env: NodeJS.ProcessEnv) => Omit<Context, keyof CoreContext>;
   /** Logs what the app's settings are missing, at every start (LOG-8). */
@@ -143,7 +143,7 @@ async function start<Context extends CoreContext>(
   const configPath = path.resolve(variable('CONFIG_FILE') ?? 'config.yaml');
   let config: Context['config'];
   try {
-    config = app.loadConfig(configPath, env);
+    config = app.loadConfig(configPath, env, process.cwd());
   } catch (error) {
     refuse(error instanceof ConfigError ? error : new Error(`Unable to load ${configPath}: ${(error as Error).message}`));
   }

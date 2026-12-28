@@ -10,52 +10,22 @@
  */
 import { Type } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
-import { Nullable, Timestamp, Uuid } from '@agt/core/server/schemas';
+import { Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 
 // ------------------------------------------------------------------ shared
 
-const codeList = (codes: readonly string[]) => codes.map((code) => `\`${code}\``).join(', ');
-const ParamsSchema = Type.Record(Type.String(), Type.Union([Type.String(), Type.Number(), Type.Boolean()]));
-
-/** A field-level validation error, also used for `notices` (API-2, API-6). */
-export const FieldErrorSchema = Type.Object({
-  field: Type.String({ description: 'The request property; dotted for nested ones (`links.2`).' }),
-  code: Type.String({ description: `Field code: ${codeList(FIELD_CODES)}. Clients translate it (I18N-6).` }),
-  message: Type.String({ description: 'English text; clients show it only for a code they do not know.' }),
-  params: Type.Optional(ParamsSchema),
-}, { description: 'Field error or notice.' });
-
-export const ErrorBodySchema = Type.Object({
-  error: Type.String({
-    description: `Stable snake_case error code: ${codeList([...ERROR_CODES, ...ADMIN_ERROR_CODES])}. Clients translate it (I18N-6).`,
-  }),
-  message: Type.String({ description: 'English, human-readable message; clients show it only for a code they do not know.' }),
-  fields: Type.Optional(Type.Array(FieldErrorSchema, { description: 'Per-field errors, for `validation_failed`.' })),
-  params: Type.Optional(Type.Record(Type.String(), Type.Union([Type.String(), Type.Number(), Type.Boolean()]), {
-    description: 'Values the translated text needs: `{ retryAfterSeconds }` for `rate_limited` and `maintenance` (with a '
-      + '`Retry-After` header), `{ maxBytes }` for `file_too_large` and `field_too_large`, `{ key }` for `defined_in_config`, `{ app }` for `app_access_denied`.',
-  })),
-}, { description: 'Error response.' });
+/** The body of every error, and a field-level error, also used for `notices` (API-2, API-6). */
+export const { FieldErrorSchema, errorResponses } = errorSchemas({ errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
 
 export const IdParams = Type.Object({ id: Type.String({ maxLength: 64 }) }, { additionalProperties: false });
 // ------------------------------------------------------------------ settings
 
-export const PublicSettingsSchema = Type.Object({
-  siteTitle: Type.String(),
-  supportUrl: Type.String(),
-  publicUrl: Type.Union([Type.String(), Type.Null()], { description: 'The address visitors use (`site.publicUrl`, config file only), or null when unset (CFG-10).' }),
+/** What Dispatch adds to the core's public settings (CFG-10). */
+export const PUBLIC_SETTINGS = {
   iam: PublicAgtSignInSchema,
-  rememberMe: Type.Object({
-    enabled: Type.Boolean({ description: 'Whether the sign-in page offers Keep me signed in on this device (MEM-11).' }),
-    days: Type.Integer({ description: '`session.rememberMeDays`.' }),
-  }),
-  uploads: Type.Object({
-    membersManage: Type.Boolean({ description: 'Whether members manage their own images (`uploads.membersManage`, UPL-5).' }),
-    maxImageBytes: Type.Integer({ description: 'The largest image a member may upload (`uploads.maxImageBytes`).' }),
-  }),
   embedOrigins: Type.Array(Type.String(), { description: 'The sites that may frame the embed (`embed.allowedOrigins`, config file only, EMB-2): `["*"]` for any site, `[]` for none (#36).' }),
-});
+};
 
 // ------------------------------------------------------------------ articles and categories (#7, plan §4–§6)
 

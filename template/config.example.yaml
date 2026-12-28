@@ -1,0 +1,121 @@
+# AGT Template configuration (config.yaml)
+#
+# Copy this file to config.yaml and uncomment what you need. Every key is
+# optional; the value shown is the default. Unknown keys are rejected and the
+# server refuses to start with an error naming the bad key.
+#
+# Precedence rule — the config file always wins. Any setting defined here is shown as
+# read-only in the admin dashboard, and the API rejects attempts to change it.
+# Settings left out here can be changed in the dashboard (Settings tab).
+#
+# Secrets do NOT belong in this file: AGT_TEMPLATE_SETUP_PASSWORD goes in .env.
+# This file is mounted read-only and is included in backups.
+
+# server:
+  # Address and port the HTTP server listens on (plain HTTP; put your own
+  # TLS-terminating reverse proxy in front of it). The default keeps the app
+  # reachable from this host only. When unset, AGT_TEMPLATE_SERVER_HOST
+  # is used if set (the Docker image sets 0.0.0.0, and docker-compose.yml
+  # publishes the port on 127.0.0.1 only), else 127.0.0.1. Listen on another
+  # interface only for a proxy on another machine, and firewall the port to that proxy.
+  # host: 127.0.0.1
+  # port: 8089
+  # Set to true (or to the proxy's IP or CIDR range) when the app runs behind
+  # a reverse proxy, so client IPs and https are detected correctly.
+  # trustProxy: false
+  # One of fatal, error, warn, info, debug, trace, silent.
+  # logLevel: info
+
+# storage:
+  # Relative paths resolve against the working directory (/app in Docker).
+  # dataDir: data
+  # databaseFile: agt-template.sqlite   # relative to dataDir
+  # uploadsDir: uploads                 # relative to dataDir
+  # backupsDir: backups                 # relative to dataDir (pre-restore backups)
+  # logDatabaseFile: logs.sqlite        # relative to dataDir; server log and audit log, never in backups
+
+# session:
+  # Admin and member session lifetime in hours.
+  # ttlHours: 12
+  # auto marks the cookie Secure when the request arrived over https
+  # (requires trustProxy behind a proxy); true or false forces it.
+  # secureCookie: auto
+  # Remember me (README: Members): members may tick "Keep me signed in on this
+  # device". Both keys can also be edited in the dashboard unless set here.
+  # rememberMe: false
+  # Days a remembered session lasts after its last use (an AGT member's: after
+  # the sign-in).
+  # rememberMeDays: 30           # 1–90
+
+# rateLimits:
+  # login:
+    # max: 10
+    # windowMinutes: 15
+  # setup:
+    # max: 10
+    # windowMinutes: 15
+  # adminUploads:
+    # max: 120
+    # windowMinutes: 15
+  # Members' image uploads, per address.
+  # memberUploads:
+    # max: 60
+    # windowMinutes: 15
+
+# AGT sign-in: members sign in with their AGT account through AGT IAM
+# (README: AGT sign-in). Off by default; while it is off the server makes no
+# outbound request. The App ID's API key goes in .env as
+# AGT_TEMPLATE_IAM_API_KEY, never here.
+# iam:
+  # On or off; can also be switched in the dashboard unless set here.
+  # enabled: false
+  # AGT IAM's address: https:// (http:// only for a loopback host).
+  # baseUrl: https://iam.example.org
+  # The App ID registered in AGT IAM for this app.
+  # appId: app00
+  # Seconds to wait for AGT IAM's answer.
+  # timeoutSeconds: 10
+  # The role of a tier roleMap does not list: Reader or Editor.
+  # defaultRole: Reader
+  # IAM tier (as AGT IAM sends it, case included) → role. Empty by default, so
+  # every tier gets defaultRole.
+  # NOACCESS never signs in, and no tier ever makes anyone the installation
+  # Admin.
+  # roleMap:
+    # READ: Reader
+    # WRITE: Editor
+    # ADMIN: Editor
+
+# ---------------------------------------------------------------------------
+# The settings below can also be edited in the admin dashboard, unless they
+# are defined here.
+# ---------------------------------------------------------------------------
+
+# site:
+  # title: AGT Template
+  # The support link in the footer.
+  # supportUrl: https://www.nms-agt.com/support
+  # The address visitors use, for links built outside a request, e.g. https://template.example.org. Unset by default.
+  # Config file only (CFG-5): the dashboard cannot set it.
+  # publicUrl: https://template.example.org
+
+# uploads:
+  # The largest image a member may upload, in bytes; at most 10 MB.
+  # maxImageBytes: 10485760
+  # Members manage their own images on a My images page (UPL-5).
+  # membersManage: true
+
+# backup:
+  # Limits for backup restore uploads.
+  # maxZipBytes: 209715200
+  # maxUncompressedBytes: 1073741824
+  # maxEntries: 10000
+
+# logs:
+  # Retention of the server log and the audit log. Entries older than the
+  # number of days are deleted hourly; above the cap, the oldest go first
+  # (for the audit log, failed and denied attempts before successful actions).
+  # serverRetentionDays: 30      # 1–3650
+  # serverMaxEntries: 100000     # 1000–10000000
+  # auditRetentionDays: 365      # 30–3650; at least 30 so recent history cannot be erased
+  # auditMaxEntries: 1000000     # 10000–10000000

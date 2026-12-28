@@ -52,15 +52,26 @@ jobs:
           path: |
             apps/*/playwright-report/
             apps/*/test-results/
+            template/playwright-report/
+            template/test-results/
           retention-days: 7
 
   docker:
-    name: Docker Compose smoke test, Dispatch
+    name: Docker Compose smoke test, ${{ matrix.app.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - { name: Dispatch, folder: apps/dispatch, service: dispatch, port: 8084 }
+          - { name: Template, folder: template, service: agt-template, port: 8089 }
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: apps/dispatch
+        working-directory: ${{ matrix.app.folder }}
     timeout-minutes: 20
+    env:
+      SERVICE: ${{ matrix.app.service }}
+      PORT: ${{ matrix.app.port }}
     steps:
       - uses: actions/checkout@v7
       # As the README's Installation says: config.yaml and .env first.
@@ -68,22 +79,22 @@ jobs:
         run: |
           cp config.example.yaml config.yaml
           cp .env.example .env
-          sed -i 's/^AGT_DISPATCH_SETUP_PASSWORD=$/AGT_DISPATCH_SETUP_PASSWORD=ci-smoke-test-setup-password/' .env
-          grep -qx 'AGT_DISPATCH_SETUP_PASSWORD=ci-smoke-test-setup-password' .env
+          sed -i -E 's/^(AGT_[A-Z_]+_SETUP_PASSWORD)=$/\1=ci-smoke-test-setup-password/' .env
+          grep -qxE 'AGT_[A-Z_]+_SETUP_PASSWORD=ci-smoke-test-setup-password' .env
       - run: docker compose config --quiet
       - run: docker compose up -d --build --wait --wait-timeout 180
       - name: The service is healthy, answers on loopback only, and is ready for first-run setup
         run: |
           set -x
           docker compose ps
-          app="$(docker compose ps -q dispatch)"
+          app="$(docker compose ps -q "$SERVICE")"
           test "$(docker inspect --format '{{.State.Health.Status}}' "$app")" = healthy
           test "$(docker inspect --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}}' "$app")" = 'node true'
-          curl -fsS http://127.0.0.1:8084/api/health | grep -q '"status":"ok"'
-          status="$(curl -fsS http://127.0.0.1:8084/api/setup/status)"
+          curl -fsS http://127.0.0.1:$PORT/api/health | grep -q '"status":"ok"'
+          status="$(curl -fsS http://127.0.0.1:$PORT/api/setup/status)"
           echo "$status" | grep -q '"adminExists":false'
           echo "$status" | grep -q '"setupPasswordConfigured":true'
-          test "$(docker port "$app")" = '8084/tcp -> 127.0.0.1:8084'
+          test "$(docker port "$app")" = "$PORT/tcp -> 127.0.0.1:$PORT"
       - name: Logs
         if: always()
         run: docker compose logs --no-color

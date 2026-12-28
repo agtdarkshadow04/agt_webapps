@@ -1,0 +1,124 @@
+import type { Page } from '@playwright/test';
+import { ADMIN_STATE, E2E_ADMIN, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
+
+// The app from its first member on: an Editor signs in, writes a note with an image, changes it and deletes it.
+
+const EDITOR = { username: 'editor1', password: 'member password 1234', displayName: 'Editor One' };
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+/** The page as it is fits every width, and axe finds nothing on it. */
+async function expectGoodPage(page: Page, label: string) {
+  await expectNoAxeViolations(page, label);
+  const size = page.viewportSize()!;
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: size.height });
+    expect(await hasHorizontalScroll(page), `${label} at ${width} px`).toBe(false);
+  }
+  await page.setViewportSize(size);
+}
+
+async function signIn(page: Page) {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByLabel('Username').fill(EDITOR.username);
+  await page.getByLabel('Password', { exact: true }).fill(EDITOR.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Signed in as Editor One.')).toBeVisible();
+}
+
+test.describe.serial('notes', () => {
+  test('the Admin creates an Editor in the dashboard', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: ADMIN_STATE });
+    const page = await context.newPage();
+    await page.goto('/admin');
+    await expect(page.getByRole('tab')).toHaveText(['Images', 'Members', 'Settings', /Server log/, 'Audit log', 'Backup & restore', 'Account']);
+    await page.getByRole('tab', { name: 'Members' }).click();
+    const form = page.getByRole('region', { name: 'Create a member' });
+    await form.getByLabel('Username').fill(EDITOR.username);
+    await form.getByLabel('Display name').fill(EDITOR.displayName);
+    await form.getByLabel('Role').selectOption('Editor');
+    await form.getByLabel('Password').fill(EDITOR.password);
+    await form.getByRole('button', { name: 'Create a member' }).click();
+    await expect(page.getByText('Member editor1 created.')).toBeVisible();
+    await expectNoAxeViolations(page, 'the Members tab');
+    await context.close();
+  });
+
+  test('a visitor reads, and is asked to sign in before writing', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('There are no notes yet.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'New note' })).toHaveCount(0);
+    await expectGoodPage(page, 'the empty list');
+    await page.goto('/?page=write');
+    await expect(page.getByRole('heading', { name: 'Editors only' })).toBeVisible();
+    await expectGoodPage(page, 'the closed write page');
+    await page.goto('/?note=00000000-0000-4000-8000-000000000000');
+    await expect(page.getByRole('heading', { name: 'Note not found' })).toBeFocused();
+  });
+
+  test('an Editor writes a note with an image, changes it and deletes it', async ({ page }) => {
+    await signIn(page);
+    await expect(page).toHaveURL('/');
+    await page.getByRole('link', { name: 'New note' }).click();
+
+    // What is missing is said at its field.
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Title is required.')).toBeVisible();
+    await expectGoodPage(page, 'the write page');
+
+    await page.getByLabel('Title').fill('Star map');
+    const text = page.getByRole('textbox', { name: 'Text' });
+    await text.fill('## Where\n\nNorth of the core.\n\n');
+    await page.getByRole('button', { name: 'Insert image' }).click();
+    await page.getByLabel('Image file').setInputFiles({ name: 'map.png', mimeType: 'image/png', buffer: PNG });
+    await page.getByLabel('Image description').fill('A star map');
+    await page.getByRole('dialog').getByRole('button', { name: 'Insert image' }).click();
+    await expect(text).toHaveValue(/!\[A star map\]\(\/uploads\//);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Note saved.')).toBeVisible();
+    await expect(page).toHaveURL(/\?page=write&id=/);
+
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('heading', { name: 'Star map' })).toBeFocused();
+    await expect(page.getByRole('img', { name: 'A star map' })).toBeVisible();
+    await expectGoodPage(page, 'a note');
+
+    await page.getByRole('link', { name: 'Edit the note' }).click();
+    await page.getByLabel('Title').fill('Star map, corrected');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Note saved.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('heading', { name: 'Star map, corrected' })).toBeVisible();
+
+    // The image is on My images with its use, and in the list the note is a link.
+    await page.getByRole('button', { name: /Account/ }).click();
+    await page.getByRole('link', { name: 'My images' }).click();
+    await expect(page.getByRole('link', { name: 'Star map, corrected' })).toBeVisible();
+    await page.goto('/');
+    await expectGoodPage(page, 'the list');
+    await page.getByRole('link', { name: 'Star map, corrected' }).click();
+
+    await page.getByRole('button', { name: 'Delete the note' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete the note' }).click();
+    await expect(page.getByText('Note deleted.')).toBeVisible();
+    await expect(page.getByText('There are no notes yet.')).toBeVisible();
+  });
+
+  test('a traveller signs in with their AGT account', async ({ page }) => {
+    await page.goto('/?page=login');
+    await page.getByRole('radio', { name: 'AGT account' }).check();
+    await page.getByLabel('Traveller Name').fill('Vega Editor');
+    await page.getByLabel('Password', { exact: true }).fill('Vega "Star", +1\\');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByText('Signed in as Vega Editor.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'New note' })).toBeVisible();
+  });
+});
+
+test('the Admin signs in to the dashboard', async ({ page }) => {
+  await page.goto('/admin');
+  await page.getByLabel('Username').fill(E2E_ADMIN.username);
+  await page.getByLabel('Password').fill(E2E_ADMIN.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('tab', { name: 'Images', selected: true })).toBeVisible();
+});

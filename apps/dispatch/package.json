@@ -12,13 +12,13 @@
     "dev:server": "npm run build:server && node dist-server/index.mjs",
     "build": "npm run build:client && npm run build:server",
     "build:client": "tsc -b && vite build",
-    "build:server": "esbuild server/index.ts --bundle --platform=node --target=node26 --format=esm --alias:@agt/core=../../core --alias:@agt/agt-sign-in=../../libraries/agt-sign-in --alias:@agt/discord=../../libraries/discord --alias:@agt/markdown-editor=../../libraries/markdown-editor --packages=external --loader:.sql=text --outfile=dist-server/index.mjs",
+    "build:server": "node ../../core/build/bundle.mjs server",
     "start": "node dist-server/index.mjs",
     "lint": "tsc -b --pretty false",
     "check": "npm run lint && npm test && npm run build",
     "test": "npm run test:client && npm run test:server",
-    "test:client": "esbuild src/lib/*.test.ts --bundle --platform=node --format=esm --jsx=automatic --external:react --external:react-dom --external:yaml --outdir=.test-build/client --out-extension:.js=.mjs && node --test .test-build/client/*.test.mjs",
-    "test:server": "esbuild server/test/*.test.ts --bundle --platform=node --target=node26 --format=esm --alias:@agt/core=../../core --alias:@agt/agt-sign-in=../../libraries/agt-sign-in --alias:@agt/discord=../../libraries/discord --alias:@agt/markdown-editor=../../libraries/markdown-editor --packages=external --loader:.sql=text --outdir=.test-build/server --out-extension:.js=.mjs && node --test --test-concurrency=1 .test-build/server/*.test.mjs",
+    "test:client": "node ../../core/build/bundle.mjs test src/lib",
+    "test:server": "node ../../core/build/bundle.mjs test server/test --test-concurrency=1",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {

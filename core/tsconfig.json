@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["lib", "server", "test", "ui"]
+  "include": ["lib", "server", "test", "testing", "ui"]
 }

@@ -1,9 +1,5 @@
 /** What the API document (`/api/openapi.json`, API-10) says about Dispatch. The core builds it from the route schemas. */
 import type { ApiDescription } from '@agt/core/server/openapi';
-import { ErrorBodySchema } from './schemas';
-
-/** The `default` response every operation declares: the shared error body. */
-export const errorResponses = { default: ErrorBodySchema };
 
 export const API_DESCRIPTION: ApiDescription = {
   title: 'AGT Dispatch API',

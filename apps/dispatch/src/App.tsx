@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyDisplaySettings, resolveTimeZone } from '@agt/core/lib/displaySettings';
+import { resolveTimeZone } from '@agt/core/lib/displaySettings';
 import { Dialog } from '@agt/core/ui/Dialog';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
 import { ChartIcon, PenIcon, TagIcon, UndoIcon, UploadIcon } from '@agt/core/ui/Icons';
@@ -9,7 +9,7 @@ import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
 import { SiteFrame } from '@agt/core/ui/SiteFrame';
 import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
 import type { PublicSettings } from './lib/api';
-import { apiRequest } from '@agt/core/lib/client';
+import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import type { ArticleCounts } from './lib/articles';
 import { imageUseLabel } from './lib/imageUses';
 import { getArticleCounts } from './lib/writingApi';
@@ -30,41 +30,35 @@ import { ImportDialog } from './components/ImportDialog';
 import { EmbedDialog } from './components/EmbedDialog';
 import { StatsDialog } from './components/StatsDialog';
 import { WritePage, canWrite } from './components/WritePage';
-import { MAX_IMAGE_BYTES } from '@agt/core/lib/uploads';
-import { clearNotices } from '@agt/core/lib/notices';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { SignInPage } from '@agt/core/ui/SignInPage';
 import { useMemberSession } from '@agt/core/ui/useMemberSession';
 import { agtAccounts, agtSignIn } from '@agt/agt-sign-in/ui/agtAccount';
+import { useDisplaySettings } from '@agt/core/ui/useDisplaySettings';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
+import { useView } from '@agt/core/ui/useView';
 
 /** Used until `GET /api/settings/public` answers, and if it fails: the defaults of `EDITABLE_SETTINGS`. */
 const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
-  siteTitle: 'AGT Dispatch',
-  supportUrl: 'https://www.nms-agt.com/support',
-  publicUrl: null,
+  ...defaultPublicSettings('AGT Dispatch'),
   iam: { signIn: false },
-  rememberMe: { enabled: false, days: 30 },
-  uploads: { membersManage: true, maxImageBytes: MAX_IMAGE_BYTES },
   embedOrigins: [],
 };
 
 /** Links from the settings are shown only as absolute http(s) URLs (SEC-13). */
 const linkOrNull = (value: string) => safeHttpUrl(value);
 
-/** The address of the view shown, without the fragment. */
-const currentAddress = () => window.location.pathname + window.location.search;
-
 function App() {
-  const [settings, setSettings] = useState(settingsStore.load);
-  const [publicSettings, setPublicSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
+  const [settings, setSettings] = useDisplaySettings(settingsStore);
+  const publicSettings = usePublicSettings(DEFAULT_PUBLIC_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
-  const [view, setView] = useState<View>(() => viewFromSearch(window.location.search));
   const [member, setMember] = useMemberSession();
   const [showAccount, setShowAccount] = useState(false);
   const [showEmbed, setShowEmbed] = useState(false);
   /** The Categories or Statistics dialog opened from the header (#55); a former page's link opens one through `view`. */
   const [headerDialog, setHeaderDialog] = useState<HeaderDialog | null>(null);
+  const { view, visit, navigation } = useView<View>({ fromSearch: viewFromSearch, toHref: viewHref, onLeave: () => setHeaderDialog(null) });
   const notices = usePageNotices();
   /** The writing pages' counts (#8), for writers; refreshed after every change they make. */
   const [counts, setCounts] = useState<ArticleCounts | null>(null);
@@ -74,48 +68,13 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   /** A new key after an import, so the article list loads again. */
   const [reloadKey, setReloadKey] = useState(0);
-  /**
-   * A new key for every navigation, so a write page is never reused: a new article never gets the last one's form,
-   * and a write page's late first save (`onCreated`) acts only while that page is still the one shown.
-   */
-  const [writeKey, setWriteKey] = useState(0);
-  const writeKeyRef = useRef(0);
-  const nextWriteKey = useCallback(() => { writeKeyRef.current += 1; setWriteKey(writeKeyRef.current); }, []);
   const returnedHome = useRef(false);
   const translations = getTranslations(settings.locale);
 
-  const shownAddress = useRef(currentAddress());
-  const setAddress = useCallback((change: 'pushState' | 'replaceState', href: string) => {
-    window.history[change](null, '', href);
-    shownAddress.current = currentAddress();
-  }, []);
-
-  // No router (STACK-2): the query string names the view (FE-4); history navigation follows the URL.
-  useEffect(() => {
-    const follow = () => {
-      // A link within the page, such as a heading or a footnote, only changes the fragment: the page stays as it is.
-      const same = shownAddress.current === currentAddress();
-      shownAddress.current = currentAddress();
-      if (same) return;
-      clearNotices();
-      nextWriteKey();
-      setHeaderDialog(null);
-      setView(viewFromSearch(window.location.search));
-    };
-    window.addEventListener('popstate', follow);
-    return () => window.removeEventListener('popstate', follow);
-  }, [nextWriteKey]);
-
   const navigate = useCallback((next: View) => {
-    // A message belongs to the page it was made for; one for the next page is shown after navigating.
-    clearNotices();
     returnAfterSignIn.current = null;
-    setAddress('pushState', viewHref(next));
-    nextWriteKey();
-    setHeaderDialog(null);
-    setView(next);
-    window.scrollTo(0, 0);
-  }, [nextWriteKey]);
+    navigation.open(next);
+  }, [navigation]);
 
   /** Keeps the action bar of the article list and of an article below the header. */
   const pinToolbar = (pinned: boolean) => setSettings((now) => {
@@ -141,11 +100,8 @@ function App() {
 
   // A signed-in member who reaches `?page=login` (Back, a bookmark) gets the front page, not a second sign-in.
   useEffect(() => {
-    if (member && view.kind === 'page' && view.page === 'login') {
-      setAddress('replaceState', '/');
-      setView({ kind: 'home' });
-    }
-  }, [member, view]);
+    if (member && view.kind === 'page' && view.page === 'login') navigation.replace({ kind: 'home' });
+  }, [member, view, navigation]);
 
   const showHome = useCallback(() => {
     navigate({ kind: 'home' });
@@ -161,27 +117,8 @@ function App() {
   }, [view]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    apiRequest<PublicSettings>('/api/settings/public', { signal: controller.signal })
-      .then(setPublicSettings)
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) console.error('Unable to load the public settings', error);
-      });
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    try {
-      settingsStore.save(settings);
-    } catch (error: unknown) {
-      console.error('Unable to save the display settings', error);
-    }
-  }, [settings]);
-
-  useEffect(() => {
-    applyDisplaySettings(settings);
     document.title = publicSettings.siteTitle || translations.productName;
-  }, [settings, translations.productName, publicSettings.siteTitle]);
+  }, [translations.productName, publicSettings.siteTitle]);
 
   /** Who reads: the front page and articles load again when it changes (sign-in, sign-out, plan §3). */
   const readerKey = member ? `${member.id}:${member.securityLevel}` : member === null ? 'visitor' : 'pending';
@@ -199,10 +136,7 @@ function App() {
   const dialog = linkDialog && linkAllowed ? linkDialog : headerDialog;
   const closeDialog = () => {
     setHeaderDialog(null);
-    if (linkDialog) {
-      setAddress('replaceState', '/');
-      setView({ kind: 'home' });
-    }
+    if (linkDialog) navigation.replace({ kind: 'home' });
   };
   // What waits for the member's moderation, for the list toolbar's Moderation button (#60).
   const moderationCount = (counts?.review ?? 0) + (counts?.deletionRequests ?? 0);
@@ -357,19 +291,16 @@ function App() {
         </section>
       ) : view.kind === 'write' && member ? (
         <WritePage
-          key={writeKey}
+          key={visit}
           id={view.id}
           member={member}
           translations={translations}
           locale={settings.locale}
           offsetMinutes={offsetMinutes}
-          onCreated={((pageKey) => (id: string) => {
-            // A first save that ends after the member left this page changes nothing: they are elsewhere now.
-            if (writeKeyRef.current !== pageKey) return;
-            // The same page goes on editing the saved draft (same key); the header's Write an article starts anew.
-            setAddress('replaceState', writeHref(id));
-            setView({ kind: 'write', id });
-          })(writeKey)}
+          onCreated={(id) => {
+            // The same page goes on editing the saved draft. A first save that ends after the member left it changes nothing.
+            if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id });
+          }}
           onChanged={refreshCounts}
           onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); notices.show('success', message); }}
           maxImageBytes={publicSettings.uploads.maxImageBytes}

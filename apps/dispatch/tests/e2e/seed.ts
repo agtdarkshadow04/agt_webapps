@@ -25,7 +25,7 @@ export interface TestArticle {
   cover?: { url: string; alt: string };
 }
 
-const databaseFile = () => path.join(process.env.DISPATCH_E2E_DIR ?? '', 'data', 'agt-dispatch.sqlite');
+const databaseFile = () => path.join(process.env.AGT_E2E_DIR ?? '', 'data', 'agt-dispatch.sqlite');
 
 /** Inserts the articles and returns their IDs, in order. */
 export function seedArticles(articles: TestArticle[]): string[] {

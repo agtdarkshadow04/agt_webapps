@@ -1,5 +1,6 @@
 /* The whole shared look. An app's stylesheet imports this file first and only adds to it. */
 @import './base.css';
+@import './page.css';
 @import './frame.css';
 @import './dialog.css';
 @import './actions.css';

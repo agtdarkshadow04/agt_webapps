@@ -169,9 +169,9 @@ export function resolveConfig(
 
 /**
  * Loads and validates the config file. A missing file means "all defaults".
- * Relative storage paths resolve against the working directory.
+ * Relative storage paths resolve against `baseDir`.
  */
-export function loadConfig(filePath: string, env: NodeJS.ProcessEnv): ResolvedConfig {
+export function loadConfig(filePath: string, env: NodeJS.ProcessEnv, baseDir = process.cwd()): ResolvedConfig {
   const rawText = readConfigText(filePath);
-  return resolveConfig(rawText === null ? {} : parseConfigText(rawText), rawText, filePath, process.cwd(), env);
+  return resolveConfig(rawText === null ? {} : parseConfigText(rawText), rawText, filePath, baseDir, env);
 }

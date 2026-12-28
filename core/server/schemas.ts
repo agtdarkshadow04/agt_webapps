@@ -14,3 +14,28 @@ export const NoticeSchema = Type.Object({
   message: Type.String(),
   params: Type.Optional(Type.Record(Type.String(), Type.Union([Type.String(), Type.Number(), Type.Boolean()]))),
 });
+
+const Params = Type.Record(Type.String(), Type.Union([Type.String(), Type.Number(), Type.Boolean()]));
+const codeList = (codes: readonly string[]) => codes.map((code) => `\`${code}\``).join(', ');
+
+/** The schemas of an app's errors (API-6), whose descriptions name every code the app can send. */
+export function errorSchemas(codes: { errors: readonly string[]; fields: readonly string[] }) {
+  /** What is wrong with one field, also used for `notices` (API-2). */
+  const FieldErrorSchema = Type.Object({
+    field: Type.String({ description: 'The request property; dotted for nested ones (`links.2`).' }),
+    code: Type.String({ description: `Field code: ${codeList(codes.fields)}. Clients translate it (I18N-6).` }),
+    message: Type.String({ description: 'English text; clients show it only for a code they do not know.' }),
+    params: Type.Optional(Params),
+  }, { description: 'Field error or notice.' });
+  const ErrorBodySchema = Type.Object({
+    error: Type.String({ description: `Stable snake_case error code: ${codeList(codes.errors)}. Clients translate it (I18N-6).` }),
+    message: Type.String({ description: 'English, human-readable message; clients show it only for a code they do not know.' }),
+    fields: Type.Optional(Type.Array(FieldErrorSchema, { description: 'Per-field errors, for `validation_failed`.' })),
+    params: Type.Optional(Type.Record(Type.String(), Type.Union([Type.String(), Type.Number(), Type.Boolean()]), {
+      description: 'Values the translated text needs: `{ retryAfterSeconds }` for `rate_limited` and `maintenance` (with a '
+        + '`Retry-After` header), `{ maxBytes }` for `file_too_large` and `field_too_large`, `{ key }` for `defined_in_config`, `{ app }` for `app_access_denied`.',
+    })),
+  }, { description: 'Error response.' });
+  /** For `AppDefinition.errorResponses`. */
+  return { FieldErrorSchema, errorResponses: { default: ErrorBodySchema } };
+}

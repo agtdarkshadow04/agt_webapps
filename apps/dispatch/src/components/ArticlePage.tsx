@@ -90,7 +90,7 @@ export function ArticlePage({
 
   if (error) {
     return (
-      <section className="state-panel article-missing" aria-labelledby="article-heading">
+      <section className="state-panel" aria-labelledby="article-heading">
         <h1 id="article-heading" ref={headingRef} tabIndex={-1}>{translations.articleUnavailableHeading}</h1>
         <p role="alert">{error}</p>
         <p>{back}</p>
