@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, describe, it } from 'node:test';
 import type { SecurityLevel } from '../../src/lib/api';
-import { authMode } from '../authentication';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { STATS_TOP } from '../discoveryRoutes';
 import { ATOM_ENTRIES, xmlText } from '../atomFeed';
@@ -195,11 +194,13 @@ describe('author pages (plan §3, §6)', () => {
     assert.equal((await get(test, `/api/authors/${hidden.id}`, await reader(test, 1))).statusCode, 200);
   });
 
-  it('is a viewer route: the member cookie is read, never required', () => {
-    assert.equal(authMode('/api/authors/:id'), 'viewer');
-    assert.equal(authMode('/api/articles/search'), 'viewer');
-    assert.equal(authMode('/api/articles/stats'), 'viewer');
-    assert.equal(authMode('/api/articles.atom'), null);
+  it('is a viewer route: the member cookie is read, never required', async () => {
+    const { apiRoutes } = (await server()).app;
+    const authOf = (url: string) => apiRoutes.find((route) => route.url === url)?.auth;
+    assert.equal(authOf('/api/authors/:id'), 'viewer');
+    assert.equal(authOf('/api/articles/search'), 'viewer');
+    assert.equal(authOf('/api/articles/stats'), 'viewer');
+    assert.equal(authOf('/api/articles.atom'), 'none');
   });
 });
 

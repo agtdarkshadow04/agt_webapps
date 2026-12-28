@@ -6,7 +6,6 @@
  * `DiscordClient`. The webhook URLs are secrets: never logged, stored, backed up or returned.
  */
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { agtDate } from '../src/lib/articles';
 import type { Article } from '../src/lib/articles';
 import type { DiscordWebhookStatus } from '../src/lib/api';
@@ -15,8 +14,8 @@ import { setting } from './context';
 import type { Db } from '@agt/core/server/sqlite';
 import { setAudit } from '@agt/core/server/audit';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import * as repo from './repository';
 import { DiscordStatusSchema, DiscordTestBodySchema, DiscordTestResultSchema } from './schemas';
 import type { ArticleRecord, DiscordEvent, DiscordWebhook } from './repository';
@@ -435,49 +434,42 @@ export function scheduleDiscordSender(app: FastifyInstance, context: AppContext)
 /** How many failed messages the Discord tab lists. */
 export const FAILED_SHOWN = 20;
 
-/** `GET /api/admin/discord` and `POST /api/admin/discord/test` (DSC-5), and the sender job. */
-export function registerDiscordRoutes(fastify: FastifyInstance, context: AppContext): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
-  scheduleDiscordSender(fastify, context);
-
-  app.get('/api/admin/discord', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getDiscordStatus', tags: ['discord'],
+/** `GET /api/admin/discord` and `POST /api/admin/discord/test` (DSC-5). */
+export function discordRoutes(context: AppContext): RouteDefinition[] {
+  return [
+    route({
+      method: 'GET', url: '/api/admin/discord', auth: 'admin', writesData: false,
+      operationId: 'getDiscordStatus', tag: 'discord',
       summary: 'Returns each Discord webhook\'s status and message counts, and the latest messages given up (DSC-5).',
-      security: SECURITY.adminRead,
-      response: { 200: DiscordStatusSchema, ...errorResponses },
-    },
-  }, async () => {
-    const counts = repo.outboxCounts(context.db);
-    return {
-      webhooks: DISCORD_WEBHOOKS.map((webhook) => ({ ...discordStatus(context, webhook), counts: counts[webhook] })),
-      failed: repo.failedOutbox(context.db, FAILED_SHOWN).map((row) => ({
-        id: row.id, webhook: row.webhook, event: row.event, articleId: row.articleId, articleTitle: row.articleTitle,
-        attempts: row.attempts,
-        error: row.lastError, updatedAt: row.updatedAt,
-      })),
-    };
-  });
+      schema: { response: { 200: DiscordStatusSchema } },
+      handler: async () => {
+        const counts = repo.outboxCounts(context.db);
+        return {
+          webhooks: DISCORD_WEBHOOKS.map((webhook) => ({ ...discordStatus(context, webhook), counts: counts[webhook] })),
+          failed: repo.failedOutbox(context.db, FAILED_SHOWN).map((row) => ({
+            id: row.id, webhook: row.webhook, event: row.event, articleId: row.articleId, articleTitle: row.articleTitle,
+            attempts: row.attempts,
+            error: row.lastError, updatedAt: row.updatedAt,
+          })),
+        };
+      },
+    }),
 
-  const limit = context.config.rateLimits.adminUploads;
-  app.post('/api/admin/discord/test', {
-    config: { writesData: false, rateLimit: { max: limit.max, timeWindow: limit.windowMinutes * 60_000 } },
-    schema: {
-      operationId: 'sendDiscordTest', tags: ['discord'],
+    route({
+      method: 'POST', url: '/api/admin/discord/test', auth: 'admin', writesData: false, rateLimit: 'adminUploads',
+      operationId: 'sendDiscordTest', tag: 'discord',
       summary: 'Sends a test message to one Discord webhook now; 409 discord_unavailable while it is not available (DSC-5).',
-      security: SECURITY.adminWrite,
-      body: DiscordTestBodySchema,
-      response: { 200: DiscordTestResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const { webhook } = request.body;
-    setAudit(request, { targetType: 'discord', targetId: webhook });
-    if (!discordStatus(context, webhook).available) {
-      throw new HttpError(409, 'discord_unavailable', `Discord (${webhook}) is not available: turn it on and set its webhook URL and site.publicUrl.`);
-    }
-    const result = await sendTestMessage(context, webhook);
-    setAudit(request, { details: { sent: result.ok, ...(result.ok ? {} : { error: result.reason }) } });
-    return { sent: result.ok, error: result.ok ? null : result.reason };
-  });
+      schema: { body: DiscordTestBodySchema, response: { 200: DiscordTestResultSchema } },
+      handler: async (request) => {
+        const { webhook } = request.body;
+        setAudit(request, { targetType: 'discord', targetId: webhook });
+        if (!discordStatus(context, webhook).available) {
+          throw new HttpError(409, 'discord_unavailable', `Discord (${webhook}) is not available: turn it on and set its webhook URL and site.publicUrl.`);
+        }
+        const result = await sendTestMessage(context, webhook);
+        setAudit(request, { details: { sent: result.ok, ...(result.ok ? {} : { error: result.reason }) } });
+        return { sent: result.ok, error: result.ok ? null : result.reason };
+      },
+    }),
+  ];
 }

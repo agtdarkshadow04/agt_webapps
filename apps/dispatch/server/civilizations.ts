@@ -5,7 +5,6 @@
  * entries that left the directory are only marked, nothing is deleted and entries added by hand are never touched.
  */
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { readCivilizationDirectory } from '../src/lib/civilizations';
 import { isUuidV4 } from '../src/lib/validation';
 import type { DirectoryEntry } from '../src/lib/civilizations';
@@ -15,8 +14,8 @@ import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
 import { ListFetcher } from './listFetch';
 import type { FetchReason } from './listFetch';
-import { SECURITY } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import * as repo from './repository';
 import { NoContent } from '@agt/core/server/schemas';
 import {
@@ -127,7 +126,16 @@ export async function runScheduledSync(context: AppContext, state: SyncState, lo
   }
 }
 
-function scheduleCivilizationSync(app: FastifyInstance, context: AppContext, state: SyncState): void {
+const syncStates = new WeakMap<AppContext, SyncState>();
+/** Whether a sync runs, shared by the tab's routes and the job. */
+function syncState(context: AppContext): SyncState {
+  const state = syncStates.get(context) ?? { running: false };
+  syncStates.set(context, state);
+  return state;
+}
+
+export function scheduleCivilizationSync(app: FastifyInstance, context: AppContext): void {
+  const state = syncState(context);
   let timer: NodeJS.Timeout | null = null;
   const run = () => {
     void runScheduledSync(context, state, app.log)
@@ -142,41 +150,40 @@ function scheduleCivilizationSync(app: FastifyInstance, context: AppContext, sta
   });
 }
 
-/** The Civilizations tab's routes and the sync job (FET-5, FET-6). */
-export function registerCivilizationRoutes(fastify: FastifyInstance, context: AppContext, options: { fetchImpl?: typeof fetch } = {}): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
-  const state: SyncState = { running: false };
-  scheduleCivilizationSync(fastify, context, state);
-
-  app.get('/api/admin/civilizations', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listAdminCivilizations', tags: ['civilizations'], security: SECURITY.adminRead,
-      summary: 'Lists every civilization in name order, with whether the article form offers it, the sync\'s markers and the sync\'s status.',
-      response: { 200: AdminCivilizationListSchema, ...errorResponses },
-    },
-  }, async () => ({
-    items: repo.adminCivilizations(context.db),
-    fetch: {
-      available: context.config.civilizations.sourceUrl !== null,
-      sourceUrl: context.config.civilizations.sourceUrl,
-      syncIntervalHours: setting(context, 'civilizations.syncIntervalHours'),
-      running: state.running,
-      ...repo.listFetchStatus(context.db, 'civilizations'),
-    },
-  }));
-
-  const limit = context.config.rateLimits.adminUploads;
+/** The Civilizations tab's routes (FET-5, FET-6). */
+export function civilizationRoutes(context: AppContext): RouteDefinition[] {
+  const state = syncState(context);
   const release = (request: { holdsCivilizationSync?: boolean }) => {
     if (request.holdsCivilizationSync) {
       request.holdsCivilizationSync = false;
       state.running = false;
     }
   };
-  app.post('/api/admin/civilizations/sync', {
-    config: {
-      writesData: true,
-      rateLimit: { max: limit.max, timeWindow: limit.windowMinutes * 60_000 },
+
+  return [
+    route({
+      method: 'GET', url: '/api/admin/civilizations', auth: 'admin', writesData: false,
+      operationId: 'listAdminCivilizations', tag: 'civilizations',
+      summary: 'Lists every civilization in name order, with whether the article form offers it, the sync\'s markers and the sync\'s status.',
+      schema: { response: { 200: AdminCivilizationListSchema } },
+      handler: async () => ({
+        items: repo.adminCivilizations(context.db),
+        fetch: {
+          available: context.config.civilizations.sourceUrl !== null,
+          sourceUrl: context.config.civilizations.sourceUrl,
+          syncIntervalHours: setting(context, 'civilizations.syncIntervalHours'),
+          running: state.running,
+          ...repo.listFetchStatus(context.db, 'civilizations'),
+        },
+      }),
+    }),
+
+    route({
+      method: 'POST', url: '/api/admin/civilizations/sync', auth: 'admin', writesData: true, rateLimit: 'adminUploads',
+      operationId: 'syncCivilizations', tag: 'civilizations',
+      summary: 'Fetches the civilization directory now and applies it: new entries unselected, departed ones marked (FET-4, FET-5).',
+      description: '`409 fetch_unavailable` while `civilizations.sourceUrl` is empty, `409 fetch_running` while another sync runs. '
+        + 'A failed fetch answers 200 with `ok: false` and its reason code, and changes no entry.',
       // The request and the parsing run before the data write and outside the write lock (FET-5).
       prepare: async (request) => {
         setAudit(request, { targetType: 'civilizations', targetId: 'sync' });
@@ -186,65 +193,55 @@ export function registerCivilizationRoutes(fastify: FastifyInstance, context: Ap
         if (state.running) throw new HttpError(409, 'fetch_running', 'A sync of the civilization list is already running.');
         state.running = true;
         request.holdsCivilizationSync = true;
-        request.civilizationDirectory = await fetchDirectory(context, options.fetchImpl);
+        request.civilizationDirectory = await fetchDirectory(context);
       },
       // Only once the fetch and the apply have ended: a client that leaves early does not free the sync (FET-5).
       settle: release,
-    },
-    schema: {
-      operationId: 'syncCivilizations', tags: ['civilizations'], security: SECURITY.adminWrite,
-      summary: 'Fetches the civilization directory now and applies it: new entries unselected, departed ones marked (FET-4, FET-5).',
-      description: '`409 fetch_unavailable` while `civilizations.sourceUrl` is empty, `409 fetch_running` while another sync runs. '
-        + 'A failed fetch answers 200 with `ok: false` and its reason code, and changes no entry.',
-      response: { 200: CivilizationSyncResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const result = applyDirectory(context, request.civilizationDirectory!, request.log);
-    setAudit(request, {
-      details: result.ok ? { entries: result.entries, added: result.added, marked: result.marked } : { error: result.error },
-    });
-    return result;
-  });
+      schema: { response: { 200: CivilizationSyncResultSchema } },
+      handler: async (request) => {
+        const result = applyDirectory(context, request.civilizationDirectory!, request.log);
+        setAudit(request, {
+          details: result.ok ? { entries: result.entries, added: result.added, marked: result.marked } : { error: result.error },
+        });
+        return result;
+      },
+    }),
 
-  app.post('/api/admin/civilizations/selection', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'selectCivilizations', tags: ['civilizations'], security: SECURITY.adminWrite,
+    route({
+      method: 'POST', url: '/api/admin/civilizations/selection', auth: 'admin', writesData: true,
+      operationId: 'selectCivilizations', tag: 'civilizations',
       summary: 'Selects or clears civilizations for the article form; either clears their New mark. Unknown IDs are ignored.',
-      body: CivilizationSelectionBodySchema,
-      response: { 200: CivilizationChangeResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const changed = repo.setCivilizationsSelected(context.db, request.body.ids, request.body.selected);
-    setAudit(request, { targetType: 'civilizations', targetId: 'selection', details: { selected: request.body.selected, count: changed } });
-    return { changed };
-  });
+      schema: { body: CivilizationSelectionBodySchema, response: { 200: CivilizationChangeResultSchema } },
+      handler: async (request) => {
+        const changed = repo.setCivilizationsSelected(context.db, request.body.ids, request.body.selected);
+        setAudit(request, { targetType: 'civilizations', targetId: 'selection', details: { selected: request.body.selected, count: changed } });
+        return { changed };
+      },
+    }),
 
-  app.delete('/api/admin/civilizations/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'deleteAdminCivilization', tags: ['civilizations'], security: SECURITY.adminWrite,
+    route({
+      method: 'DELETE', url: '/api/admin/civilizations/:id', auth: 'admin', writesData: true,
+      operationId: 'deleteAdminCivilization', tag: 'civilizations',
       summary: 'Deletes a civilization added by hand that no article names, such as a mistyped one.',
       description: '`409 civilization_from_directory` for an entry of the directory (clear it instead), '
         + '`409 civilization_in_use` while an article of any status names it.',
-      params: IdParams,
-      response: { 204: NoContent, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    deleteCivilization(context, request, request.params.id);
-    return reply.status(204).send(null);
-  });
+      schema: { params: IdParams, response: { 204: NoContent } },
+      handler: async (request, reply) => {
+        deleteCivilization(context, request, request.params.id);
+        return reply.status(204).send(null);
+      },
+    }),
 
-  app.post('/api/admin/civilizations/seen', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'markCivilizationsSeen', tags: ['civilizations'], security: SECURITY.adminWrite,
+    route({
+      method: 'POST', url: '/api/admin/civilizations/seen', auth: 'admin', writesData: true,
+      operationId: 'markCivilizationsSeen', tag: 'civilizations',
       summary: 'Clears the New mark of every civilization a sync added.',
-      response: { 200: CivilizationChangeResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const changed = repo.clearNewCivilizations(context.db);
-    setAudit(request, { targetType: 'civilizations', targetId: 'seen', details: { count: changed } });
-    return { changed };
-  });
+      schema: { response: { 200: CivilizationChangeResultSchema } },
+      handler: async (request) => {
+        const changed = repo.clearNewCivilizations(context.db);
+        setAudit(request, { targetType: 'civilizations', targetId: 'seen', details: { count: changed } });
+        return { changed };
+      },
+    }),
+  ];
 }

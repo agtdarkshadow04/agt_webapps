@@ -6,8 +6,7 @@
  * lists leave it out and `GET /api/articles/{id}` answers `404 not_found`, exactly as for an ID that does not exist.
  * Only Chief Editors manage categories (`403 forbidden` otherwise; the server decides, not the UI).
  */
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FastifyRequest } from 'fastify';
 import { Type } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
 import type { AdminMember } from '../src/lib/api';
@@ -18,8 +17,8 @@ import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import * as repo from './repository';
 import { NoContent } from '@agt/core/server/schemas';
 import {
@@ -79,194 +78,173 @@ function checkedName(context: AppContext, raw: string, exceptId?: string): strin
   return name;
 }
 
-export function registerArticleRoutes(fastify: FastifyInstance, context: AppContext): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
-
-  // ------------------------------------------------------------------ reading (plan §6)
-
-  app.get('/api/articles/front-page', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getFrontPage', tags: ['articles'], security: SECURITY.viewer,
+export function articleRoutes(context: AppContext): RouteDefinition[] {
+  return [
+    // ------------------------------------------------------------------ reading (plan §6)
+    route({
+      method: 'GET', url: '/api/articles/front-page', auth: 'viewer', writesData: false,
+      operationId: 'getFrontPage', tag: 'articles',
       summary: 'Returns the pinned article and the articles released in the last news.frontPageDays days, newest first.',
-      response: { 200: FrontPageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const since = frontPageSince(setting(context, 'news.frontPageDays'));
-    const { pinned, articles, older } = repo.frontPageArticles(context.db, readerLevel(request), since);
-    return { pinned, articles, since, olderCursor: older ? encodeArticleCursor(older) : null };
-  });
+      schema: { response: { 200: FrontPageSchema } },
+      handler: async (request) => {
+        const since = frontPageSince(setting(context, 'news.frontPageDays'));
+        const { pinned, articles, older } = repo.frontPageArticles(context.db, readerLevel(request), since);
+        return { pinned, articles, since, olderCursor: older ? encodeArticleCursor(older) : null };
+      },
+    }),
 
-  app.get('/api/articles/older', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listOlderArticles', tags: ['articles'], security: SECURITY.viewer,
+    route({
+      method: 'GET', url: '/api/articles/older', auth: 'viewer', writesData: false,
+      operationId: 'listOlderArticles', tag: 'articles',
       summary: 'Pages through the articles after the front page\'s, newest first, from its olderCursor.',
-      querystring: OlderArticlesQuery,
-      response: { 200: ArticlePageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const after = decodeArticleCursor(request.query.cursor);
-    if (!after) throw new HttpError(400, 'invalid_request', 'The cursor is not valid.');
-    const limit = request.query.limit ?? setting(context, 'news.pageSize');
-    const page = repo.olderArticles(context.db, { level: readerLevel(request), after, limit });
-    return { items: page.items, nextCursor: page.next ? encodeArticleCursor(page.next) : null };
-  });
+      schema: { querystring: OlderArticlesQuery, response: { 200: ArticlePageSchema } },
+      handler: async (request) => {
+        const after = decodeArticleCursor(request.query.cursor);
+        if (!after) throw new HttpError(400, 'invalid_request', 'The cursor is not valid.');
+        const limit = request.query.limit ?? setting(context, 'news.pageSize');
+        const page = repo.olderArticles(context.db, { level: readerLevel(request), after, limit });
+        return { items: page.items, nextCursor: page.next ? encodeArticleCursor(page.next) : null };
+      },
+    }),
 
-  app.get('/api/articles/:id', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getArticle', tags: ['articles'], security: SECURITY.viewer,
+    route({
+      method: 'GET', url: '/api/articles/:id', auth: 'viewer', writesData: false,
+      operationId: 'getArticle', tag: 'articles',
       summary: 'Returns one published article the reader may read; 404 for any other.',
-      params: IdParams,
-      response: { 200: ArticleSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const id = request.params.id.toLowerCase();
-    if (!isUuidV4(id)) throw notFound();
-    const article = repo.readableArticle(context.db, id, readerLevel(request));
-    if (!article) throw notFound();
-    return article;
-  });
+      schema: { params: IdParams, response: { 200: ArticleSchema } },
+      handler: async (request) => {
+        const id = request.params.id.toLowerCase();
+        if (!isUuidV4(id)) throw notFound();
+        const article = repo.readableArticle(context.db, id, readerLevel(request));
+        if (!article) throw notFound();
+        return article;
+      },
+    }),
 
-  app.get('/api/categories', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listCategories', tags: ['articles'], security: SECURITY.public,
+    route({
+      method: 'GET', url: '/api/categories', auth: 'none', writesData: false,
+      operationId: 'listCategories', tag: 'articles',
       summary: 'Lists the active categories in their order.',
-      response: { 200: CategoryListSchema, ...errorResponses },
-    },
-  }, async () => ({ items: repo.listCategories(context.db, true) }));
+      schema: { response: { 200: CategoryListSchema } },
+      handler: async () => ({ items: repo.listCategories(context.db, true) }),
+    }),
 
-  // ------------------------------------------------------------------ categories (Chief Editors, plan §5.3)
-
-  app.get('/api/member/categories', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listManagedCategories', tags: ['articles'], security: SECURITY.memberRead,
+    // ------------------------------------------------------------------ categories (Chief Editors, plan §5.3)
+    route({
+      method: 'GET', url: '/api/member/categories', auth: 'member', writesData: false,
+      operationId: 'listManagedCategories', tag: 'articles',
       summary: 'Lists every category, retired ones included, with versions and article counts (Chief Editors).',
-      response: { 200: ManagedCategoryListSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    requireChiefEditor(request);
-    return { items: repo.listManagedCategories(context.db) };
-  });
+      schema: { response: { 200: ManagedCategoryListSchema } },
+      handler: async (request) => {
+        requireChiefEditor(request);
+        return { items: repo.listManagedCategories(context.db) };
+      },
+    }),
 
-  app.post('/api/member/categories', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'createCategory', tags: ['articles'], security: SECURITY.memberWrite,
+    route({
+      method: 'POST', url: '/api/member/categories', auth: 'member', writesData: true,
+      operationId: 'createCategory', tag: 'articles',
       summary: 'Adds an active category at the end of the order (Chief Editors).',
-      body: CategoryCreateSchema,
-      response: { 201: CategoryResultSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    requireChiefEditor(request);
-    const name = checkedName(context, request.body.name);
-    const id = repo.insertCategory(context.db, name);
-    setAudit(request, { targetType: 'category', targetId: id, details: { name } });
-    reply.code(201);
-    return { category: repo.getManagedCategory(context.db, id)!, notices: [] };
-  });
+      schema: { body: CategoryCreateSchema, response: { 201: CategoryResultSchema } },
+      handler: async (request, reply) => {
+        requireChiefEditor(request);
+        const name = checkedName(context, request.body.name);
+        const id = repo.insertCategory(context.db, name);
+        setAudit(request, { targetType: 'category', targetId: id, details: { name } });
+        reply.code(201);
+        return { category: repo.getManagedCategory(context.db, id)!, notices: [] };
+      },
+    }),
 
-  // A civilization the directory lacks, added by hand (plan §2, §5.3): offered at once, and a sync never touches it.
-  app.post('/api/member/civilizations', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'createCivilization', tags: ['articles'], security: SECURITY.memberWrite,
+    // A civilization the directory lacks, added by hand (plan §2, §5.3): offered at once, and a sync never touches it.
+    route({
+      method: 'POST', url: '/api/member/civilizations', auth: 'member', writesData: true,
+      operationId: 'createCivilization', tag: 'articles',
       summary: 'Adds a civilization by hand, offered in the article form at once (Chief Editors).',
       description: 'A name an offered civilization already has, ignoring case, is refused with the field code `duplicate`; '
         + 'one the list has but does not offer, with `not_offered`: the Admin selects it in the Civilizations tab.',
-      body: CivilizationCreateSchema,
-      response: { 201: CivilizationResultSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    requireChiefEditor(request);
-    const problem = civilizationNameError(request.body.name);
-    if (problem) validation([problem]);
-    const name = request.body.name.trim();
-    const existing = repo.civilizationWithName(context.db, name);
-    if (existing) {
-      validation([existing.selected
-        ? fieldError('name', 'duplicate', 'The name')
-        : fieldError('name', 'not_offered', 'The civilization is on the list but not offered: the Admin selects it')]);
-    }
-    const id = repo.insertManualCivilization(context.db, name);
-    setAudit(request, { targetType: 'civilization', targetId: id, details: { name } });
-    reply.code(201);
-    return { civilization: { id, name }, notices: [] };
-  });
+      schema: { body: CivilizationCreateSchema, response: { 201: CivilizationResultSchema } },
+      handler: async (request, reply) => {
+        requireChiefEditor(request);
+        const problem = civilizationNameError(request.body.name);
+        if (problem) validation([problem]);
+        const name = request.body.name.trim();
+        const existing = repo.civilizationWithName(context.db, name);
+        if (existing) {
+          validation([existing.selected
+            ? fieldError('name', 'duplicate', 'The name')
+            : fieldError('name', 'not_offered', 'The civilization is on the list but not offered: the Admin selects it')]);
+        }
+        const id = repo.insertManualCivilization(context.db, name);
+        setAudit(request, { targetType: 'civilization', targetId: id, details: { name } });
+        reply.code(201);
+        return { civilization: { id, name }, notices: [] };
+      },
+    }),
 
-  app.get('/api/member/civilizations/manual', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listManualCivilizations', tags: ['articles'], security: SECURITY.memberRead,
+    route({
+      method: 'GET', url: '/api/member/civilizations/manual', auth: 'member', writesData: false,
+      operationId: 'listManualCivilizations', tag: 'articles',
       summary: 'Lists the civilizations added by hand, with whether they are offered and whether an article names them (Chief Editors).',
-      response: { 200: ManualCivilizationListSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    requireChiefEditor(request);
-    return { items: repo.manualCivilizations(context.db) };
-  });
+      schema: { response: { 200: ManualCivilizationListSchema } },
+      handler: async (request) => {
+        requireChiefEditor(request);
+        return { items: repo.manualCivilizations(context.db) };
+      },
+    }),
 
-  app.delete('/api/member/civilizations/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'deleteCivilization', tags: ['articles'], security: SECURITY.memberWrite,
+    route({
+      method: 'DELETE', url: '/api/member/civilizations/:id', auth: 'member', writesData: true,
+      operationId: 'deleteCivilization', tag: 'articles',
       summary: 'Deletes a civilization added by hand that no article names, such as a mistyped one (Chief Editors).',
       description: '`409 civilization_from_directory` for an entry of the directory (the Admin clears it instead), '
         + '`409 civilization_in_use` while an article of any status names it.',
-      params: IdParams,
-      response: { 204: NoContent, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    requireChiefEditor(request);
-    deleteCivilization(context, request, request.params.id);
-    return reply.status(204).send(null);
-  });
+      schema: { params: IdParams, response: { 204: NoContent } },
+      handler: async (request, reply) => {
+        requireChiefEditor(request);
+        deleteCivilization(context, request, request.params.id);
+        return reply.status(204).send(null);
+      },
+    }),
 
-  // Registered before `/:id` so the static path wins (Fastify prefers static segments anyway).
-  app.put('/api/member/categories/order', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'reorderCategories', tags: ['articles'], security: SECURITY.memberWrite,
+    // Registered before `/:id` so the static path wins (Fastify prefers static segments anyway).
+    route({
+      method: 'PUT', url: '/api/member/categories/order', auth: 'member', writesData: true,
+      operationId: 'reorderCategories', tag: 'articles',
       summary: 'Puts the categories in a new order; the list must hold every category once (Chief Editors).',
-      body: CategoryOrderSchema,
-      response: { 200: ManagedCategoryListSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    requireChiefEditor(request);
-    const ids = request.body.ids.map((id) => id.toLowerCase());
-    const current = repo.listManagedCategories(context.db).map((category) => category.id);
-    const complete = ids.length === current.length && new Set(ids).size === ids.length
-      && ids.every((id) => current.includes(id));
-    if (!complete) throw new HttpError(409, 'conflict', 'The categories changed: reload them and try again.');
-    repo.reorderCategories(context.db, ids);
-    setAudit(request, { targetType: 'category', details: { reordered: ids.length } });
-    return { items: repo.listManagedCategories(context.db) };
-  });
+      schema: { body: CategoryOrderSchema, response: { 200: ManagedCategoryListSchema } },
+      handler: async (request) => {
+        requireChiefEditor(request);
+        const ids = request.body.ids.map((id) => id.toLowerCase());
+        const current = repo.listManagedCategories(context.db).map((category) => category.id);
+        const complete = ids.length === current.length && new Set(ids).size === ids.length
+          && ids.every((id) => current.includes(id));
+        if (!complete) throw new HttpError(409, 'conflict', 'The categories changed: reload them and try again.');
+        repo.reorderCategories(context.db, ids);
+        setAudit(request, { targetType: 'category', details: { reordered: ids.length } });
+        return { items: repo.listManagedCategories(context.db) };
+      },
+    }),
 
-  app.put('/api/member/categories/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'replaceCategory', tags: ['articles'], security: SECURITY.memberWrite,
+    route({
+      method: 'PUT', url: '/api/member/categories/:id', auth: 'member', writesData: true,
+      operationId: 'replaceCategory', tag: 'articles',
       summary: 'Renames, retires or restores a category at its version (Chief Editors).',
-      params: IdParams,
-      body: CategoryReplaceSchema,
-      response: { 200: CategoryResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    requireChiefEditor(request);
-    const id = request.params.id.toLowerCase();
-    const existing = isUuidV4(id) ? repo.getManagedCategory(context.db, id) : null;
-    if (!existing) throw categoryNotFound();
-    const name = checkedName(context, request.body.name, id);
-    const { active, version } = request.body;
-    if (!repo.updateCategory(context.db, id, version, { name, active })) {
-      throw new HttpError(409, 'conflict', 'Someone else changed this category: reload it and try again.');
-    }
-    const changed = [...(name !== existing.name ? ['name'] : []), ...(active !== existing.active ? ['active'] : [])];
-    setAudit(request, { targetType: 'category', targetId: id, details: { name, changed } });
-    return { category: repo.getManagedCategory(context.db, id)!, notices: [] };
-  });
+      schema: { params: IdParams, body: CategoryReplaceSchema, response: { 200: CategoryResultSchema } },
+      handler: async (request) => {
+        requireChiefEditor(request);
+        const id = request.params.id.toLowerCase();
+        const existing = isUuidV4(id) ? repo.getManagedCategory(context.db, id) : null;
+        if (!existing) throw categoryNotFound();
+        const name = checkedName(context, request.body.name, id);
+        const { active, version } = request.body;
+        if (!repo.updateCategory(context.db, id, version, { name, active })) {
+          throw new HttpError(409, 'conflict', 'Someone else changed this category: reload it and try again.');
+        }
+        const changed = [...(name !== existing.name ? ['name'] : []), ...(active !== existing.active ? ['active'] : [])];
+        setAudit(request, { targetType: 'category', targetId: id, details: { name, changed } });
+        return { category: repo.getManagedCategory(context.db, id)!, notices: [] };
+      },
+    }),
+  ];
 }

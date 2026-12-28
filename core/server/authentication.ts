@@ -1,39 +1,41 @@
 /**
- * The one authentication hook (AUTH-9). A route's mode comes from its path. The core decides the Admin's routes,
- * before the app is asked, so an app can add modes of its own but never open an admin route:
- * - `/api/admin/*` (except the Admin's sign-in) needs the Admin's session cookie;
- * - for every other route the app names one of its own modes, or null for none.
- * Every state-changing request to a route with a mode needs the CSRF header (SEC-5).
+ * The one authentication hook (AUTH-9): it checks what a route's entry in the table states, before anything else runs.
+ * An `admin` route needs the Admin's session cookie. For a `member` or `viewer` route the app looks up the member.
+ * Every write needs the CSRF header (SEC-5), also at an address under `/api/` that has no route.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { CoreContext } from './context';
 import { HttpError } from './http';
+import { isWrite } from './route';
+import type { RouteAuth, RouteDefinition } from './route';
 import { hasValidSession, requireCsrfHeader } from './session';
 
-export const ADMIN_LOGIN_ROUTE = '/api/admin/login';
+/**
+ * Looks up the member of a request and puts them on it. For `member` it throws `401` without a valid session; for
+ * `viewer` a visitor is fine. Only the member cookie counts (MEM-5).
+ */
+export type MemberAuthentication = (auth: 'member' | 'viewer', request: FastifyRequest, reply: FastifyReply) => void | Promise<void>;
 
-export interface AppAuthentication<Mode extends string> {
-  /** The app's mode of a route that is not the Admin's, or null when it needs neither a session nor the CSRF header. */
-  mode: (route: string) => Mode | null;
-  /** Checks a request in the app's mode: puts who is signed in on the request, or throws `401`. */
-  authenticate(mode: Mode, request: FastifyRequest, reply: FastifyReply): void | Promise<void>;
-}
-
-const isWrite = (request: FastifyRequest) => request.method !== 'GET' && request.method !== 'HEAD';
-
-export function registerAuthentication<Mode extends string>(app: FastifyInstance, context: CoreContext, own: AppAuthentication<Mode>): void {
+export function registerAuthentication(
+  app: FastifyInstance, context: CoreContext, table: readonly RouteDefinition[], authenticateMember?: MemberAuthentication,
+): void {
+  const open = new Set(table.filter((entry) => entry.auth === 'none').map((entry) => entry.url));
+  /** An address without a route answers as its neighbours do, so it does not tell which routes exist. */
+  const authOfUnknown = (url: string): RouteAuth => {
+    const path = url.split('?')[0];
+    if (open.has(path)) return 'none';
+    if (path.startsWith('/api/admin/')) return 'admin';
+    return authenticateMember && path.startsWith('/api/member/') ? 'member' : 'none';
+  };
   app.addHook('onRequest', async (request, reply) => {
-    const route = request.routeOptions.url ?? request.url.split('?')[0];
-    // The Admin's sign-in checks its own CSRF header and credentials.
-    if (route === ADMIN_LOGIN_ROUTE) return;
-    if (route.startsWith('/api/admin/')) {
-      if (isWrite(request)) requireCsrfHeader(request);
+    const entry = request.routeOptions.config?.entry;
+    const auth = entry?.auth ?? authOfUnknown(request.url);
+    if (isWrite(request.method) && (entry || request.url.startsWith('/api/'))) requireCsrfHeader(request);
+    if (auth === 'admin') {
       if (!hasValidSession(context, request)) throw new HttpError(401, 'unauthorized', 'Sign in as the admin to continue.');
-      return;
+    } else if (auth !== 'none') {
+      if (!authenticateMember) throw new Error('This app has no members.');
+      await authenticateMember(auth, request, reply);
     }
-    const mode = own.mode(route);
-    if (mode === null) return;
-    if (isWrite(request)) requireCsrfHeader(request);
-    await own.authenticate(mode, request, reply);
   });
 }

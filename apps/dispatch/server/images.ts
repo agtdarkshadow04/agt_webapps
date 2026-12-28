@@ -16,13 +16,12 @@ import { FILE_EXTENSIONS, STORED_UPLOAD_NAME, UNUSED_UPLOAD_HOURS, UPLOAD_TYPES,
 import { isUuidV4 } from '../src/lib/validation';
 import type { UploadExtension, UploadMimeType } from '../src/lib/uploads';
 import { setAudit } from '@agt/core/server/audit';
-import { UPLOAD_ROUTE } from './authentication';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError, readMultipart } from '@agt/core/server/http';
 import type { UploadedFile } from '@agt/core/server/http';
-import { SECURITY } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import { getAdmin } from '@agt/core/server/repository/admin';
 import * as repo from './repository';
 import type { UploadListItem, UploadPosition, UploadRecord, UploadUse } from './repository';
@@ -31,7 +30,6 @@ import {
   AdminImageListQuery, AdminImagePageSchema, IdParams, ImageCleanupSchema, ImageSummarySchema, MemberImageListQuery,
   MemberImagePageSchema, UploadFormSchema, UploadSchema,
 } from './schemas';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 
 export interface DetectedImage { mimeType: UploadMimeType; extension: UploadExtension; width: number; height: number }
@@ -276,165 +274,154 @@ function memberImage(context: AppContext, member: AdminMember, upload: UploadLis
 const imageNotFound = () => new HttpError(404, 'not_found', 'This image does not exist.');
 const LIST_LIMIT = 25;
 
-export function registerImageRoutes(fastify: FastifyInstance, context: AppContext): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
-  scheduleUploadExpiry(fastify, context);
+export function imageRoutes(context: AppContext): RouteDefinition[] {
   const adminActor = () => ({ actorType: 'admin' as const, actorId: null, actorName: getAdmin(context.db)?.username ?? 'admin' });
   const audited = (request: FastifyRequest, deleted: { id: string; mimeType: string; sizeBytes: number; useCount: number }) =>
     setAudit(request, { targetType: 'upload', targetId: deleted.id, details: { mimeType: deleted.mimeType, sizeBytes: deleted.sizeBytes, useCount: deleted.useCount } });
-
-  app.get('/api/admin/images', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listImages', tags: ['images'], security: SECURITY.adminRead,
-      summary: 'Lists the uploaded images, newest first, with their uploader and uses (UPL-4).',
-      querystring: AdminImageListQuery,
-      response: { 200: AdminImagePageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const { items, next } = repo.listUploads(context.db, {
-      uploader: request.query.uploader, unused: request.query.unused, limit: request.query.limit ?? LIST_LIMIT, after: decodeCursor(request.query.cursor),
-    });
-    const uses = repo.uploadUses(context.db, items.map((item) => item.id));
-    return { items: items.map((item) => adminImage(item, uses.get(item.id) ?? [])), nextCursor: next ? encodeCursor(next) : null };
-  });
-
-  app.get('/api/admin/images/summary', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getImageSummary', tags: ['images'], security: SECURITY.adminRead,
-      summary: 'Counts the uploaded images and their bytes, all and unused (UPL-4).',
-      response: { 200: ImageSummarySchema, ...errorResponses },
-    },
-  }, async () => repo.uploadSummary(context.db));
-
-  app.get('/api/admin/images/:id/file', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getImageFile', tags: ['images'], security: SECURITY.adminRead,
-      summary: 'Sends an uploaded image for the Admin\'s previews, whatever uses it (UPL-4).',
-      params: IdParams,
-      response: { 200: Type.String({ format: 'binary' }), ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const upload = isUuidV4(request.params.id) ? repo.getUpload(context.db, request.params.id) : null;
-    if (!upload) throw imageNotFound();
-    return sendUpload(context, reply, upload, 'private, no-store');
-  });
-
-  app.delete('/api/admin/images/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'deleteImage', tags: ['images'], security: SECURITY.adminWrite,
-      summary: 'Deletes an image, its uses and its file, whatever uses it; a cover that named it is emptied (UPL-4).',
-      params: IdParams,
-      response: { 204: NoContent, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const deleted = isUuidV4(request.params.id) ? repo.deleteUpload(context.db, request.params.id, adminActor()) : null;
-    if (!deleted) throw imageNotFound();
-    removeFiles(context, [deleted]);
-    audited(request, deleted);
-    return reply.status(204).send(null);
-  });
-
-  app.post('/api/admin/images/cleanup', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'cleanUpImages', tags: ['images'], security: SECURITY.adminWrite,
-      summary: 'Deletes every image unused at this moment, however recently it was uploaded (UPL-4).',
-      response: { 200: ImageCleanupSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const deleted = repo.deleteUnusedUploads(context.db, null);
-    removeFiles(context, deleted);
-    const result = { deleted: deleted.length, bytes: deleted.reduce((sum, upload) => sum + upload.sizeBytes, 0) };
-    setAudit(request, { targetType: 'upload', details: result });
-    return result;
-  });
-
   const membersManage = () => {
     if (!(setting(context, 'uploads.membersManage') as boolean)) {
       throw new HttpError(403, 'member_images_closed', 'Managing your own images is switched off.');
     }
   };
 
-  app.get('/api/member/images', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listMemberImages', tags: ['images'], security: SECURITY.memberRead,
+  return [
+    route({
+      method: 'GET', url: '/api/admin/images', auth: 'admin', writesData: false,
+      operationId: 'listImages', tag: 'images',
+      summary: 'Lists the uploaded images, newest first, with their uploader and uses (UPL-4).',
+      schema: { querystring: AdminImageListQuery, response: { 200: AdminImagePageSchema } },
+      handler: async (request) => {
+        const { items, next } = repo.listUploads(context.db, {
+          uploader: request.query.uploader, unused: request.query.unused, limit: request.query.limit ?? LIST_LIMIT, after: decodeCursor(request.query.cursor),
+        });
+        const uses = repo.uploadUses(context.db, items.map((item) => item.id));
+        return { items: items.map((item) => adminImage(item, uses.get(item.id) ?? [])), nextCursor: next ? encodeCursor(next) : null };
+      },
+    }),
+
+    route({
+      method: 'GET', url: '/api/admin/images/summary', auth: 'admin', writesData: false,
+      operationId: 'getImageSummary', tag: 'images',
+      summary: 'Counts the uploaded images and their bytes, all and unused (UPL-4).',
+      schema: { response: { 200: ImageSummarySchema } },
+      handler: async () => repo.uploadSummary(context.db),
+    }),
+
+    route({
+      method: 'GET', url: '/api/admin/images/:id/file', auth: 'admin', writesData: false,
+      operationId: 'getImageFile', tag: 'images',
+      summary: 'Sends an uploaded image for the Admin\'s previews, whatever uses it (UPL-4).',
+      schema: { params: IdParams, response: { 200: Type.String({ format: 'binary' }) } },
+      handler: async (request, reply) => {
+        const upload = isUuidV4(request.params.id) ? repo.getUpload(context.db, request.params.id) : null;
+        if (!upload) throw imageNotFound();
+        return sendUpload(context, reply, upload, 'private, no-store');
+      },
+    }),
+
+    route({
+      method: 'DELETE', url: '/api/admin/images/:id', auth: 'admin', writesData: true,
+      operationId: 'deleteImage', tag: 'images',
+      summary: 'Deletes an image, its uses and its file, whatever uses it; a cover that named it is emptied (UPL-4).',
+      schema: { params: IdParams, response: { 204: NoContent } },
+      handler: async (request, reply) => {
+        const deleted = isUuidV4(request.params.id) ? repo.deleteUpload(context.db, request.params.id, adminActor()) : null;
+        if (!deleted) throw imageNotFound();
+        removeFiles(context, [deleted]);
+        audited(request, deleted);
+        return reply.status(204).send(null);
+      },
+    }),
+
+    route({
+      method: 'POST', url: '/api/admin/images/cleanup', auth: 'admin', writesData: true,
+      operationId: 'cleanUpImages', tag: 'images',
+      summary: 'Deletes every image unused at this moment, however recently it was uploaded (UPL-4).',
+      schema: { response: { 200: ImageCleanupSchema } },
+      handler: async (request) => {
+        const deleted = repo.deleteUnusedUploads(context.db, null);
+        removeFiles(context, deleted);
+        const result = { deleted: deleted.length, bytes: deleted.reduce((sum, upload) => sum + upload.sizeBytes, 0) };
+        setAudit(request, { targetType: 'upload', details: result });
+        return result;
+      },
+    }),
+
+    route({
+      method: 'GET', url: '/api/member/images', auth: 'member', writesData: false,
+      operationId: 'listMemberImages', tag: 'images',
       summary: 'Lists the caller\'s own uploaded images, newest first, with the uses they may read (UPL-5).',
-      querystring: MemberImageListQuery,
-      response: { 200: MemberImagePageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    membersManage();
-    const member = request.member!;
-    const { items, next } = repo.listUploads(context.db, {
-      uploader: member.id, unused: request.query.unused, limit: request.query.limit ?? LIST_LIMIT, after: decodeCursor(request.query.cursor),
-    });
-    const uses = repo.uploadUses(context.db, items.map((item) => item.id), Number.MAX_SAFE_INTEGER);
-    return { items: items.map((item) => memberImage(context, member, item, uses.get(item.id) ?? [])), nextCursor: next ? encodeCursor(next) : null };
-  });
+      schema: { querystring: MemberImageListQuery, response: { 200: MemberImagePageSchema } },
+      handler: async (request) => {
+        membersManage();
+        const member = request.member!;
+        const { items, next } = repo.listUploads(context.db, {
+          uploader: member.id, unused: request.query.unused, limit: request.query.limit ?? LIST_LIMIT, after: decodeCursor(request.query.cursor),
+        });
+        const uses = repo.uploadUses(context.db, items.map((item) => item.id), Number.MAX_SAFE_INTEGER);
+        return { items: items.map((item) => memberImage(context, member, item, uses.get(item.id) ?? [])), nextCursor: next ? encodeCursor(next) : null };
+      },
+    }),
 
-  app.delete('/api/member/images/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'deleteMemberImage', tags: ['images'], security: SECURITY.memberWrite,
+    route({
+      method: 'DELETE', url: '/api/member/images/:id', auth: 'member', writesData: true,
+      operationId: 'deleteMemberImage', tag: 'images',
       summary: 'Deletes one of the caller\'s own images while it is unused or used only in content they created (UPL-5).',
-      params: IdParams,
-      response: { 204: NoContent, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    membersManage();
-    const member = request.member!;
-    const upload = isUuidV4(request.params.id) ? repo.getUpload(context.db, request.params.id) : null;
-    if (!upload || upload.uploaderType !== 'member' || upload.uploadedBy !== member.id) throw imageNotFound();
-    // SQLite runs one write at a time, so the check and the delete see the same uses (UPL-2).
-    if (!repo.usedOnlyInContentOf(context.db, upload.id, member.id)) {
-      throw new HttpError(409, 'image_in_use', 'Content you did not create still uses this image. Only the Admin can delete it.');
-    }
-    const deleted = repo.deleteUpload(context.db, upload.id, { actorType: 'member', actorId: member.id, actorName: member.displayName });
-    if (!deleted) throw imageNotFound();
-    removeFiles(context, [deleted]);
-    audited(request, deleted);
-    return reply.status(204).send(null);
-  });
+      schema: { params: IdParams, response: { 204: NoContent } },
+      handler: async (request, reply) => {
+        membersManage();
+        const member = request.member!;
+        const upload = isUuidV4(request.params.id) ? repo.getUpload(context.db, request.params.id) : null;
+        if (!upload || upload.uploaderType !== 'member' || upload.uploadedBy !== member.id) throw imageNotFound();
+        // SQLite runs one write at a time, so the check and the delete see the same uses (UPL-2).
+        if (!repo.usedOnlyInContentOf(context.db, upload.id, member.id)) {
+          throw new HttpError(409, 'image_in_use', 'Content you did not create still uses this image. Only the Admin can delete it.');
+        }
+        const deleted = repo.deleteUpload(context.db, upload.id, { actorType: 'member', actorId: member.id, actorName: member.displayName });
+        if (!deleted) throw imageNotFound();
+        removeFiles(context, [deleted]);
+        audited(request, deleted);
+        return reply.status(204).send(null);
+      },
+    }),
 
-  const limit = context.config.rateLimits.memberUploads;
-  app.post('/api/member/uploads', {
-    config: { writesData: true, multipartBody: UploadFormSchema, rateLimit: { max: limit.max, timeWindow: limit.windowMinutes * 60_000 } },
-    schema: {
-      operationId: 'uploadImage', tags: ['writing'],
+    route({
+      method: 'POST', url: '/api/member/uploads', auth: 'member', writesData: true, rateLimit: 'memberUploads',
+      multipart: UploadFormSchema,
+      operationId: 'uploadImage', tag: 'writing',
       summary: 'Uploads an image (PNG, JPEG, WebP or GIF) for the caller\'s articles (Reporters and above).',
-      security: SECURITY.memberWrite,
-      response: { 201: UploadSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const member = request.member!;
-    if (!roleAtLeast(member.role, 'Reporter')) throw new HttpError(403, 'forbidden', 'Only Reporters and above upload images.');
-    const form = await readMultipart(request, { fileFields: ['file'], maxFileBytes: setting(context, 'uploads.maxImageBytes') as number });
-    try {
-      const file = form.files.get('file');
-      if (!file?.data || file.data.length === 0) throw rejected();
-      const upload = storeUpload(context, member, file);
-      setAudit(request, { targetType: 'upload', targetId: upload.id, details: { mimeType: upload.mimeType, sizeBytes: upload.sizeBytes, useCount: 0 } });
-      return reply.status(201).send(toApiUpload(upload));
-    } finally {
-      form.cleanup();
-    }
-  });
+      schema: { response: { 201: UploadSchema } },
+      handler: async (request, reply) => {
+        const member = request.member!;
+        if (!roleAtLeast(member.role, 'Reporter')) throw new HttpError(403, 'forbidden', 'Only Reporters and above upload images.');
+        const form = await readMultipart(request, { fileFields: ['file'], maxFileBytes: setting(context, 'uploads.maxImageBytes') as number });
+        try {
+          const file = form.files.get('file');
+          if (!file?.data || file.data.length === 0) throw rejected();
+          const upload = storeUpload(context, member, file);
+          setAudit(request, { targetType: 'upload', targetId: upload.id, details: { mimeType: upload.mimeType, sizeBytes: upload.sizeBytes, useCount: 0 } });
+          return reply.status(201).send(toApiUpload(upload));
+        } finally {
+          form.cleanup();
+        }
+      },
+    }),
 
-  // Not an API route: articles link their images here. Unknown and unreadable uploads are both 404 (SEC-9).
-  app.get(UPLOAD_ROUTE, { schema: { hide: true } }, async (request: FastifyRequest<{ Params: { name: string } }>, reply: FastifyReply) => {
-    const notFound = () => new HttpError(404, 'not_found', 'This image does not exist.');
-    const match = STORED_UPLOAD_NAME.exec(request.params.name);
-    if (!match) throw notFound();
-    const upload = repo.getUpload(context.db, match[1]);
-    if (!upload || upload.extension !== match[2]) throw notFound();
-    const access = uploadAccess(context, upload, request.viewer ?? null);
-    if (!access) throw notFound();
-    // A public image may be cached briefly; any other never is (its article can change level or be unpublished).
-    return sendUpload(context, reply, upload, access === 'public' ? 'public, max-age=300' : 'private, no-store');
-  });
+    // Not an API route: articles link their images here. Unknown and unreadable uploads are both 404 (SEC-9).
+    route({
+      method: 'GET', url: '/uploads/:name', auth: 'viewer', writesData: false, hide: true,
+      schema: { params: Type.Object({ name: Type.String() }) },
+      handler: async (request, reply) => {
+        const notFound = () => new HttpError(404, 'not_found', 'This image does not exist.');
+        const match = STORED_UPLOAD_NAME.exec(request.params.name);
+        if (!match) throw notFound();
+        const upload = repo.getUpload(context.db, match[1]);
+        if (!upload || upload.extension !== match[2]) throw notFound();
+        const access = uploadAccess(context, upload, request.viewer ?? null);
+        if (!access) throw notFound();
+        // A public image may be cached briefly; any other never is (its article can change level or be unpublished).
+        return sendUpload(context, reply, upload, access === 'public' ? 'public, max-age=300' : 'private, no-store');
+      },
+    }),
+  ];
 }

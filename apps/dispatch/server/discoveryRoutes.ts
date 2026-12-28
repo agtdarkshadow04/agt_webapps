@@ -5,8 +5,6 @@
  * routes: a visitor reads level 0, a member their own security level, and every result and count covers only the
  * articles the reader may read (`READABLE`). The Atom feed carries level-0 articles only, whoever asks.
  */
-import type { FastifyInstance } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import { ftsQuery, searchFilterErrors } from '../src/lib/articleSearch';
 import { DEFAULT_SORT, defaultOrder } from '../src/lib/articleSort';
@@ -17,8 +15,9 @@ import { ATOM_ENTRIES, atomFeed } from './atomFeed';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY, binaryResponse } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { binaryResponse } from '@agt/core/server/openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import * as repo from './repository';
 import { ArticleSearchQuery, ArticleSearchSchema, ArticleStatsSchema, AuthorPageQuery, AuthorPageSchema, SearchChoicesSchema } from './schemas';
 
@@ -69,86 +68,78 @@ export function articleFiltersOf(query: { q?: string; from?: string; to?: string
   return { match, from: from.trim(), to: to.trim(), categoryId: category.trim().toLowerCase(), civilizationId: civilization.trim().toLowerCase() };
 }
 
-export function registerDiscoveryRoutes(fastify: FastifyInstance, context: AppContext): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
-
-  app.get('/api/articles/search', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'searchArticles', tags: ['articles'], security: SECURITY.viewer,
+export function discoveryRoutes(context: AppContext): RouteDefinition[] {
+  return [
+    route({
+      method: 'GET', url: '/api/articles/search', auth: 'viewer', writesData: false,
+      operationId: 'searchArticles', tag: 'articles',
       summary: 'Searches the articles the reader may read by words, release dates, category and civilization: the pinned article first, then newest first or by the sort asked for.',
-      querystring: ArticleSearchQuery,
-      response: { 200: ArticleSearchSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const sort = sortOf(request.query) ?? DEFAULT_SORT;
-    const filters = articleFiltersOf(request.query);
-    if (!filters) return { items: [], nextCursor: null, total: 0 };
-    const page = repo.searchArticles(context.db, {
-      level: readerLevel(request),
-      filters,
-      after: cursorOf(request.query.cursor, sort),
-      limit: request.query.limit ?? setting(context, 'news.pageSize'),
-      sort,
-    });
-    return { items: page.items, nextCursor: page.next ? encodeSearchCursor(sort, page.next) : null, total: page.total };
-  });
+      schema: { querystring: ArticleSearchQuery, response: { 200: ArticleSearchSchema } },
+      handler: async (request) => {
+        const sort = sortOf(request.query) ?? DEFAULT_SORT;
+        const filters = articleFiltersOf(request.query);
+        if (!filters) return { items: [], nextCursor: null, total: 0 };
+        const page = repo.searchArticles(context.db, {
+          level: readerLevel(request),
+          filters,
+          after: cursorOf(request.query.cursor, sort),
+          limit: request.query.limit ?? setting(context, 'news.pageSize'),
+          sort,
+        });
+        return { items: page.items, nextCursor: page.next ? encodeSearchCursor(sort, page.next) : null, total: page.total };
+      },
+    }),
 
-  app.get('/api/articles/search-choices', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getSearchChoices', tags: ['articles'], security: SECURITY.viewer,
+    route({
+      method: 'GET', url: '/api/articles/search-choices', auth: 'viewer', writesData: false,
+      operationId: 'getSearchChoices', tag: 'articles',
       summary: 'Lists the categories and civilizations the search form offers: every one with an article the reader may read.',
-      response: { 200: SearchChoicesSchema, ...errorResponses },
-    },
-  }, async (request) => repo.searchChoices(context.db, readerLevel(request)));
+      schema: { response: { 200: SearchChoicesSchema } },
+      handler: async (request) => repo.searchChoices(context.db, readerLevel(request)),
+    }),
 
-  app.get('/api/articles/stats', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getArticleStats', tags: ['articles'], security: SECURITY.viewer,
+    route({
+      method: 'GET', url: '/api/articles/stats', auth: 'viewer', writesData: false,
+      operationId: 'getArticleStats', tag: 'articles',
       summary: 'Counts the articles the reader may read per release month, category, civilization and author.',
-      response: { 200: ArticleStatsSchema, ...errorResponses },
-    },
-  }, async (request) => repo.articleStats(context.db, readerLevel(request), STATS_TOP));
+      schema: { response: { 200: ArticleStatsSchema } },
+      handler: async (request) => repo.articleStats(context.db, readerLevel(request), STATS_TOP),
+    }),
 
-  app.get('/api/authors/:id', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getAuthorPage', tags: ['articles'], security: SECURITY.viewer,
+    route({
+      method: 'GET', url: '/api/authors/:id', auth: 'viewer', writesData: false,
+      operationId: 'getAuthorPage', tag: 'articles',
       summary: 'Returns a member\'s author page: their name and the articles of theirs the reader may read, newest first; 404 when there are none.',
-      params: IdParams,
-      querystring: AuthorPageQuery,
-      response: { 200: AuthorPageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const id = request.params.id.toLowerCase();
-    const level = readerLevel(request);
-    const author = isUuidV4(id) ? repo.authorRecord(context.db, id, level) : null;
-    if (!author) throw new HttpError(404, 'not_found', 'Author not found.');
-    const page = repo.searchArticles(context.db, {
-      level, filters: { authorId: id }, after: cursorOf(request.query.cursor, DEFAULT_SORT), limit: request.query.limit ?? setting(context, 'news.pageSize'), pinnedFirst: false,
-    });
-    return { author, items: page.items, nextCursor: page.next ? encodeSearchCursor(DEFAULT_SORT, page.next) : null };
-  });
+      schema: { params: IdParams, querystring: AuthorPageQuery, response: { 200: AuthorPageSchema } },
+      handler: async (request) => {
+        const id = request.params.id.toLowerCase();
+        const level = readerLevel(request);
+        const author = isUuidV4(id) ? repo.authorRecord(context.db, id, level) : null;
+        if (!author) throw new HttpError(404, 'not_found', 'Author not found.');
+        const page = repo.searchArticles(context.db, {
+          level, filters: { authorId: id }, after: cursorOf(request.query.cursor, DEFAULT_SORT), limit: request.query.limit ?? setting(context, 'news.pageSize'), pinnedFirst: false,
+        });
+        return { author, items: page.items, nextCursor: page.next ? encodeSearchCursor(DEFAULT_SORT, page.next) : null };
+      },
+    }),
 
-  // Absolute links need the app's public address, so without `site.publicUrl` there is no feed (as the HTF
-  // Operations Log's). Built on every request; never cached (SEC-3, the default).
-  app.get('/api/articles.atom', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getArticlesAtom', tags: ['articles'], security: SECURITY.public,
+    // Absolute links need the app's public address, so without `site.publicUrl` there is no feed (as the HTF
+    // Operations Log's). Built on every request; never cached (SEC-3, the default).
+    route({
+      method: 'GET', url: '/api/articles.atom', auth: 'none', writesData: false,
+      operationId: 'getArticlesAtom', tag: 'articles',
       summary: `Returns an Atom feed of the ${ATOM_ENTRIES} most recently published level-0 articles, newest first, linked on site.publicUrl (404 while it is not set).`,
-      response: { 200: binaryResponse('An Atom 1.0 feed (RFC 4287) in UTF-8.', ['application/atom+xml']), ...errorResponses },
-    },
-  }, async (_request, reply) => {
-    const publicUrl = context.config.publicUrl;
-    if (!publicUrl) throw new HttpError(404, 'not_found', 'The Atom feed needs site.publicUrl in config.yaml.');
-    const xml = atomFeed({
-      title: setting(context, 'site.title'), publicUrl, articles: repo.feedArticles(context.db, ATOM_ENTRIES), now: new Date().toISOString(),
-    });
-    reply.header('Content-Type', 'application/atom+xml; charset=utf-8');
-    // A buffer is sent as it is; the response schema only documents it.
-    return reply.send(Buffer.from(xml, 'utf8') as unknown as string);
-  });
+      schema: { response: { 200: binaryResponse('An Atom 1.0 feed (RFC 4287) in UTF-8.', ['application/atom+xml']) } },
+      handler: async (_request, reply) => {
+        const publicUrl = context.config.publicUrl;
+        if (!publicUrl) throw new HttpError(404, 'not_found', 'The Atom feed needs site.publicUrl in config.yaml.');
+        const xml = atomFeed({
+          title: setting(context, 'site.title'), publicUrl, articles: repo.feedArticles(context.db, ATOM_ENTRIES), now: new Date().toISOString(),
+        });
+        reply.header('Content-Type', 'application/atom+xml; charset=utf-8');
+        // A buffer is sent as it is; the response schema only documents it.
+        return reply.send(Buffer.from(xml, 'utf8') as unknown as string);
+      },
+    }),
+  ];
 }

@@ -66,7 +66,7 @@ describe('audit log', () => {
   it('records every non-GET route and every audited GET route, with the right outcome', async () => {
     const test = await server();
     const operationId = await operationIds(test);
-    const audited = test.app.apiRoutes.filter((route) => !route.hidden && (route.method !== 'GET' || route.audit));
+    const audited = test.app.apiRoutes.filter((route) => !route.hide && (route.method !== 'GET' || route.audit));
     assert.ok(audited.length >= 8, `expected all audited routes, got ${audited.length}`);
     for (const url of ['/api/admin/backup', '/api/admin/logs/server/export', '/api/admin/logs/audit/export']) {
       assert.ok(audited.some((route) => route.method === 'GET' && route.url === url), `GET ${url} is audited`);

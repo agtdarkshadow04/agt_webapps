@@ -5,6 +5,7 @@ import type { AppDefinition } from '../../server/app';
 import { resolveCoreConfig } from '../../server/config';
 import type { CoreContext } from '../../server/context';
 import { HttpError } from '../../server/http';
+import { route } from '../../server/route';
 import type { AppStartup } from '../../server/startup';
 import { NOTES, settings } from './notesApp';
 
@@ -28,7 +29,6 @@ export const EXAMPLE: AppDefinition<ExampleContext> & AppStartup<ExampleContext>
   api: { title: 'Example API', description: 'An example.', tags: [] },
   errorResponses,
   fieldError: (field, code, label, params) => ({ field, code, message: `${label}: ${code}`, params }),
-  authentication: () => ({ mode: () => null, authenticate: () => undefined }),
   embedPages: () => [
     { path: '/embed', file: 'embed.html', allowedOrigins: ['https://example.org'] },
     { path: '/closed', file: 'closed.html', allowedOrigins: [] },
@@ -38,20 +38,38 @@ export const EXAMPLE: AppDefinition<ExampleContext> & AppStartup<ExampleContext>
     if (after === 'Fail') throw new Error('The change failed');
     settingsChanges.push({ before: before['site.title'], after });
   },
-  register: (app) => {
-    app.get('/api/broken', { config: { writesData: false } }, () => { throw new Error('It broke'); });
-    app.get('/api/limited', { config: { writesData: false, rateLimit: { max: 1, timeWindow: 60_000 } } }, () => ({ ok: true }));
-    app.get('/api/refused', { config: { writesData: false } }, () => { throw new HttpError(409, 'conflict', 'Changed.', undefined, { version: 2 }); });
-    app.post('/api/notes', {
-      config: { writesData: false },
+  routes: () => [
+    route({
+      method: 'GET', url: '/api/broken', auth: 'none', writesData: false,
+      operationId: 'break', tag: 'example', summary: 'Always fails.',
+      schema: { response: { 200: Type.Object({}) } },
+      handler: () => { throw new Error('It broke'); },
+    }),
+    route({
+      method: 'GET', url: '/api/limited', auth: 'none', writesData: false, rateLimit: 'login',
+      operationId: 'getLimited', tag: 'example', summary: 'Counts its requests.',
+      schema: { response: { 200: Type.Object({ ok: Type.Boolean() }) } },
+      handler: () => ({ ok: true }),
+    }),
+    route({
+      method: 'GET', url: '/api/refused', auth: 'none', writesData: false,
+      operationId: 'getRefused', tag: 'example', summary: 'Always refuses.',
+      schema: { response: { 200: Type.Object({}) } },
+      handler: () => { throw new HttpError(409, 'conflict', 'Changed.', undefined, { version: 2 }); },
+    }),
+    route({
+      method: 'POST', url: '/api/notes', auth: 'none', csrf: true, writesData: false,
+      operationId: 'createNote', tag: 'example', summary: 'Checks a note.',
       schema: {
         body: Type.Object({
           text: Type.String({ minLength: 1, maxLength: 5 }), code: Type.Optional(Type.String({ minLength: 3 })),
           count: Type.Optional(Type.Integer({ minimum: 1, maximum: 9 })), tags: Type.Optional(Type.Array(Type.String(), { maxItems: 1 })),
         }, { additionalProperties: false }),
+        response: { 200: Type.Object({ ok: Type.Boolean() }) },
       },
-    }, () => ({ ok: true }));
-  },
+      handler: () => ({ ok: true }),
+    }),
+  ],
   // The test's "config.yaml" is JSON with the port and the data directory.
   loadConfig: (filePath) => {
     const text = readFileSync(filePath, 'utf8');

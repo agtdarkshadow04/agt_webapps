@@ -3,17 +3,17 @@
  * LOG-22). The authentication hook checks the session and the CSRF header.
  * There is deliberately no route that changes or deletes audit entries.
  */
-import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FastifyReply } from 'fastify';
 import { Type } from '@sinclair/typebox';
-import type { TSchema } from '@sinclair/typebox';
 import type { Readable } from 'node:stream';
 import { setAudit } from './audit';
 import type { CoreContext } from './context';
 import { HttpError } from './http';
 import { AUDIT_LOG_COLUMNS, SERVER_LOG_COLUMNS, decodeCursor, exportFileName, exportStream } from './logs';
 import type { AuditLogFilters, ServerLogFilters } from './logs';
-import { SECURITY, binaryResponse } from './openapi';
+import { binaryResponse } from './openapi';
+import { route } from './route';
+import type { RouteDefinition } from './route';
 import { NoContent, Nullable, Timestamp, Uuid } from './schemas';
 
 const Details = Type.Record(Type.String(), Type.Unknown(), { description: 'JSON summary; never secrets or bulk content.' });
@@ -130,102 +130,84 @@ function sendExport(reply: FastifyReply, app: string, kind: 'server' | 'audit', 
   return reply.send(stream as unknown as string);
 }
 
-export function registerLogRoutes(
-  fastify: FastifyInstance, context: CoreContext,
-  /** The error responses every route of the app declares (API-11). */
-  { errorResponses }: { errorResponses: { default: TSchema } },
-): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
+export function logRoutes(context: CoreContext): RouteDefinition[] {
+  return [
+    // ------------------------------------------------------------- server log
+    route({
+      method: 'GET', url: '/api/admin/logs/server', auth: 'admin', writesData: false,
+      operationId: 'listServerLog', tag: 'logs',
+      summary: 'Lists server log entries, newest first.',
+      schema: { querystring: ServerLogQuerySchema, response: { 200: ServerLogPageSchema } },
+      handler: async (request) =>
+        context.logs.listServer(serverFilters(request.query), request.query.limit ?? 50, cursorFrom(request.query.cursor)),
+    }),
 
-  // ------------------------------------------------------------- server log
+    route({
+      method: 'GET', url: '/api/admin/logs/server/export', auth: 'admin', writesData: false, audit: true,
+      operationId: 'exportServerLog', tag: 'logs',
+      summary: 'Downloads the filtered server log as JSON Lines or CSV.',
+      schema: { querystring: ServerLogExportQuerySchema, response: { 200: exportResponse } },
+      handler: async (request, reply) => {
+        const format = request.query.format ?? 'jsonl';
+        const filters = serverFilters(request.query);
+        setAudit(request, { targetType: 'server_log', details: { format, filters: usedFilters(filters) } });
+        return sendExport(reply, context.config.app, 'server', format, exportStream(context.logs.iterateServer(filters), SERVER_LOG_COLUMNS, format));
+      },
+    }),
 
-  app.get('/api/admin/logs/server', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listServerLog', tags: ['logs'], summary: 'Lists server log entries, newest first.',
-      security: SECURITY.adminRead,
-      querystring: ServerLogQuerySchema,
-      response: { 200: ServerLogPageSchema, ...errorResponses },
-    },
-  }, async (request) =>
-    context.logs.listServer(serverFilters(request.query), request.query.limit ?? 50, cursorFrom(request.query.cursor)));
-
-  app.get('/api/admin/logs/server/export', {
-    config: { writesData: false, audit: true },
-    schema: {
-      operationId: 'exportServerLog', tags: ['logs'], summary: 'Downloads the filtered server log as JSON Lines or CSV.',
-      security: SECURITY.adminRead,
-      querystring: ServerLogExportQuerySchema,
-      response: { 200: exportResponse, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const format = request.query.format ?? 'jsonl';
-    const filters = serverFilters(request.query);
-    setAudit(request, { targetType: 'server_log', details: { format, filters: usedFilters(filters) } });
-    return sendExport(reply, context.config.app, 'server', format, exportStream(context.logs.iterateServer(filters), SERVER_LOG_COLUMNS, format));
-  });
-
-  app.get('/api/admin/logs/server/summary', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getServerLogSummary', tags: ['logs'],
+    route({
+      method: 'GET', url: '/api/admin/logs/server/summary', auth: 'admin', writesData: false,
+      operationId: 'getServerLogSummary', tag: 'logs',
       summary: 'Counts the warnings and errors written since the server log was last opened.',
-      security: SECURITY.adminRead,
-      response: { 200: ServerLogSummarySchema, ...errorResponses },
-    },
-  }, async () => context.logs.serverSummary());
+      schema: { response: { 200: ServerLogSummarySchema } },
+      handler: async () => context.logs.serverSummary(),
+    }),
 
-  app.post('/api/admin/logs/server/seen', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'markServerLogSeen', tags: ['logs'], summary: 'Marks every server log entry written so far as seen.',
-      security: SECURITY.adminWrite,
-      response: { 200: ServerLogSummarySchema, ...errorResponses },
-    },
-  }, async (request) => {
-    context.logs.markServerSeen();
-    setAudit(request, { targetType: 'server_log' });
-    return context.logs.serverSummary();
-  });
+    route({
+      method: 'POST', url: '/api/admin/logs/server/seen', auth: 'admin', writesData: false,
+      operationId: 'markServerLogSeen', tag: 'logs',
+      summary: 'Marks every server log entry written so far as seen.',
+      schema: { response: { 200: ServerLogSummarySchema } },
+      handler: async (request) => {
+        context.logs.markServerSeen();
+        setAudit(request, { targetType: 'server_log' });
+        return context.logs.serverSummary();
+      },
+    }),
 
-  app.delete('/api/admin/logs/server', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'clearServerLog', tags: ['logs'], summary: 'Deletes every server log entry. The audit log cannot be cleared.',
-      security: SECURITY.adminWrite,
-      response: { 204: NoContent, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const deleted = context.logs.clearServer();
-    setAudit(request, { targetType: 'server_log', details: { deleted } });
-    return reply.status(204).send(null);
-  });
+    route({
+      method: 'DELETE', url: '/api/admin/logs/server', auth: 'admin', writesData: false,
+      operationId: 'clearServerLog', tag: 'logs',
+      summary: 'Deletes every server log entry. The audit log cannot be cleared.',
+      schema: { response: { 204: NoContent } },
+      handler: async (request, reply) => {
+        const deleted = context.logs.clearServer();
+        setAudit(request, { targetType: 'server_log', details: { deleted } });
+        return reply.status(204).send(null);
+      },
+    }),
 
-  // ------------------------------------------------------------- audit log
+    // ------------------------------------------------------------- audit log
+    route({
+      method: 'GET', url: '/api/admin/logs/audit', auth: 'admin', writesData: false,
+      operationId: 'listAuditLog', tag: 'logs',
+      summary: 'Lists audit log entries, newest first.',
+      schema: { querystring: AuditLogQuerySchema, response: { 200: AuditLogPageSchema } },
+      handler: async (request) =>
+        context.logs.listAudit(auditFilters(request.query), request.query.limit ?? 50, cursorFrom(request.query.cursor)),
+    }),
 
-  app.get('/api/admin/logs/audit', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listAuditLog', tags: ['logs'], summary: 'Lists audit log entries, newest first.',
-      security: SECURITY.adminRead,
-      querystring: AuditLogQuerySchema,
-      response: { 200: AuditLogPageSchema, ...errorResponses },
-    },
-  }, async (request) =>
-    context.logs.listAudit(auditFilters(request.query), request.query.limit ?? 50, cursorFrom(request.query.cursor)));
-
-  app.get('/api/admin/logs/audit/export', {
-    config: { writesData: false, audit: true },
-    schema: {
-      operationId: 'exportAuditLog', tags: ['logs'], summary: 'Downloads the filtered audit log as JSON Lines or CSV.',
-      security: SECURITY.adminRead,
-      querystring: AuditLogExportQuerySchema,
-      response: { 200: exportResponse, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const format = request.query.format ?? 'jsonl';
-    const filters = auditFilters(request.query);
-    setAudit(request, { targetType: 'audit_log', details: { format, filters: usedFilters(filters) } });
-    return sendExport(reply, context.config.app, 'audit', format, exportStream(context.logs.iterateAudit(filters), AUDIT_LOG_COLUMNS, format));
-  });
+    route({
+      method: 'GET', url: '/api/admin/logs/audit/export', auth: 'admin', writesData: false, audit: true,
+      operationId: 'exportAuditLog', tag: 'logs',
+      summary: 'Downloads the filtered audit log as JSON Lines or CSV.',
+      schema: { querystring: AuditLogExportQuerySchema, response: { 200: exportResponse } },
+      handler: async (request, reply) => {
+        const format = request.query.format ?? 'jsonl';
+        const filters = auditFilters(request.query);
+        setAudit(request, { targetType: 'audit_log', details: { format, filters: usedFilters(filters) } });
+        return sendExport(reply, context.config.app, 'audit', format, exportStream(context.logs.iterateAudit(filters), AUDIT_LOG_COLUMNS, format));
+      },
+    }),
+  ];
 }
