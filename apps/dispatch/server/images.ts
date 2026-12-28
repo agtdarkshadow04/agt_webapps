@@ -26,9 +26,10 @@ import { errorResponses } from './openapi';
 import { getAdmin } from '@agt/core/server/repository/admin';
 import * as repo from './repository';
 import type { UploadListItem, UploadPosition, UploadRecord, UploadUse } from './repository';
+import { NoContent } from '@agt/core/server/schemas';
 import {
   AdminImageListQuery, AdminImagePageSchema, IdParams, ImageCleanupSchema, ImageSummarySchema, MemberImageListQuery,
-  MemberImagePageSchema, NoContent, UploadFormSchema, UploadSchema,
+  MemberImagePageSchema, UploadFormSchema, UploadSchema,
 } from './schemas';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';

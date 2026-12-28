@@ -107,3 +107,9 @@ export function defineSettings<Definitions extends Record<string, SettingDefinit
 
   return { keys, isDefinedInConfig, settingStates, setting, settingOrDefault, checkSettingChanges, retentionLimits, backupLimits };
 }
+
+/** An app's settings functions, whatever its settings are. */
+export type AppSettings = Omit<ReturnType<typeof defineSettings<Record<string, SettingDefinition>>>, 'setting' | 'settingOrDefault'>;
+
+/** Every setting's effective value by key. */
+export type SettingValues = Readonly<Record<string, unknown>>;

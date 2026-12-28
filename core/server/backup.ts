@@ -12,7 +12,7 @@ import { asOperationOwner } from './dataWrite';
 import { syncDirectories, syncFile } from './durable';
 import { parseStoredHash } from './passwords';
 import { getAdmin } from './repository/admin';
-import type { SettingsContext } from './settings';
+import type { AppSettings } from './settings';
 import { missingTables, runMigrations, schemaVersion } from './sqlite';
 import type { Db, Migration } from './sqlite';
 import { openSafeZip, writeZip, ZipRejectedError } from './zip';
@@ -30,11 +30,7 @@ export interface BackupDefinition {
   /** Tables with sessions besides `sessions`. They are never backed up, and a restore empties them (BAK-2, MEM-9). */
   sessionTables?: string[];
   /** The app's settings functions, from `defineSettings()`. */
-  settings: {
-    keys: string[];
-    isDefinedInConfig: (context: SettingsContext, key: string) => boolean;
-    backupLimits: (context: SettingsContext) => { maxEntries: number; maxUncompressedBytes: number; maxZipBytes: number };
-  };
+  settings: AppSettings;
   /** Rows per content table, for the restore report. */
   contentCounts: (db: Db) => Record<string, number>;
   /** Left out by an app without uploads. */

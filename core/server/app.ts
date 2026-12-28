@@ -27,16 +27,16 @@ import type { FieldErrorBuilder } from './errorHandler';
 import { NO_STORE, registerHeaders } from './headers';
 import type { EmbedPage } from './headers';
 import { HttpError } from './http';
+import { registerLogRoutes } from './logRoutes';
 import { createLogger, scheduleRetention } from './logs';
-import type { RetentionLimits } from './logs';
 import { SECURITY, registerOpenApi } from './openapi';
 import type { ApiDescription } from './openapi';
 import { isRecoveryRequest, signedInAdmin } from './session';
-import type { SettingsContext } from './settings';
+import type { SettingValues } from './settings';
+import { registerSettingsRoutes } from './settingsRoutes';
 
 /** Everything the core needs to know about an app: what a backup needs, and what is here. */
 export interface AppDefinition<Context extends CoreContext = CoreContext> extends BackupDefinition {
-  settings: BackupDefinition['settings'] & { retentionLimits: (context: SettingsContext) => RetentionLimits };
   /** What the API document says about the app (API-10). */
   api: ApiDescription;
   /** The error responses every route of the app declares (API-11). */
@@ -44,6 +44,11 @@ export interface AppDefinition<Context extends CoreContext = CoreContext> extend
   fieldError: FieldErrorBuilder;
   /** The app's own authentication modes. The Admin's routes are the core's. */
   authentication: (context: Context) => AppAuthentication<string>;
+  /**
+   * Does what has to follow a settings change, in the same transaction, such as ending sessions. `before` holds the
+   * values until now; if it throws, nothing is changed.
+   */
+  onSettingsChange?: (context: Context, before: SettingValues) => void;
   /** Adds the app's routes and jobs. */
   register: (app: FastifyInstance, context: Context) => void | Promise<void>;
   /** Pages other sites may show in a frame. Left out by an app without one. */
@@ -122,6 +127,8 @@ export async function buildApp<Context extends CoreContext>(
     return { status: 'ok' as const };
   });
   await registerAdminAuth(app, context, { errorResponses, fieldError });
+  registerSettingsRoutes(app, context, definition);
+  registerLogRoutes(app, context, { errorResponses });
   registerBackupRoutes(app, context, definition, { errorResponses });
 
   await definition.register(app, context);

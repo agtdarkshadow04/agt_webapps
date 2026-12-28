@@ -16,6 +16,5 @@ export interface AppContext extends CoreContext {
 }
 
 /** Dispatch's settings, read with the core's precedence: config file, then dashboard, then default. */
-export const {
-  keys: SETTING_KEYS, isDefinedInConfig, settingStates, setting, settingOrDefault, checkSettingChanges, retentionLimits, backupLimits,
-} = defineSettings(EDITABLE_SETTINGS);
+export const SETTINGS = defineSettings(EDITABLE_SETTINGS);
+export const { setting } = SETTINGS;

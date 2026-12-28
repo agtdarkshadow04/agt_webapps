@@ -14,10 +14,11 @@ import { AdminMemberService, MemberAuthService } from './members';
 import type { MemberSessionResult } from './members';
 import { SECURITY } from '@agt/core/server/openapi';
 import { errorResponses } from './openapi';
+import { NoContent } from '@agt/core/server/schemas';
 import {
   AdminMemberSchema, IamLoginSchema, IamStatusSchema, MemberCreateSchema, MemberListQuery, MemberLoginSchema,
   MemberPageSchema, MemberPasswordChangeSchema, MemberPasswordSchema, MemberReplaceSchema, MemberResultSchema,
-  MemberLogoutSchema, MemberSessionSchema, NoContent,
+  MemberLogoutSchema, MemberSessionSchema,
 } from './schemas';
 import { toMemberSession } from './repository';
 import { clearMemberCookie, memberTokenHash, setMemberCookie } from './session';
