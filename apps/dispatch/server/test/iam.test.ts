@@ -6,7 +6,8 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { ConfigError } from '@agt/core/server/config';
 import { parseConfigText, resolveConfig } from '../config';
 import { IamClient, parseExpiresIn } from '../iam';
-import { logStartup } from '../startup';
+import { logStartup } from '@agt/core/server/startup';
+import { DISPATCH } from '../app';
 import { MEMBER_SESSION_COOKIE } from '../session';
 import { CSRF, cookieFrom, createTestServer, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -424,7 +425,7 @@ describe('the startup warning (IAM-1)', () => {
     const test = await server({ config: 'iam:\n  enabled: true\n  appId: app07\n', apiKey: null });
     const warnings: { data: Record<string, unknown>; message: string }[] = [];
     const log = { info: () => {}, warn: (data: Record<string, unknown>, message: string) => warnings.push({ data, message }) };
-    logStartup(log as never, test.context, { migrations: [], logMigrations: [], address: 'http://127.0.0.1:8084' });
+    logStartup(log as never, DISPATCH, test.context, { migrations: [], logMigrations: [], address: 'http://127.0.0.1:8084' });
     const warning = warnings.find((entry) => entry.message.startsWith('AGT sign-in'))!;
     assert.equal(warning.message, 'AGT sign-in is on but not available: set iam.baseUrl, AGT_DISPATCH_IAM_API_KEY.');
     assert.equal(warning.data.source, 'config');

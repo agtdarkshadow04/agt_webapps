@@ -14,7 +14,8 @@ import {
   sendDueMessages, staffPayload,
 } from '../discord';
 import { listCategories } from '../repository';
-import { logStartup } from '../startup';
+import { logStartup } from '@agt/core/server/startup';
+import { DISPATCH } from '../app';
 import { CSRF, createMember, createTestServer, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
@@ -174,7 +175,7 @@ describe('the status (DSC-1, DSC-5)', () => {
     const { test } = await world({ config: 'discord:\n  staff:\n    enabled: true\n', urls: false });
     const warnings: { data: Record<string, unknown>; message: string }[] = [];
     const log = { info: () => {}, warn: (data: Record<string, unknown>, message: string) => warnings.push({ data, message }) };
-    logStartup(log as never, test.context, { migrations: [], logMigrations: [], address: 'http://127.0.0.1:8084' });
+    logStartup(log as never, DISPATCH, test.context, { migrations: [], logMigrations: [], address: 'http://127.0.0.1:8084' });
     const discordWarnings = warnings.filter((entry) => entry.message.startsWith('Discord'));
     assert.deepEqual(discordWarnings.map((entry) => entry.message),
       ['Discord (staff) is on but not available: set AGT_DISPATCH_DISCORD_STAFF_WEBHOOK_URL, site.publicUrl.']);

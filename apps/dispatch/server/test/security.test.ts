@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { after, describe, it } from 'node:test';
 import { DEFAULT_HOST } from '@agt/core/server/config';
 import { parseConfigText, resolveConfig } from '../config';
-import { readSetupPassword } from '../startup';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
@@ -59,21 +58,6 @@ describe('password hashes (AUTH-2)', () => {
 });
 
 describe('setup password and username (AUTH-3, AUTH-5)', () => {
-  it('stops startup for a setup password longer than 1024 characters while no admin exists', () => {
-    const long = 'x'.repeat(1025);
-    assert.match(readSetupPassword(long, false).error ?? '', /AGT_DISPATCH_SETUP_PASSWORD is longer than 1024 characters/);
-    assert.equal(readSetupPassword(long, true).error, null, 'only warned about once the admin exists');
-    assert.equal(readSetupPassword('x'.repeat(1024), false).error, null);
-    // Characters are Unicode code points: 1024 emoji are 2048 UTF-16 code units.
-    assert.equal(readSetupPassword('😀'.repeat(1024), false).error, null);
-    assert.notEqual(readSetupPassword('😀'.repeat(1025), false).error, null);
-    // Measured as read from the environment, before trimming.
-    assert.notEqual(readSetupPassword(` ${'x'.repeat(1024)}`, false).error, null);
-    assert.deepEqual(readSetupPassword('   ', false), { value: null, error: null });
-    assert.deepEqual(readSetupPassword(undefined, false), { value: null, error: null });
-    assert.deepEqual(readSetupPassword(`  ${SETUP_PASSWORD} `, false), { value: SETUP_PASSWORD, error: null });
-  });
-
   it('requires a trimmed username of 1–64 characters and caps request fields', async () => {
     const test = await server();
     const setup = (payload: Record<string, unknown>) => test.app.inject({

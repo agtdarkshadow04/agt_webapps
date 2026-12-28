@@ -1,8 +1,8 @@
 /**
  * The embed (#12, plan §8, spec §10.11): the one page other sites may frame, on the origins `embed.allowedOrigins`
  * lists, and its one API read. The read is public (`auth: 'none'`): it never reads a cookie and always reads at level
- * 0, so the embed shows only what a visitor may read, whoever looks at it (EMB-1). `app.ts` serves the page at
- * `/embed` and sets its framing headers with `embedContentSecurityPolicy()` (EMB-2).
+ * 0, so the embed shows only what a visitor may read, whoever looks at it (EMB-1). The core serves
+ * the page at `/embed` with its framing headers (EMB-2), as `app.ts` tells it to.
  */
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
@@ -18,11 +18,6 @@ import { EmbedHeadlinesQuery, EmbedHeadlinesSchema } from './schemas';
 
 /** The path of the embed page (EMB-1): the only response whose `frame-ancestors` may differ from `'none'`. */
 export const EMBED_PATH = '/embed';
-
-/** The Content-Security-Policy of the `/embed` document: SEC-1's, with `frame-ancestors` naming the allowed origins. */
-export function embedContentSecurityPolicy(policy: string, origins: readonly string[]): string {
-  return policy.replace("frame-ancestors 'none'", `frame-ancestors ${origins.join(' ')}`);
-}
 
 export function registerEmbedRoutes(appInstance: FastifyInstance, context: AppContext): void {
   const app = appInstance.withTypeProvider<TypeBoxTypeProvider>();

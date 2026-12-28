@@ -14,7 +14,8 @@ import { MIGRATIONS, openDatabase } from '../db';
 import type { Migration } from '@agt/core/server/sqlite';
 import { LOG_MIGRATIONS, LogStore, createLogger, runRetention } from '@agt/core/server/logs';
 import type { NewAuditEntry } from '@agt/core/server/logs';
-import { logStartup } from '../startup';
+import { logStartup } from '@agt/core/server/startup';
+import { DISPATCH } from '../app';
 import { openSafeZip } from '@agt/core/server/zip';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -263,7 +264,7 @@ describe('server log', () => {
     const sink = new Writable({ write(chunk, _encoding, done) { stdout += String(chunk); done(); } });
     try {
       const logger = createLogger(logs, 'debug', sink);
-      logStartup(logger, context, { migrations, logMigrations, address: 'http://127.0.0.1:8084' });
+      logStartup(logger, DISPATCH, context, { migrations, logMigrations, address: 'http://127.0.0.1:8084' });
       logger.debug('only on stdout');
       const entries = logs.listServer({}, 200).items;
       assert.equal(entries.filter((entry) => entry.source === 'migrations').length, MIGRATIONS.length + LOG_MIGRATIONS.length);

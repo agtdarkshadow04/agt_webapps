@@ -178,6 +178,9 @@ export function checkIamBaseUrl(value: string): string {
 
 export const parseConfigText = (text: string): ConfigFile => parseConfig(ConfigFileSchema, text);
 
+/** The app's package name: its variables, cookies and files are named after it (NAME-2). */
+export const APP_NAME = 'agt-dispatch';
+
 /** The app's port in the spec's app registry (§2.1). */
 export const DEFAULT_PORT = 8084;
 
@@ -189,7 +192,7 @@ export function resolveConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): ResolvedConfig {
   return {
-    ...resolveCoreConfig(file, rawText, filePath, { app: 'agt-dispatch', port: DEFAULT_PORT, envHost: env.AGT_DISPATCH_SERVER_HOST, baseDir }),
+    ...resolveCoreConfig(file, rawText, filePath, { app: APP_NAME, port: DEFAULT_PORT, envHost: env.AGT_DISPATCH_SERVER_HOST, baseDir }),
     iam: {
       baseUrl: file.iam?.baseUrl === undefined ? null : checkIamBaseUrl(file.iam.baseUrl),
       appId: file.iam?.appId ?? null,
@@ -211,7 +214,7 @@ export function resolveConfig(
  * Loads and validates the config file. A missing file means "all defaults".
  * Relative storage paths resolve against the working directory.
  */
-export function loadConfig(filePath: string): ResolvedConfig {
+export function loadConfig(filePath: string, env: NodeJS.ProcessEnv): ResolvedConfig {
   const rawText = readConfigText(filePath);
-  return resolveConfig(rawText === null ? {} : parseConfigText(rawText), rawText, filePath);
+  return resolveConfig(rawText === null ? {} : parseConfigText(rawText), rawText, filePath, process.cwd(), env);
 }

@@ -11,22 +11,8 @@ import { build } from 'esbuild';
 import { SCHEMA_VERSION, openDatabase } from '../db';
 import { LOG_SCHEMA_VERSION } from '@agt/core/server/logs';
 import { restoreMarkerPath, saveRestoreMarkerId, writeRestoreMarker } from '@agt/core/server/restoreMarker';
-import { refusalMessage } from '../startup';
 
 // SRV-8: the server refuses to start with exit code 1 and one clear line, never a stack trace.
-
-describe('refusalMessage (SRV-8)', () => {
-  it('gives the reason on one line, without a stack trace', () => {
-    const error = new Error('Main database schema version 99 is newer than this application supports (1).\n    at x');
-    assert.equal(refusalMessage(error), 'Refusing to start: Main database schema version 99 is newer than this application supports (1).');
-    assert.equal(refusalMessage('A restore failed.'), 'Refusing to start: A restore failed.');
-  });
-
-  it('names the address for a port it cannot listen on', () => {
-    const error = Object.assign(new Error('listen EADDRINUSE: address already in use'), { code: 'EADDRINUSE' });
-    assert.equal(refusalMessage(error, { host: '127.0.0.1', port: 8084 }), 'Refusing to start: cannot listen on 127.0.0.1:8084 (EADDRINUSE).');
-  });
-});
 
 describe('the server process (SRV-8)', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-startup-'));

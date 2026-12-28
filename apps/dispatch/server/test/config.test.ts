@@ -24,13 +24,13 @@ describe('config.yaml validation', () => {
 
   it('uses defaults when the file is missing or empty', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-config-'));
-    const missing = loadConfig(path.join(dir, 'missing.yaml'));
+    const missing = loadConfig(path.join(dir, 'missing.yaml'), {});
     assert.equal(missing.rawText, null);
     assert.equal(missing.port, 8084, 'the registry port (§2.1)');
     assert.equal(DEFAULT_PORT, 8084);
     assert.equal(path.basename(missing.databaseFile), 'agt-dispatch.sqlite');
     writeFileSync(path.join(dir, 'config.yaml'), '# only comments\n');
-    assert.deepEqual(loadConfig(path.join(dir, 'config.yaml')).file, {});
+    assert.deepEqual(loadConfig(path.join(dir, 'config.yaml'), {}).file, {});
   });
 
   it('ships an example config that parses and documents every dashboard setting', () => {
