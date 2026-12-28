@@ -10,7 +10,7 @@ import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
 import { nameKey } from '@agt/core/lib/validation';
 import type { ArticleSort, ListFilters, ListSort } from '../src/lib/articleList';
-import type { Article, ArticleInput, ArticleListItem, Flag } from '../src/lib/articles';
+import type { Article, ArticleInput, ArticleListItem, ArticleVersion, Flag, VersionItem } from '../src/lib/articles';
 import type { Tag, TagInput } from '../src/lib/tags';
 
 /** What an image belongs to: an article as it is, or only its earlier versions of one security level. */
@@ -35,8 +35,9 @@ const LIST_COLUMNS = `a.id, a.title, a.security_level AS securityLevel, a.pinned
   (SELECT json_group_array(json_object('id', t.id, 'name', t.name, 'color', t.color) ORDER BY has.position)
     FROM article_tags has JOIN tags t ON t.id = has.tag_id WHERE has.article_id = a.id) AS tags`;
 
-const itemOf = <Item extends Flags & { tags: string }>(row: Item) =>
-  ({ ...row, tags: JSON.parse(row.tags) as Tag[], pinned: row.pinned === 1, protected: row.protected === 1, verified: row.verified === 1 });
+type FromRow<Item> = Omit<Item, Flag | 'tags'> & Record<Flag, boolean> & { tags: Tag[] };
+const itemOf = <Item extends Flags & { tags: string }>({ tags, pinned, protected: guarded, verified, ...row }: Item): FromRow<Item> =>
+  ({ ...row, tags: JSON.parse(tags) as Tag[], pinned: pinned === 1, protected: guarded === 1, verified: verified === 1 });
 
 /** An article that a reader of this level may read. */
 export function getArticle(db: Db, id: string, level: number): Article | null {
@@ -129,6 +130,27 @@ function keepVersion(db: Db, id: string): Article {
   return article;
 }
 
+const VERSION_COLUMNS = `r.version, r.version = a.version AS current, r.title, r.security_level AS securityLevel, r.pinned, r.protected, r.verified,
+  r.revised_by_name AS updatedBy, r.created_at AS updatedAt,
+  (SELECT json_group_array(json_object('id', t.id, 'name', t.name, 'color', t.color) ORDER BY has.key)
+    FROM json_each(r.tags) has JOIN tags t ON t.id = has.value) AS tags`;
+/** A version is read at its own level: lowering an article's level shows nobody what it said before. */
+const READABLE_VERSIONS = 'FROM article_revisions r JOIN articles a ON a.id = r.article_id WHERE r.article_id = @id AND r.security_level <= @level';
+
+type VersionRow<Item extends VersionItem> = Omit<Item, Flag | 'tags' | 'current'> & Flags & { tags: string; current: number };
+
+/** Newest first, those before the version `before`. */
+export function listVersions(db: Db, id: string, { level, before, limit }: { level: number; before: number | null; limit: number }): VersionItem[] {
+  const rows = db.prepare(`SELECT ${VERSION_COLUMNS} ${READABLE_VERSIONS} ${before === null ? '' : 'AND r.version < @before'} ORDER BY r.version DESC LIMIT @limit`)
+    .all({ id, level, limit, ...(before !== null && { before }) }) as VersionRow<VersionItem>[];
+  return rows.map((row) => ({ ...itemOf(row), current: row.current === 1 }));
+}
+
+export function getVersion(db: Db, id: string, version: number, level: number): ArticleVersion | null {
+  const row = db.prepare(`SELECT ${VERSION_COLUMNS}, r.body ${READABLE_VERSIONS} AND r.version = @version`).get({ id, level, version }) as VersionRow<ArticleVersion> | undefined;
+  return row ? { ...itemOf(row), current: row.current === 1 } : null;
+}
+
 const EXCERPT_LENGTH = 240;
 
 function indexWords(db: Db, id: string, { title, body }: Pick<ArticleInput, 'title' | 'body'>) {
@@ -163,6 +185,25 @@ export function updateArticle(db: Db, id: string, version: number, { title, body
   if (changes === 0) return null;
   indexWords(db, id, { title, body });
   setTags(db, id, tagIds);
+  return keepVersion(db, id);
+}
+
+/** Makes the article what it was in `earlier`, as a new version. Null if it is no longer at this version. */
+export function restoreVersion(db: Db, id: string, version: number, earlier: ArticleVersion, writer: Writer): Article | null {
+  assertDataWrite('restoreVersion');
+  const { title, body, securityLevel, tags } = earlier;
+  const { changes } = db.prepare(`UPDATE articles SET title = @title, body = @body, excerpt = @excerpt, security_level = @securityLevel,
+      pinned = @pinned, protected = @protected, verified = @verified,
+      updated_by = @writer, updated_by_name = @name, updated_at = @now, version = version + 1
+    WHERE id = @id AND version = @version`)
+    .run({
+      id, version, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), securityLevel,
+      pinned: Number(earlier.pinned), protected: Number(earlier.protected), verified: Number(earlier.verified),
+      writer: writer.id, name: writer.displayName, now: new Date().toISOString(),
+    });
+  if (changes === 0) return null;
+  indexWords(db, id, { title, body });
+  setTags(db, id, tags.map((tag) => tag.id));
   return keepVersion(db, id);
 }
 

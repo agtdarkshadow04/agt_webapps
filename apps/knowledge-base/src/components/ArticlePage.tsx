@@ -6,7 +6,7 @@ import { errorText } from '@agt/core/lib/errors';
 import type { MemberSession } from '@agt/core/lib/members';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
-import { CheckIcon, LockIcon, PenIcon, PinIcon, TrashIcon } from '@agt/core/ui/Icons';
+import { CheckIcon, HistoryIcon, LockIcon, PenIcon, PinIcon, TrashIcon } from '@agt/core/ui/Icons';
 import { MenuButton } from '@agt/core/ui/MenuButton';
 import { QuietLink } from '@agt/core/ui/QuietButton';
 import { Reader } from '@agt/core/ui/Reader';
@@ -31,12 +31,13 @@ interface ArticlePageProps {
   pinned: boolean;
   onPin: (pinned: boolean) => void;
   onEdit: () => void;
+  onHistory: () => void;
   onDeleted: () => void;
   onHome: () => void;
 }
 
 /** One article, on the core's reading page. */
-export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pinned, onPin, onEdit, onDeleted, onHome }: ArticlePageProps) {
+export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pinned, onPin, onEdit, onHistory, onDeleted, onHome }: ArticlePageProps) {
   const [article, setArticle] = useState<Article | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [asking, setAsking] = useState(false);
@@ -86,6 +87,7 @@ export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pi
         actions={member && (
           <>
             {canEdit(member, article) && <QuietLink icon={<PenIcon />} label={t.editArticle} main href={viewHref({ kind: 'write', id })} onNavigate={onEdit} />}
+            <QuietLink icon={<HistoryIcon />} label={t.history} href={viewHref({ kind: 'history', id })} onNavigate={onHistory} />
             {isModerator(member) && (
               <MenuButton label={t.moreActions} groups={[
                 [

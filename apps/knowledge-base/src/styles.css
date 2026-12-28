@@ -178,3 +178,109 @@
 .tag-rows li > span:last-child {
   flex: none;
 }
+
+/* The history of an article: its versions beside what changed between two of them. */
+.version-select {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.version-select select {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.history {
+  margin: 1.2rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.history h2,
+.history h3 {
+  margin: 0 0 0.8rem;
+  color: var(--agt-orange);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.version-list {
+  max-height: 70vh;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.version-list button {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  border: 0;
+  border-left: 2px solid var(--line);
+  color: var(--text);
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.version-list button:hover {
+  background: var(--surface-soft);
+}
+
+.version-list button[aria-current] {
+  border-left-color: var(--agt-orange);
+  background: var(--surface-soft);
+}
+
+.version-list button > span:last-child {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.version-facts {
+  width: 100%;
+  margin-bottom: 1.2rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.version-facts th,
+.version-facts td {
+  padding: 0.5rem 0.6rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.version-facts th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .version-list {
+    max-height: 16rem;
+  }
+}

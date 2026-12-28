@@ -9,7 +9,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | --- | --- | --- |
 | 1 | Articles: reading, searching, writing, security levels, and what Moderators set | Done |
 | 2 | Tags with their colours, the list's filters, and rows instead of cards | Done |
-| 3 | History: earlier versions, comparing and restoring them | |
+| 3 | History: earlier versions, comparing and restoring them | Done |
 | 4 | Thumbnails, sharing and downloads | |
 | 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | |
 | 6 | Moving the data from PostgreSQL | |
@@ -23,13 +23,13 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Security levels | 0 to 5 decide what a member reads and which level they may give. Visitors read 0. Nothing hints at an article above the reader's level | Yes |
 | Public browsing | The Admin can close the articles and their images to visitors | Yes |
 | Articles | Title 3–180 characters, text 20–250,000. A change names the version it was made on | Yes |
-| Versions | Every change, a pin too, keeps the whole article. A member sees only versions at or below their level | Kept from the first article on; step 3 shows them |
+| Versions | Every change, a pin too, keeps the whole article. A member sees only versions at or below their level | Yes |
 | Front page | Title and subtitle, cards with an excerpt, 12 at a time, pinned first | Yes; thumbnails in step 4 |
 | Search and orders | Title and text, the title counting more. By update, creation, title or best match, in the address | Yes |
 | Filters | Tag, level, pinned, protected, verified | Yes, in the shared Filters dialog |
 | Cards or rows | A display setting | Yes |
 | Tags | Up to 12 for each article, from one list with colours that Moderators manage; the picker can create one | Yes |
-| History | Every version, comparing any two, and restoring one as a new version | Step 3 |
+| History | Every version, comparing any two, and restoring one as a new version | Yes. Instead of two whole texts, the page shows what changed, line by line |
 | Thumbnails | An image cropped to 640×360 in the browser | Step 4 |
 | Share | The permanent link, copied or given to the browser's share menu | Step 4 |
 | Downloads | Markdown and PDF, for members who turn them on | Step 4 |

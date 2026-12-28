@@ -77,6 +77,22 @@ export const ArticleCreateSchema = Type.Object(input, { additionalProperties: fa
 export const ArticleReplaceSchema = Type.Object({ ...input, version: Version }, { additionalProperties: false });
 export const SavedArticleSchema = Type.Object({ article: ArticleSchema, notices: Type.Array(NoticeSchema) });
 
+const versionFields = {
+  version: Type.Integer(),
+  current: Type.Boolean({ description: 'Whether it is the article as it is now.' }),
+  title: shared.title, securityLevel: shared.securityLevel, pinned: shared.pinned, protected: shared.protected, verified: shared.verified,
+  tags: Type.Array(TagSchema, { description: 'Without those that have been deleted since.' }),
+  updatedBy: shared.updatedBy,
+  updatedAt: shared.updatedAt,
+};
+export const VersionPageSchema = Type.Object({ items: Type.Array(Type.Object(versionFields)), nextCursor: Nullable(Type.Integer()) });
+export const ArticleVersionSchema = Type.Object({ ...versionFields, body: Type.String({ description: 'Markdown, rendered without raw HTML.' }) });
+export const VersionListQuery = Type.Object({
+  cursor: Type.Optional(Type.Integer({ minimum: 1, description: 'The `nextCursor` of the page before.' })),
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, description: 'Defaults to 50.' })),
+}, { additionalProperties: false });
+export const VersionParams = Type.Object({ id: IdParams.properties.id, version: Type.Integer({ minimum: 1 }) });
+
 export const TagListSchema = Type.Object({ items: Type.Array(TagSchema) });
 /** The rules are in `src/lib/tags.ts`. */
 export const TagInputSchema = Type.Object(tagFields, { additionalProperties: false });

@@ -1,5 +1,6 @@
+import { TextDiff } from '@agt/core/ui/TextDiff';
 import type { ManagedArticle, RevisionContent } from '../lib/articles';
-import { changedFields, lineDiff } from '../lib/diff';
+import { changedFields } from '../lib/diff';
 import type { Translations } from '../translations';
 
 /** A proposed edit beside the published article (#8, plan §4): each changed field as a line diff. */
@@ -17,20 +18,11 @@ export function RevisionDiff({ article, proposed, translations: t, headingLevel 
   if (fields.length === 0) return <p className="field-help">{t.revisionNoChanges}</p>;
   return (
     <div className="revision-diff">
-      <p className="field-help">{t.revisionDiffLegend}</p>
+      <p className="field-help">{t.diffLegend}</p>
       {fields.map((field) => (
         <section key={field} className="revision-field">
           <Heading>{label[field]}</Heading>
-          <pre className="diff-lines">
-            {lineDiff(published[field], proposed[field]).map((line, index) => (
-              <span key={index} className={`diff-${line.kind}`}>
-                {line.kind === 'removed' ? <del><span className="sr-only">{t.diffRemoved} </span>{line.text || ' '}</del>
-                  : line.kind === 'added' ? <ins><span className="sr-only">{t.diffAdded} </span>{line.text || ' '}</ins>
-                    : line.text || ' '}
-                {'\n'}
-              </span>
-            ))}
-          </pre>
+          <TextDiff t={t} before={published[field]} after={proposed[field]} />
         </section>
       ))}
     </div>

@@ -1,6 +1,6 @@
 /**
  * The pages and their addresses: `/` (with the list's search, filters and order), `?article=<id>`, `?page=write` (with
- * `&id=<id>` to edit), `?page=login` and `?page=images`.
+ * `&id=<id>` to edit), `?page=history&id=<id>`, `?page=login` and `?page=images`.
  */
 import { listFromParams, listParams } from './articleList';
 import type { ListQuery } from './articleList';
@@ -9,6 +9,7 @@ export type View =
   | { kind: 'home'; list: ListQuery }
   | { kind: 'article'; id: string }
   | { kind: 'write'; id: string | null }
+  | { kind: 'history'; id: string }
   | { kind: 'login' }
   | { kind: 'images' };
 
@@ -22,6 +23,7 @@ export function viewHref(view: View): string {
     }
     case 'article': return articleHref(view.id);
     case 'write': return view.id ? `?page=write&id=${encodeURIComponent(view.id)}` : '?page=write';
+    case 'history': return `?page=history&id=${encodeURIComponent(view.id)}`;
     default: return `?page=${view.kind}`;
   }
 }
@@ -32,6 +34,8 @@ export function viewFromSearch(search: string): View {
   const article = params.get('article');
   if (article) return { kind: 'article', id: article };
   const page = params.get('page');
-  if (page === 'write') return { kind: 'write', id: params.get('id') || null };
+  const id = params.get('id') || null;
+  if (page === 'write') return { kind: 'write', id };
+  if (page === 'history' && id) return { kind: 'history', id };
   return page === 'login' || page === 'images' ? { kind: page } : { kind: 'home', list: listFromParams(params) };
 }
