@@ -22,9 +22,10 @@ const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(
 
 const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
-/** The classes of the frame, the dialogs, the actions, the messages, the chips, the reading page, the members, the images and the dashboard; `icon`, `button` and the like are general names. */
+/** The classes of the frame, the dialogs, the actions, the messages, the chips, the reading page, the members, the images, the dashboard and the Markdown editor; `icon`, `button` and the like are general names. */
 const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
-  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/members.css')), ...classesIn(read('ui/images.css')), ...classesIn(read('ui/admin/admin.css'))]
+  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/members.css')), ...classesIn(read('ui/images.css')), ...classesIn(read('ui/admin/admin.css')),
+  ...classesIn(read('../libraries/markdown-editor/ui/editor.css'))]
   .filter((name) => !['icon', 'is-open', 'eyebrow', 'button', 'button-primary', 'danger', 'field', 'field-help', 'error-note'].includes(name)));
 
 const appStyles = readdirSync('../apps').flatMap((app) => {
@@ -78,6 +79,8 @@ describe('the shared look', () => {
         `${file}: members sign in, manage their account and are managed with the core's SignInPage, MemberAccount and Members tab`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member|admin)\/iam\b/,
         `${file}: AGT accounts sign in with the library @agt/agt-sign-in`);
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /execCommand|setRangeText|contentEditable|from '(@mdxeditor|lexical|@lexical|@tiptap|@codemirror|codemirror|prosemirror)/,
+        `${file}: Markdown is written in the library @agt/markdown-editor`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/admin\/discord\b/,
         `${file}: the Discord tab is the library @agt/discord's`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member\/(uploads|images)|admin\/images)\b/,

@@ -93,7 +93,7 @@ test('a Chief Editor edits other members\' published and rejected articles from 
   await expect(page).toHaveURL(new RegExp(`\\?page=write&id=${rejectedId}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Edit article' })).toBeVisible();
   await page.getByLabel('Title').fill(`${rejected} edited`);
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Changes saved.' })).toBeVisible();
 
   await page.goto('/?page=search&status=published');
@@ -105,7 +105,7 @@ test('a Chief Editor edits other members\' published and rejected articles from 
   await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`\\?page=write&id=${publishedId}$`));
   await page.getByLabel('Title').fill(`${published} edited`);
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Changes saved.' })).toBeVisible();
   await page.goto(`/?article=${publishedId}`);
   await expect(page.getByRole('heading', { level: 1, name: `${published} edited` })).toBeVisible();

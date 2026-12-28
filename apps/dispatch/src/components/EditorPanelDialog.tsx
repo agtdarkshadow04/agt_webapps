@@ -14,9 +14,8 @@ interface EditorPanelDialogProps {
 }
 
 /**
- * The write page's Cover image and Article details (the editor bar's icons): the fields stay the form's own and change
- * it as they are edited, so the dialog has only **Done**. It is not a `<form>` and sits outside the article's form, so
- * Enter in a field never submits the article.
+ * The write page's Details: its fields change the article as they are edited, so the dialog has only **Done**. It is not
+ * a `<form>`, so Enter in a field does nothing.
  */
 export function EditorPanelDialog({ translations: t, id, title, icon, disabled, onClose, children }: EditorPanelDialogProps) {
   return (

@@ -329,9 +329,11 @@ describe('editing, pinning and proposed edits (plan §4)', () => {
     const article = await published(f);
     const mine = await ok(await call(f, 'reporter', 'GET', `/api/member/articles/${article.id}`));
     assert.ok(mine.actions.includes('propose'));
-    const proposed = await ok(await call(f, 'reporter', 'PUT', `/api/member/articles/${article.id}/revision`, {
+    const edit = await ok(await call(f, 'reporter', 'PUT', `/api/member/articles/${article.id}/revision`, {
       version: mine.version, title: 'Better title', body: 'New body',
     }));
+    const proposed = await ok(await call(f, 'reporter', 'POST', `/api/member/articles/${article.id}/revision/submit`, { revisionVersion: edit.revision!.version }));
+    assert.equal(proposed.revision?.status, 'submitted');
     assert.equal(proposed.revision?.content.title, 'Better title');
     assert.equal(proposed.title, 'Crash landing on Eissentam', 'the published text stays live');
     assert.equal((await call(f, 'editor', 'GET', '/api/member/articles/counts')).json().review, 1);
@@ -343,9 +345,12 @@ describe('editing, pinning and proposed edits (plan §4)', () => {
     assert.equal(back.revision?.status, 'changes_requested');
     assert.equal((await call(f, 'reporter', 'GET', '/api/member/articles/counts')).json().changesRequested, 1);
     assert.equal((await call(f, 'reporter', 'PUT', `/api/member/articles/${article.id}/revision`, { version: back.version, title: 'Best title', body: 'New body' })).statusCode, 409, 'the open revision\'s version is needed');
-    const resent = await ok(await call(f, 'reporter', 'PUT', `/api/member/articles/${article.id}/revision`, {
+    const saved = await ok(await call(f, 'reporter', 'PUT', `/api/member/articles/${article.id}/revision`, {
       version: back.version, revisionVersion: back.revision!.version, title: 'Best title', body: 'New body',
     }));
+    assert.equal(saved.revision?.status, 'changes_requested', 'saving does not submit it');
+    const resent = await ok(await call(f, 'reporter', 'POST', `/api/member/articles/${article.id}/revision/submit`, { revisionVersion: saved.revision!.version }));
+    assert.equal((await call(f, 'reporter', 'POST', `/api/member/articles/${article.id}/revision/submit`, { revisionVersion: resent.revision!.version })).statusCode, 403, 'submitted already');
     const accepted = await ok(await call(f, 'editor', 'POST', `/api/member/articles/${article.id}/revision/accept`, { revisionVersion: resent.revision!.version }));
     assert.deepEqual([accepted.title, accepted.body, accepted.revision], ['Best title', 'New body', null]);
     assert.ok(accepted.lastEditedAt);
@@ -354,6 +359,39 @@ describe('editing, pinning and proposed edits (plan §4)', () => {
     const taken = await ok(await call(f, 'reporter', 'POST', `/api/member/articles/${article.id}/revision/withdraw`, { revisionVersion: another.revision!.version }));
     assert.equal(taken.revision, null);
     assert.equal((await call(f, 'admin', 'POST', `/api/member/articles/${article.id}/revision/accept`, { revisionVersion: 1 })).statusCode, 404, 'the Admin decides no proposed edits');
+  });
+
+  it('keeps a proposed edit to its author until they submit it', async () => {
+    const f = await fixture();
+    const article = await published(f);
+    const url = `/api/member/articles/${article.id}`;
+    const history = async () => (await ok(await call(f, 'reporter', 'GET', url))).events.length;
+    const before = await history();
+    const edit = await ok(await call(f, 'reporter', 'PUT', `${url}/revision`, { version: article.version, title: 'Half a title', body: '' }));
+    assert.equal(edit.revision?.status, 'draft');
+    assert.ok(edit.actions.includes('submitRevision') && edit.actions.includes('withdrawRevision'));
+    assert.equal((await ok(await call(f, 'reporter', 'GET', url))).revision?.content.title, 'Half a title');
+    for (const who of ['editor', 'chief']) {
+      const seen = await ok(await call(f, who, 'GET', url));
+      assert.equal(seen.revision, null, `${who} does not see it`);
+      assert.ok(!seen.actions.some((action) => action.endsWith('Revision')), who);
+      assert.equal((await call(f, who, 'POST', `${url}/revision/accept`, { revisionVersion: 1 })).statusCode, 404, who);
+      assert.equal((await call(f, who, 'POST', `${url}/revision/submit`, { revisionVersion: 1 })).statusCode, 404, who);
+    }
+    assert.equal((await call(f, 'editor', 'GET', '/api/member/articles/counts')).json().review, 0);
+    assert.deepEqual(fieldCodes(await call(f, 'reporter', 'POST', `${url}/revision/submit`, { revisionVersion: 1 })), ['body:required'], 'it must be complete');
+
+    // It does not stop an Editor from editing the article, and the author goes on with it afterwards.
+    const edited = await ok(await call(f, 'editor', 'PUT', url, { ...draftBody(f), title: 'The Editor\'s title', version: edit.version }));
+    assert.equal((await call(f, 'reporter', 'PUT', `${url}/revision`, { version: edit.version, revisionVersion: 1, title: 'x' })).statusCode, 409);
+    const next = await ok(await call(f, 'reporter', 'PUT', `${url}/revision`, { version: edited.version, revisionVersion: 1, title: 'Whole title', body: 'Text' }));
+    assert.deepEqual([next.revision?.status, next.revision?.version], ['draft', 2]);
+    assert.equal(await history(), before + 1, 'only the Editor\'s edit is in the history');
+
+    // Given up, it leaves nothing behind; the next one starts anew.
+    assert.equal((await ok(await call(f, 'reporter', 'POST', `${url}/revision/withdraw`, { revisionVersion: 2 }))).revision, null);
+    assert.equal(await history(), before + 1);
+    assert.equal((await ok(await call(f, 'reporter', 'PUT', `${url}/revision`, { version: edited.version, title: 'New', body: 'New' }))).revision?.version, 1);
   });
 });
 
@@ -522,7 +560,8 @@ describe('the article list (#55, plan §15.3)', () => {
       return ok(await call(f, 'editor', 'POST', `/api/member/articles/${article.id}/approve`, approval(f, article)));
     };
     const live = await publish('Live news');
-    const proposed = await ok(await call(f, 'reporter', 'PUT', `/api/member/articles/${live.id}/revision`, { version: live.version, title: 'Better', body: 'New' }));
+    const edit = await ok(await call(f, 'reporter', 'PUT', `/api/member/articles/${live.id}/revision`, { version: live.version, title: 'Better', body: 'New' }));
+    const proposed = await ok(await call(f, 'reporter', 'POST', `/api/member/articles/${live.id}/revision/submit`, { revisionVersion: edit.revision!.version }));
     const asked = await publish('Asked to go');
     await ok(await call(f, 'reporter', 'POST', `/api/member/articles/${asked.id}/request-deletion`, { version: asked.version, reason: 'Wrong' }));
     const doomed = await publish('Gone news');

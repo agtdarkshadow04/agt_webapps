@@ -124,20 +124,20 @@ export const transitionArticle = (article: ManagedArticle, action: ArticleTransi
 
 export const approveArticle = (article: ManagedArticle, approval: Approval) => approveAt('/api/member/articles', article, approval);
 
-/** Proposes an edit of one's own published article, or replaces the open one. */
-export const proposeRevision = (article: ManagedArticle, content: RevisionContent) =>
+/** Saves one's proposed edit of one's own published article. */
+export const saveRevision = (article: ManagedArticle, content: RevisionContent) =>
   apiRequest<Result>(path(article.id, '/revision'), {
     method: 'PUT',
     json: { ...content, version: article.version, ...(article.revision ? { revisionVersion: article.revision.version } : {}) },
   });
 
-export type RevisionAction = 'accept' | 'request-changes' | 'reject' | 'withdraw';
+export type RevisionAction = 'submit' | 'accept' | 'request-changes' | 'reject' | 'withdraw';
 
 export function decideRevision(article: ManagedArticle, action: RevisionAction, note?: string) {
-  if (!article.revision) throw new Error('The article has no open proposed edit.');
+  if (!article.revision) throw new Error('The article has no proposed edit.');
   return apiRequest<Result>(path(article.id, `/revision/${action}`), {
     method: 'POST',
-    json: { revisionVersion: article.revision.version, ...(note?.trim() && action !== 'accept' && action !== 'withdraw' ? { note } : {}) },
+    json: { revisionVersion: article.revision.version, ...(note?.trim() && (action === 'request-changes' || action === 'reject') ? { note } : {}) },
   });
 }
 

@@ -2,8 +2,8 @@ import type { Browser, Page } from '@playwright/test';
 import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // Writing and review (#8, docs/PLAN.md §3, §4, §6): a Reporter writes and submits, an Editor sends it back, approves
-// it and decides a proposed edit, a Chief Editor handles a deletion request and restores the article. The visual
-// editor runs under the production CSP (the STACK-3/UI-9/A11Y-2 deviation in AGENTS.md). Every page and dialog is
+// it and decides a proposed edit, a Chief Editor handles a deletion request and restores the article. The editor
+// itself is covered in editor.spec.ts. Every page and dialog is
 // checked with axe (WCAG 2.2 AA) and at every UI-12 width (TEST-6).
 
 const CSRF = { 'x-agt-request': '1' };
@@ -106,13 +106,11 @@ test.describe('writing and review', () => {
 
     await page.getByLabel('Title').fill('E2E expedition report');
     await page.getByRole('textbox', { name: 'Text' }).fill('## Day one\n\nWe found a **calm** planet.\n\n<script>alert(1)</script>');
-    await page.getByRole('button', { name: 'Show preview' }).click();
-    const preview = page.getByRole('complementary', { name: 'Preview' });
-    await expect(preview.getByRole('heading', { level: 3, name: 'E2E expedition report' })).toBeVisible();
+    const preview = page.getByRole('region', { name: 'Preview' });
     await expect(preview.getByRole('heading', { level: 2, name: 'Day one' })).toBeVisible();
     await expect(preview).toContainText('<script>alert(1)</script>');
-    // The Reporter offers levels up to their own only, in the Article details dialog.
-    await page.getByRole('button', { name: 'Article details' }).click();
+    // The Reporter offers levels up to their own only, in Details.
+    await page.getByRole('button', { name: 'Details', exact: true }).click();
     const details = page.getByRole('dialog', { name: 'Article details' });
     await expect(details.getByLabel('Suggested security level').locator('option')).toHaveCount(3);
     await details.getByRole('button', { name: 'Done' }).click();
@@ -120,7 +118,7 @@ test.describe('writing and review', () => {
     await expectNoAxeViolations(page, 'the write page');
     await expectNoScroll(page, 'the write page');
 
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
     await expect(page).toHaveURL(/\?page=write&id=[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Edit article' })).toBeVisible();
@@ -198,7 +196,17 @@ test.describe('writing and review', () => {
     await row(page, 'E2E trade route').getByRole('link', { name: 'Propose an edit to E2E trade route' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Propose an edit' })).toBeVisible();
     await expect(page.getByText('Your edit goes to the Editors for review.')).toBeVisible();
+    await expect(page.getByLabel('Category')).toBeDisabled();
     await page.getByRole('textbox', { name: 'Text' }).fill('The route runs through four systems.');
+    // Saving keeps it for its author; only submitting it sends it to the Editors.
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
+    await expect(page.getByRole('main').locator('.chips').first()).toContainText('Edit not submitted yet');
+    await expectNoAxeViolations(page, 'a proposed edit being written');
+    await page.goto('/?page=my-articles');
+    await expect(row(page, 'E2E trade route')).toContainText('Edit not submitted yet');
+    await row(page, 'E2E trade route').getByRole('link', { name: 'Propose an edit to E2E trade route' }).click();
+    await expect(page.getByRole('textbox', { name: 'Text' })).toHaveValue('The route runs through four systems.');
     await page.getByRole('button', { name: 'Submit the edit' }).click();
     await expect(page).toHaveURL(/\?page=search&author=me$/);
     await expect(row(page, 'E2E trade route').locator('.chip.is-info')).toHaveText('Proposed edit');
@@ -264,72 +272,12 @@ test.describe('writing and review', () => {
     await expect(row(page, 'E2E retired outpost').locator('.chip').first()).toHaveText('Published');
   });
 
-  test('the visual editor works under the CSP, keeps the text in step, and its popovers return focus', async ({ page, pageProblems }) => {
-    await signInAs(page, 'writing.reporter');
-    const response = await page.goto('/?page=write');
-    expect(response?.headers()['content-security-policy']).toContain("style-src 'self'");
-    await page.getByLabel('Title').fill('E2E visual article');
-    await page.getByRole('button', { name: 'Visual' }).click();
-    await expect(page.getByRole('button', { name: 'Visual' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.mdxeditor.dark-theme')).toHaveCount(1);
-    const editor = page.locator('.rich-editor-content[contenteditable="true"]');
-    await expect(editor).toHaveAccessibleName('Text');
-    await editor.click();
-    await page.keyboard.type('Notes from the visual editor.');
-    await expectNoAxeViolations(page, 'the visual editor');
-    await expectNoScroll(page, 'the visual editor');
-    expect(pageProblems).toEqual([]);
-
-    // The block-type select: opens from the keyboard, offers three heading levels, closes with Escape, focus returns.
-    const blockType = page.getByRole('combobox', { name: 'Block type' });
-    const stylesBefore = await page.locator('style').count();
-    await blockType.focus();
-    await page.keyboard.press('Enter');
-    const listbox = page.getByRole('listbox');
-    await expect(listbox).toBeVisible();
-    // While it is open: the <style> elements it added, which it removes again on close.
-    const added = await page.locator('style').evaluateAll((elements, before) => elements.slice(before).map((element) => element.textContent ?? ''), stylesBefore);
-    // Headings 1–3 by name (#48), stored as ##–#### (the article title is the page's only heading 1).
-    for (const name of ['Heading 1', 'Heading 2', 'Heading 3']) await expect(listbox.getByRole('option', { name })).toHaveCount(1);
-    await expect(listbox.getByRole('option', { name: 'Heading 4' })).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expect(listbox).toBeHidden();
-    await expect(blockType).toBeFocused();
-    // The one exception (AGENTS.md, Deviations): opening the select makes Radix add two <style> elements, its scroll
-    // lock and the rule that hides the list's scroll bar, which the CSP blocks. Chrome reports each one twice, as the
-    // violation event and as its own console line. Any other blocked style, or anything else, fails the test.
-    expect(added).toHaveLength(2);
-    expect(added.some((text) => text.includes('body[data-scroll-locked]'))).toBe(true);
-    expect(added.some((text) => text.startsWith('[data-radix-select-viewport]{scrollbar-width:none;'))).toBe(true);
-    const violation = 'console: CSP violation: style-src-elem inline';
-    const chromeLine = 'console: Applying inline style violates the following Content Security Policy directive \'style-src \'self\'\'.';
-    // The browser sends these reports after the fact, so the select can have closed before the last one arrives.
-    await expect.poll(() => pageProblems.filter((problem) => problem === violation).length).toBe(added.length);
-    await expect.poll(() => pageProblems.filter((problem) => problem.startsWith(chromeLine)).length).toBe(added.length);
-    expect(pageProblems.filter((problem) => problem !== violation && !problem.startsWith(chromeLine))).toEqual([]);
-    const allowed = pageProblems.length;
-
-    // The link dialog opens and closes with Escape.
-    await editor.click();
-    await page.getByRole('button', { name: 'Create link' }).click();
-    await expect(page.locator('.mdxeditor-popup-container input').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    // What the visual editor wrote is the Markdown the plain mode shows and the server saves.
-    await page.getByRole('button', { name: 'Plain Markdown' }).click();
-    await expect(page.getByRole('textbox', { name: 'Text' })).toHaveValue(/Notes from the visual editor\./);
-    await page.getByRole('button', { name: 'Save draft' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
-
-    expect(pageProblems.length, pageProblems.join('\n')).toBe(allowed);
-    pageProblems.length = 0;
-  });
   test('Write an article starts a new article after a draft was saved, not the saved one', async ({ page }) => {
     await signInAs(page, 'writing.reporter');
     await page.goto('/?page=write');
     await page.getByLabel('Title').fill('E2E first draft');
     await page.getByRole('textbox', { name: 'Text' }).fill('The first draft.');
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page).toHaveURL(/\?page=write&id=[0-9a-f-]{36}$/);
     const firstId = new URL(page.url()).searchParams.get('id')!;
 
@@ -341,7 +289,7 @@ test.describe('writing and review', () => {
     await expect(page.getByLabel('Title')).toHaveValue('');
     await page.getByLabel('Title').fill('E2E second draft');
     await page.getByRole('textbox', { name: 'Text' }).fill('The second draft.');
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page).toHaveURL(/\?page=write&id=[0-9a-f-]{36}$/);
     expect(new URL(page.url()).searchParams.get('id')).not.toBe(firstId);
 
@@ -365,7 +313,7 @@ test.describe('writing and review', () => {
     await page.getByLabel('Title').fill('E2E left behind');
     await page.getByRole('textbox', { name: 'Text' }).fill('Saved after the member left.');
     let posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/member/articles'));
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await posted;
     // The write page has no list links since #55: the header's logo leads back to the article list.
     await page.getByRole('banner').getByRole('link', { name: /home page$/ }).click();
@@ -383,7 +331,7 @@ test.describe('writing and review', () => {
     await page.getByLabel('Title').fill('E2E replaced form');
     await page.getByRole('textbox', { name: 'Text' }).fill('Saved after Write an article.');
     posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/member/articles'));
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await posted;
     await page.getByRole('banner').getByRole('link', { name: 'Write an article' }).click();
     await expect(page.getByLabel('Title')).toHaveValue('');
@@ -402,7 +350,7 @@ test.describe('writing and review', () => {
     await page.getByLabel('Title').fill('E2E slow save');
     const body = page.getByRole('textbox', { name: 'Text' });
     await body.fill('The first sentence.');
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page).toHaveURL(/\?page=write&id=[0-9a-f-]{36}$/);
     const id = new URL(page.url()).searchParams.get('id')!;
 
@@ -419,7 +367,7 @@ test.describe('writing and review', () => {
     });
     await body.fill('The first sentence. The second sentence.');
     const saving = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith(id));
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await saving;
     await body.fill('The first sentence. The second sentence. Typed during the save.');
     await page.getByRole('button', { name: 'Submit for review' }).click();
@@ -432,7 +380,7 @@ test.describe('writing and review', () => {
   });
 
   test('saving a draft from the form keeps its cover image', async ({ page }) => {
-    // The form has no cover controls yet (#9, part 2): a save must still send the stored cover back, or it is removed.
+    // A save must send the stored cover back, or it is removed.
     await signInAs(page, 'writing.reporter');
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     const uploaded = await page.request.post('/api/member/uploads', {
@@ -453,31 +401,23 @@ test.describe('writing and review', () => {
 
     await page.goto(`/?page=write&id=${article.id}`);
     await page.getByLabel('Title').fill('E2E cover kept, renamed');
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
     const saved = await (await page.request.get(`/api/member/articles/${article.id}`)).json() as Record<string, unknown>;
     expect(saved).toMatchObject({ title: 'E2E cover kept, renamed', coverUploadId: upload.id, coverAlt: 'A test cover' });
   });
 
-  test('opening a text in the visual editor does not rewrite it', async ({ page }) => {
+  test('the editor saves exactly the Markdown that was typed', async ({ page }) => {
     await signInAs(page, 'writing.reporter');
     await page.goto('/?page=write');
-    await page.getByLabel('Title').fill('E2E normalized list');
-    // Markdown MDXEditor would write differently (`*em*`, `**strong**`, `1.`) once it has read it.
-    const markdown = '_First_ and __second__ items:\n\n1) first item\n2) second item';
+    await page.getByLabel('Title').fill('E2E exact text');
+    const markdown = '_First_ and __second__ items:\n\n1) first item\n2) second item  \n\n\n<b>raw</b>\n';
     await page.getByRole('textbox', { name: 'Text' }).fill(markdown);
-    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page).toHaveURL(/\?page=write&id=[0-9a-f-]{36}$/);
     const id = new URL(page.url()).searchParams.get('id')!;
-
     await page.reload();
-    await page.getByRole('button', { name: 'Visual' }).click();
-    await expect(page.locator('.rich-editor-content[contenteditable="true"]')).toContainText('second item');
-    await page.getByRole('button', { name: 'Plain Markdown' }).click();
     await expect(page.getByRole('textbox', { name: 'Text' })).toHaveValue(markdown);
-    // Nothing to save: Save draft sends the text as it was, and the server has it unchanged.
-    await page.getByRole('button', { name: 'Save draft' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
     const saved = await (await page.request.get(`/api/member/articles/${id}`)).json() as { body: string };
     expect(saved.body).toBe(markdown);
   });

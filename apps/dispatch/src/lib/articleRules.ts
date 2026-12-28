@@ -15,15 +15,15 @@ export const ARTICLE_ACTIONS = [
   // Deletion (Chief Editors and the Admin) and deletion requests (authors).
   'delete', 'restore', 'requestDeletion', 'acceptDeletion', 'declineDeletion',
   // A Reporter's edit of their own published article, and its review.
-  'propose', 'withdrawRevision', 'acceptRevision', 'requestRevisionChanges', 'rejectRevision',
+  'propose', 'submitRevision', 'withdrawRevision', 'acceptRevision', 'requestRevisionChanges', 'rejectRevision',
 ] as const;
 export type ArticleAction = (typeof ARTICLE_ACTIONS)[number];
 
 /** Who is looking: a member with their role and security level, or the installation Admin (plan §3). */
 export type ArticleViewer = { kind: 'member'; id: string; role: MemberRole; level: number } | { kind: 'admin' };
 
-/** A revision's status: open while `submitted` or `changes_requested`. */
-export type RevisionStatus = 'submitted' | 'changes_requested' | 'accepted' | 'rejected' | 'withdrawn';
+/** A revision's status: its author's own while `draft`, open while `submitted` or `changes_requested`. */
+export type RevisionStatus = 'draft' | 'submitted' | 'changes_requested' | 'accepted' | 'rejected' | 'withdrawn';
 
 /** What the rules need to know about an article. */
 export interface ArticleRef {
@@ -140,7 +140,8 @@ export function allowedArticleActions(viewer: ArticleViewer, article: ArticleRef
       if (chief && !article.pinned && article.securityLevel === 0) allowed.add('pin');
       if (chief && article.pinned) allowed.add('unpin');
       if (author && !editor) allowed.add('propose');
-      if (author && openRevision) allowed.add('withdrawRevision');
+      if (author && (openRevision || situation.revision?.status === 'draft')) allowed.add('withdrawRevision');
+      if (author && !editor && (situation.revision?.status === 'draft' || situation.revision?.status === 'changes_requested')) allowed.add('submitRevision');
       if (editor && situation.revision?.status === 'submitted') allowed.add('acceptRevision').add('requestRevisionChanges');
       if (editor && openRevision) allowed.add('rejectRevision');
       break;

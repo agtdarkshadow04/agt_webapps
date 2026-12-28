@@ -11,6 +11,7 @@ import images from './migrations/0005_images.sql';
 import covers from './migrations/0005_covers.sql';
 import discord from './migrations/0006_discord.sql';
 import listFetches from './migrations/0007_list_fetches.sql';
+import revisionDrafts from './migrations/0008_revision_drafts.sql';
 
 /**
  * Dispatch 1.x had this one list for everything. The core and the libraries have the tables of its first two migrations,
@@ -28,8 +29,11 @@ const BEFORE_THE_CORE: Migration[] = [
 ];
 
 /** Dispatch's own migrations. Never edit a released one; add a new one at the end. */
-export const MIGRATIONS: Migration[] = BEFORE_THE_CORE.filter(({ version }) => version > 2 && version !== 6)
-  .map((migration) => (migration.version === 5 ? { version: 5, name: '0005_covers', sql: covers } : migration));
+export const MIGRATIONS: Migration[] = [
+  ...BEFORE_THE_CORE.filter(({ version }) => version > 2 && version !== 6)
+    .map((migration) => (migration.version === 5 ? { version: 5, name: '0005_covers', sql: covers } : migration)),
+  { version: 8, name: '0008_revision_drafts', sql: revisionDrafts },
+];
 
 const coreMigration = (name: string) => CORE_MIGRATIONS.find((migration) => migration.name === name)!.sql;
 const [agtAccounts] = AGT_SIGN_IN_SCHEMA.migrations;

@@ -10,8 +10,10 @@ interface ActionBarProps {
   label: string;
   /** Whether the bar stays below the header while the page scrolls. The app keeps the choice in its settings. */
   pinned?: boolean;
-  /** Shows the Pin button at the end of the bar. */
+  /** Shows the Pin button after the bar's own buttons. */
   onPin?: (pinned: boolean) => void;
+  /** Buttons after the Pin button. */
+  end?: ReactNode;
   children: ReactNode;
 }
 
@@ -23,7 +25,7 @@ const MIN_HEIGHT = 480;
  * two would cover more than a third of the window or the window is low: then it scrolls away as if it were not pinned.
  * Only while it is stuck does it get a backdrop, the header's and as wide as the window; in place it sits on the page.
  */
-export function ActionBar({ t, label, pinned = false, onPin, children }: ActionBarProps) {
+export function ActionBar({ t, label, pinned = false, onPin, end, children }: ActionBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'' | ' is-pinned' | ' is-pinned is-stuck'>('');
   useEffect(() => {
@@ -65,6 +67,7 @@ export function ActionBar({ t, label, pinned = false, onPin, children }: ActionB
       {children}
       {/* A toggle: its name stays the same and aria-pressed says whether the bar is pinned. */}
       {onPin && <QuietButton className="action-bar-pin" icon={<PinIcon />} label={t.pinToolbar} aria-pressed={pinned} onClick={() => onPin(!pinned)} />}
+      {end}
     </div>
   );
 }
@@ -72,4 +75,9 @@ export function ActionBar({ t, label, pinned = false, onPin, children }: ActionB
 /** A thin line between two groups of buttons. */
 export function ActionBarSeparator() {
   return <span className="action-bar-separator" aria-hidden="true" />;
+}
+
+/** Moves the buttons after it to the other end of the bar. */
+export function ActionBarSpace() {
+  return <span className="action-bar-space" aria-hidden="true" />;
 }

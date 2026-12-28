@@ -4,11 +4,12 @@ import { Dialog } from '@agt/core/ui/Dialog';
 import { BUTTON_ALIGNMENTS, BUTTON_STYLES, BUTTON_TEXT_MAX, buttonInputErrors, buttonMarkdown } from '@agt/core/lib/markdownButtons';
 import type { ButtonAlignment, ButtonStyle } from '@agt/core/lib/markdownButtons';
 import { fieldErrorText } from '@agt/core/lib/errors';
-import type { Translations } from '../translations';
+import type { CoreTranslations } from '@agt/core/lib/translations';
 import { TextField } from '@agt/core/ui/TextField';
+import type { MarkdownEditorTranslations } from '../lib/translations';
 
 interface ButtonDialogProps {
-  translations: Translations;
+  t: CoreTranslations & MarkdownEditorTranslations;
   /** The Markdown of the button, `[Text](https://… "button:<style>")` or `"button:<style>:<alignment>"`, to put into the text. */
   onDone: (markdown: string) => void;
   onCancel: () => void;
@@ -19,7 +20,7 @@ interface ButtonDialogProps {
  * the URL rule every link follows (FE-6, SEC-13), with a preview of both. It writes an ordinary Markdown link whose
  * title names the style and, unless centred, the alignment; the renderer shows it as a button.
  */
-export function ButtonDialog({ translations: t, onDone, onCancel }: ButtonDialogProps) {
+export function ButtonDialog({ t, onDone, onCancel }: ButtonDialogProps) {
   const textRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
@@ -29,6 +30,8 @@ export function ButtonDialog({ translations: t, onDone, onCancel }: ButtonDialog
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // A dialog over a form renders outside it, but React still bubbles its submit there.
+    event.stopPropagation();
     const errors = buttonInputErrors({ text, url });
     setFields({
       text: errors.text && fieldErrorText({ code: errors.text, message: '', params: { max: BUTTON_TEXT_MAX } }, t.buttonText, t),

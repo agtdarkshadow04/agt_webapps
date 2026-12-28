@@ -1,0 +1,111 @@
+/* The Markdown editor. An app's stylesheet imports this file after the core's styles.css and changes nothing in it. */
+
+.markdown-editor-panes {
+  /* The panes fill the window below the header and the action bar, and scroll on their own. */
+  height: max(22rem, calc(100vh - var(--header-height, 0px) - 7rem));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+
+.markdown-editor-panes.has-preview {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.markdown-editor-panes.has-contents {
+  grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr);
+}
+
+.markdown-editor-panes.has-contents.has-preview {
+  grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.markdown-editor-panes > .contents-pane {
+  position: static;
+  max-height: none;
+  margin: 0;
+}
+
+.markdown-editor-text {
+  min-height: 0;
+  /* For measuring where a line is. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.markdown-editor-text[hidden] {
+  display: none;
+}
+
+.markdown-editor-text textarea {
+  width: 100%;
+  min-height: 0;
+  padding: 1rem;
+  flex: 1;
+  border: 1px solid rgba(255, 5, 0, 0.3);
+  border-radius: 0.7rem;
+  color: var(--text);
+  background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  resize: none;
+}
+
+.markdown-editor-text textarea:focus {
+  border-color: var(--agt-red);
+  outline: none;
+  box-shadow: 0 0 15px rgba(255, 5, 0, 0.16);
+}
+
+.markdown-editor-text textarea[aria-invalid='true'] {
+  border-color: var(--agt-red);
+}
+
+.markdown-editor-preview {
+  padding: 1rem 1.2rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--surface);
+}
+
+@media (max-width: 760px) {
+  /* The page scrolls, and the text is as high as its content (MarkdownEditor.tsx). */
+  .markdown-editor-panes,
+  .markdown-editor-panes.has-contents,
+  .markdown-editor-panes.has-preview,
+  .markdown-editor-panes.has-contents.has-preview {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .markdown-editor-text textarea {
+    min-height: 24rem;
+    flex: none;
+  }
+
+  .markdown-editor-preview {
+    min-height: 24rem;
+  }
+}
+
+/* The Insert button dialog's preview of the button. */
+.button-preview {
+  margin: 0;
+  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.button-preview.button-preview-left {
+  justify-content: flex-start;
+}
+
+.button-preview.button-preview-right {
+  justify-content: flex-end;
+}

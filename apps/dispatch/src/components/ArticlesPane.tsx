@@ -423,7 +423,7 @@ const ACTION_ICONS: Record<ListAction, ReactNode> = {
   'request-changes': <ReloadIcon />, reject: <XIcon />, 'publish-now': <EyeIcon />, unschedule: <ClockIcon />, unpublish: <EyeOffIcon />,
   republish: <EyeIcon />, pin: <PinIcon />, unpin: <PinIcon />, delete: <TrashIcon />, restore: <ReloadIcon />,
   'request-deletion': <TrashIcon />, 'accept-deletion': <TrashIcon />, 'decline-deletion': <XIcon />, 'revision-accept': <ShieldCheckIcon />,
-  'revision-request-changes': <ReloadIcon />, 'revision-reject': <XIcon />, 'revision-withdraw': <UndoIcon />,
+  'revision-request-changes': <ReloadIcon />, 'revision-reject': <XIcon />, 'revision-withdraw': <UndoIcon />, 'revision-submit': <SendIcon />,
 };
 
 /** The bulk actions' verbs, icons and results ("4 deleted"). */
@@ -745,6 +745,7 @@ function MemberList({
                         {titleOf(article)}
                         <StatusChip article={article} translations={t} />
                         {article.revision?.status === 'submitted' && <Chip tone="info">{t['listStatus.proposed']}</Chip>}
+                        {article.revision?.status === 'draft' && <Chip>{t.revisionDraft}</Chip>}
                         {article.revision?.status === 'changes_requested' && <Chip tone="warning">{t.revisionChangesRequested}</Chip>}
                         {article.deletionRequest?.status === 'open' && <Chip tone="danger">{t['listStatus.deletion_requested']}</Chip>}
                         {showLevel && (

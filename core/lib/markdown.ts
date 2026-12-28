@@ -14,6 +14,8 @@ export interface MarkdownNode {
   alt?: string | null;
   url?: string;
   depth?: number;
+  /** Where the node is in the text; missing on nodes made from others. */
+  position?: { start: { offset?: number } };
   data?: { hProperties?: Record<string, unknown> };
   children?: MarkdownNode[];
 }
@@ -25,6 +27,8 @@ export interface Heading {
   text: string;
   /** The id of the heading's element. */
   id: string;
+  /** Where the heading starts in the text, in UTF-16 units, as a text area counts. */
+  start: number;
 }
 
 const PHRASING_PARENTS = new Set(['paragraph', 'heading', 'emphasis', 'strong', 'delete', 'link', 'linkReference', 'tableCell']);
@@ -71,7 +75,7 @@ function markHeadings(tree: MarkdownNode): Heading[] {
     for (let count = 2; taken.has(id); count += 1) id = `${slug}-${count}`;
     taken.add(id);
     node.data = { ...node.data, hProperties: { ...node.data?.hProperties, id } };
-    headings.push({ depth: node.depth ?? 1, text, id });
+    headings.push({ depth: node.depth ?? 1, text, id, start: node.position?.start.offset ?? 0 });
   };
   visit(tree);
   return headings;

@@ -174,15 +174,18 @@ describe('queueing (plan §7, DSC-4)', () => {
 
     const live = await approve(await submitted('Live article'), { announce: false });
     outboxReset(test);
-    const proposed = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, { version: live.version, title: 'Better title', body: 'New body' }));
+    const edit = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, { version: live.version, title: 'Better title', body: 'New body' }));
+    assert.deepEqual(events(test), [], 'saving a proposed edit sends nothing');
+    const proposed = await ok(await call('reporter', 'POST', `/api/member/articles/${live.id}/revision/submit`, { revisionVersion: edit.revision!.version }));
     const saved = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, {
       version: proposed.version, revisionVersion: proposed.revision!.version, title: 'Better title again', body: 'New body',
     }));
     assert.deepEqual(events(test), ['staff:revision'], 'saving a proposed edit still waiting sends nothing');
     const returned = await ok(await call('editor', 'POST', `/api/member/articles/${live.id}/revision/request-changes`, { revisionVersion: saved.revision!.version, note: 'Shorter' }));
-    const resent = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, {
+    const improved = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, {
       version: returned.version, revisionVersion: returned.revision!.version, title: 'Best title', body: 'New body',
     }));
+    const resent = await ok(await call('reporter', 'POST', `/api/member/articles/${live.id}/revision/submit`, { revisionVersion: improved.revision!.version }));
     assert.deepEqual(events(test), ['staff:revision', 'staff:revision']);
     const accepted = await ok(await call('editor', 'POST', `/api/member/articles/${live.id}/revision/accept`, { revisionVersion: resent.revision!.version }));
     await ok(await call('reporter', 'POST', `/api/member/articles/${live.id}/request-deletion`, { version: accepted.version, reason: 'Wrong system' }));
@@ -261,7 +264,8 @@ describe('sending (DSC-4)', () => {
     canned = (response) => response.writeHead(500).end();
     const withdrawn = await submitted('Withdrawn');
     const live = await approve(await submitted('Live'), { announce: false });
-    const proposed = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, { version: live.version, title: 'Better title', body: 'New body' }));
+    const edit = await ok(await call('reporter', 'PUT', `/api/member/articles/${live.id}/revision`, { version: live.version, title: 'Better title', body: 'New body' }));
+    const proposed = await ok(await call('reporter', 'POST', `/api/member/articles/${live.id}/revision/submit`, { revisionVersion: edit.revision!.version }));
     await sendDueMessages(test.context, DISCORD_MESSAGES, silent);
     // The approved article's submission was dropped unsent: it no longer waited.
     assert.equal(calls.length, 2, 'a submission and a proposed edit, both refused');

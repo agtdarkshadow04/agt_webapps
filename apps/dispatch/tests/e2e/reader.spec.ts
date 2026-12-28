@@ -151,8 +151,7 @@ test('a footnote in the preview leads to its note without losing the text being 
   await page.goto('/?page=write');
   const body = page.getByRole('textbox', { name: 'Text' });
   await body.fill('## A claim\n\nIt is so.[^1]\n\n[^1]: The source.');
-  if (await page.getByRole('button', { name: 'Show preview' }).isVisible()) await page.getByRole('button', { name: 'Show preview' }).click();
-  await page.locator('.write-preview').getByRole('link', { name: '1', exact: true }).click();
+  await page.getByRole('region', { name: 'Preview' }).getByRole('link', { name: '1', exact: true }).click();
   await expect(page).toHaveURL(/#user-content-fn-1$/);
   await expect(body).toHaveValue('## A claim\n\nIt is so.[^1]\n\n[^1]: The source.');
 });

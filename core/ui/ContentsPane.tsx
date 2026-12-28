@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { MouseEvent } from 'react';
 import type { Heading } from '../lib/markdown';
 import type { CoreTranslations } from '../lib/translations';
 
@@ -22,8 +23,8 @@ interface ContentsPaneProps {
   headings: Heading[];
   /** The id of the heading being read. */
   current: string | null;
-  /** A heading was chosen; the browser then moves to it. */
-  onChoose?: () => void;
+  /** A heading was chosen. The browser then moves to it, unless this prevents the event's default. */
+  onChoose?: (heading: Heading, event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 /** The nested headings of a text as links, with the current one marked. Nothing at all for a text without headings. */
@@ -33,7 +34,8 @@ export function ContentsPane({ t, headings, current, onChoose }: ContentsPanePro
     <ol>
       {entries.map((entry) => (
         <li key={entry.id}>
-          <a href={`#${encodeURIComponent(entry.id)}`} aria-current={entry.id === current ? 'true' : undefined} onClick={onChoose}>{entry.text}</a>
+          <a href={`#${encodeURIComponent(entry.id)}`} aria-current={entry.id === current ? 'true' : undefined} 
+            onClick={(event) => onChoose?.(entry, event)}>{entry.text}</a>
           {entry.entries.length > 0 && list(entry.entries)}
         </li>
       ))}

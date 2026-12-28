@@ -1035,45 +1035,47 @@ const toRevision = (row: RevisionRow): RevisionRecord => ({
   version: row.version, createdAt: row.created_at, updatedAt: row.updated_at,
 });
 
-/** The article's open revision (submitted or sent back), if any. */
-export function getOpenRevision(db: Db, articleId: string): RevisionRecord | null {
-  const row = db.prepare(`SELECT * FROM article_revisions WHERE article_id = ? AND status IN ('submitted', 'changes_requested')`)
-    .get(articleId) as RevisionRow | undefined;
+/** The statuses of a revision that is still being worked on or decided; an article has at most one. */
+const UNDECIDED = "('draft', 'submitted', 'changes_requested')";
+
+/** The article's undecided revision, if any. Only its author may see a draft. */
+export function getUndecidedRevision(db: Db, articleId: string): RevisionRecord | null {
+  const row = db.prepare(`SELECT * FROM article_revisions WHERE article_id = ? AND status IN ${UNDECIDED}`).get(articleId) as RevisionRow | undefined;
   return row ? toRevision(row) : null;
 }
 
-/** Inserts a submitted revision with its uploads' uses (UPL-2); returns its ID. */
+/** Inserts a draft revision with its uploads' uses (UPL-2); returns its ID. */
 export function insertRevision(db: Db, revision: { articleId: string; authorId: string; authorName: string; content: RevisionContent; baseVersion: number }): string {
   assertDataWrite('insertRevision()');
   const id = randomUUID();
   const timestamp = now();
   db.transaction(() => {
     db.prepare(`INSERT INTO article_revisions (id, article_id, author_id, author_name, content, status, base_version, version, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, 'submitted', ?, 1, ?, ?)`).run(id, revision.articleId, revision.authorId, revision.authorName,
+      VALUES (?, ?, ?, ?, ?, 'draft', ?, 1, ?, ?)`).run(id, revision.articleId, revision.authorId, revision.authorName,
       JSON.stringify(revision.content), revision.baseVersion, timestamp, timestamp);
     syncRevisionUses(db, id);
   })();
   return id;
 }
 
-/** Replaces an open revision's content at `version`; it is submitted again. Its uses follow its body (UPL-2). */
+/** Replaces an undecided revision's content at `version`; its status stays. Its uses follow its body (UPL-2). */
 export function updateRevisionContent(db: Db, id: string, version: number, content: RevisionContent, baseVersion: number): boolean {
   assertDataWrite('updateRevisionContent()');
   return db.transaction(() => {
-    const changed = db.prepare(`UPDATE article_revisions SET content = ?, base_version = ?, status = 'submitted', version = version + 1, updated_at = ?
-      WHERE id = ? AND version = ? AND status IN ('submitted', 'changes_requested')`)
+    const changed = db.prepare(`UPDATE article_revisions SET content = ?, base_version = ?, version = version + 1, updated_at = ?
+      WHERE id = ? AND version = ? AND status IN ${UNDECIDED}`)
       .run(JSON.stringify(content), baseVersion, now(), id, version).changes > 0;
     if (changed) syncRevisionUses(db, id);
     return changed;
   })();
 }
 
-/** Changes an open revision's status at `version`; a closed revision no longer uses anything (UPL-2). */
+/** Changes an undecided revision's status at `version`; a decided revision no longer uses anything (UPL-2). */
 export function setRevisionStatus(db: Db, id: string, version: number, status: RevisionStatus): boolean {
   assertDataWrite('setRevisionStatus()');
   return db.transaction(() => {
     const changed = db.prepare(`UPDATE article_revisions SET status = ?, version = version + 1, updated_at = ?
-      WHERE id = ? AND version = ? AND status IN ('submitted', 'changes_requested')`).run(status, now(), id, version).changes > 0;
+      WHERE id = ? AND version = ? AND status IN ${UNDECIDED}`).run(status, now(), id, version).changes > 0;
     if (changed) syncRevisionUses(db, id);
     return changed;
   })();
@@ -1123,19 +1125,19 @@ function syncArticleUses(db: Db, articleId: string): void {
   recordImageUses(db, { targetType: 'article', targetId: articleId }, [...ids]);
 }
 
-/** A revision's uses (UPL-2): the uploads its body names while it is open; none once it is closed. */
+/** A revision's uses (UPL-2): the uploads its body names until it is decided; none after that. */
 function syncRevisionUses(db: Db, revisionId: string): void {
   const row = db.prepare('SELECT content, status FROM article_revisions WHERE id = ?').get(revisionId) as
     { content: string; status: RevisionStatus } | undefined;
   if (!row) return;
-  const open = row.status === 'submitted' || row.status === 'changes_requested';
-  recordImageUses(db, { targetType: 'revision', targetId: revisionId }, open ? uploadIdsInMarkdown((JSON.parse(row.content) as RevisionContent).body) : []);
+  const undecided = row.status === 'draft' || row.status === 'submitted' || row.status === 'changes_requested';
+  recordImageUses(db, { targetType: 'revision', targetId: revisionId }, undecided ? uploadIdsInMarkdown((JSON.parse(row.content) as RevisionContent).body) : []);
 }
 
-/** The article a revision proposes to change, and who proposes it. */
-export function getRevisionOrigin(db: Db, revisionId: string): { articleId: string; authorId: string | null } | null {
-  const row = db.prepare('SELECT article_id AS articleId, author_id AS authorId FROM article_revisions WHERE id = ?').get(revisionId);
-  return (row as { articleId: string; authorId: string | null } | undefined) ?? null;
+/** The article a revision proposes to change, who proposes it, and its status. */
+export function getRevisionOrigin(db: Db, revisionId: string): { articleId: string; authorId: string | null; status: RevisionStatus } | null {
+  const row = db.prepare('SELECT article_id AS articleId, author_id AS authorId, status FROM article_revisions WHERE id = ?').get(revisionId);
+  return (row as { articleId: string; authorId: string | null; status: RevisionStatus } | undefined) ?? null;
 }
 
 /**

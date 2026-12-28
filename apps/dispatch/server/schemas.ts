@@ -322,13 +322,13 @@ const RevisionContentSchema = Type.Object({ title: Type.String(), summary: Type.
 
 const ArticleRevisionSchema = Type.Object({
   id: Uuid,
-  status: Type.Union([Type.Literal('submitted'), Type.Literal('changes_requested')]),
+  status: Type.Union([Type.Literal('draft'), Type.Literal('submitted'), Type.Literal('changes_requested')], { description: '`draft`: only its author gets it.' }),
   version: Type.Integer({ minimum: 1, description: 'The revision\'s own version (`revisionVersion`).' }),
   authorName: Type.String(),
   content: RevisionContentSchema,
   createdAt: Timestamp,
   updatedAt: Timestamp,
-}, { description: 'A Reporter\'s proposed edit of their published article, open until an Editor decides it.' });
+}, { description: 'A Reporter\'s proposed edit of their published article, until an Editor decides it.' });
 
 const DeletionRequestSchema = Type.Object({
   id: Uuid,
@@ -507,7 +507,7 @@ export const ArticleApproveSchema = Type.Object({
 
 export const RevisionProposeSchema = Type.Object({
   version: Version,
-  revisionVersion: Type.Optional(Type.Integer({ minimum: 1, description: 'Required while a proposed edit is open.' })),
+  revisionVersion: Type.Optional(Type.Integer({ minimum: 1, description: 'Required once there is a proposed edit.' })),
   title: Type.Optional(Type.String({ maxLength: 1024 })),
   summary: Type.Optional(Type.String({ maxLength: 4096 })),
   body: Type.Optional(Type.String({ maxLength: 400_000 })),

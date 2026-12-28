@@ -141,7 +141,7 @@ describe('headings', () => {
       'A claim.[^1]', '', '[^1]: # In a note',
     ].join('\n');
     const headings = headingsOf(text);
-    assert.deepEqual(headings, [
+    assert.deepEqual(headings.map(({ start: _start, ...heading }) => heading), [
       { depth: 2, text: 'Before you start', id: 'section-before-you-start' },
       { depth: 3, text: 'Finding a portal', id: 'section-finding-a-portal' },
       { depth: 1, text: 'Set in lines', id: 'section-set-in-lines' },
@@ -154,6 +154,11 @@ describe('headings', () => {
       { depth: 2, text: 'code and a map', id: 'section-code-and-a-map' },
       { depth: 2, text: '!!!', id: 'section-heading' },
       { depth: 2, text: '<b>Bold</b>', id: 'section-bboldb' },
+    ]);
+    // Each says where it is in the text: at its own marks, inside a quotation too.
+    assert.deepEqual(headings.map(({ start }) => text.slice(start).split('\n')[0]), [
+      '## Before you *start*', '### Finding a [portal](https://example.org)', 'Set in lines', '## Before you start', '## Before you start 2',
+      '## Où aller ?', '## 前往', '## हिन्दी', '### Quoted', '## `code` and ![a map](https://example.org/a.png)', '## !!!', '## <b>Bold</b>',
     ]);
     // The footnotes' own heading has its own id; every other id on the page is in the list, in the same order.
     assert.deepEqual(idsIn(render(text)).filter((id) => id !== 'footnote-label'), headings.map(({ id }) => id));
