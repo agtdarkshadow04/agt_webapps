@@ -1,4 +1,4 @@
-import { openSqlite, runMigrations as migrate } from '@agt/core/server/sqlite';
+import { openMigrated } from '@agt/core/server/sqlite';
 import type { Db, Migration, OnMigration } from '@agt/core/server/sqlite';
 import initialSchema from './migrations/0001_initial.sql';
 import members from './migrations/0002_members.sql';
@@ -27,26 +27,6 @@ export const EXPECTED_TABLES = [
   'article_revisions', 'deletion_requests', 'uploads', 'upload_uses', 'discord_outbox', 'list_fetches',
 ];
 
-/** Runs the main database's pending migrations. */
-export const runMigrations = (db: Db, onApplied?: OnMigration): number => migrate(db, MIGRATIONS, onApplied);
-
-export function openDatabase(file: string, options: { readonly?: boolean; onMigration?: OnMigration } = {}): Db {
-  const db = openSqlite(file, options);
-  if (!options.readonly) {
-    try {
-      runMigrations(db, options.onMigration);
-    } catch (error) {
-      db.close();
-      throw error;
-    }
-  }
-  return db;
-}
-
-export function missingTables(db: Db): string[] {
-  const present = new Set(
-    (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[])
-      .map((row) => row.name),
-  );
-  return EXPECTED_TABLES.filter((table) => !present.has(table));
-}
+/** Opens Dispatch's database and runs its pending migrations. */
+export const openDatabase = (file: string, options: { onMigration?: OnMigration } = {}): Db =>
+  openMigrated(file, MIGRATIONS, options.onMigration);

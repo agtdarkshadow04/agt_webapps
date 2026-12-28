@@ -40,6 +40,14 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 - **The local installation with systemd**: `deploy/agt-dispatch.service` and its README steps
   ([agt_webapps#14](https://github.com/agtdarkshadow04/agt_webapps/issues/14)).
 
+### Fixed
+
+- **An interrupted restore no longer starts as an empty app.** If the app was killed or lost power in the middle of a
+  restore, the next start could create an empty database without a warning. The app now refuses to start, and names the
+  backup it made just before the restore and the README section that explains how to put it back. A restore that had
+  finished starts normally ([agt_webapps#7](https://github.com/agtdarkshadow04/agt_webapps/issues/7)).
+- A restore that fails before it has touched any data now says that it could not be started and that nothing was changed.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

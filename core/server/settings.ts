@@ -95,5 +95,15 @@ export function defineSettings<Definitions extends Record<string, SettingDefinit
     };
   }
 
-  return { keys, isDefinedInConfig, settingStates, setting, settingOrDefault, checkSettingChanges, retentionLimits };
+  /** The limits of an uploaded backup, readable while a restore is failed (BAK-11). */
+  function backupLimits(context: SettingsContext): { maxZipBytes: number; maxEntries: number; maxUncompressedBytes: number } {
+    const limit = (key: string) => settingOrDefault(context, key as Key) as number;
+    return {
+      maxZipBytes: limit('backup.maxZipBytes'),
+      maxEntries: limit('backup.maxEntries'),
+      maxUncompressedBytes: limit('backup.maxUncompressedBytes'),
+    };
+  }
+
+  return { keys, isDefinedInConfig, settingStates, setting, settingOrDefault, checkSettingChanges, retentionLimits, backupLimits };
 }

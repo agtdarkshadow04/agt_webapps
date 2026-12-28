@@ -5,7 +5,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { setSetting } from '@agt/core/server/repository/settings';
-import { openSafeZip } from '../zip';
+import { openSafeZip } from '@agt/core/server/zip';
 import { CSRF, createTestServer, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

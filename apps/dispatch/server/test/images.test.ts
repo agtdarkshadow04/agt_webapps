@@ -8,7 +8,7 @@ import { utcToday } from '../../src/lib/articles';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { UNUSED_UPLOAD_MS, detectImage, expireUploads, uploadFile } from '../images';
 import { getArticleRecord, getUpload, listCategories } from '../repository';
-import { openSafeZip } from '../zip';
+import { openSafeZip } from '@agt/core/server/zip';
 import { CSRF, PNG, createMember, createTestServer, makeZip, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

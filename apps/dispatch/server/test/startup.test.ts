@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -8,8 +8,9 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { build } from 'esbuild';
-import { SCHEMA_VERSION } from '../db';
+import { SCHEMA_VERSION, openDatabase } from '../db';
 import { LOG_SCHEMA_VERSION } from '@agt/core/server/logs';
+import { restoreMarkerPath, saveRestoreMarkerId, writeRestoreMarker } from '@agt/core/server/restoreMarker';
 import { refusalMessage } from '../startup';
 
 // SRV-8: the server refuses to start with exit code 1 and one clear line, never a stack trace.
@@ -91,6 +92,35 @@ describe('the server process (SRV-8)', () => {
     mkdirSync(dataDir, { recursive: true });
     writeFileSync(path.join(dataDir, 'agt-dispatch.sqlite'), 'not a database, only text '.repeat(100));
     assertRefused(await start('damaged', ''), /the database .* cannot be opened/);
+  });
+
+  it('refuses to start after an interrupted restore, and creates no empty database (BAK-11)', async () => {
+    const dataDir = path.join(dir, 'interrupted');
+    mkdirSync(dataDir, { recursive: true });
+    writeRestoreMarker(dataDir, { id: 'interrupted', preRestoreBackup: 'pre-restore-backup-x.zip', failedAt: null });
+    assertRefused(await start('interrupted', ''), /A restore was interrupted .*restore the pre-restore backup pre-restore-backup-x\.zip by hand/);
+    assert.equal(existsSync(path.join(dataDir, 'agt-dispatch.sqlite')), false);
+  });
+
+  it('starts when the restore was complete, and deletes the marker it left behind (BAK-11)', async () => {
+    const dataDir = path.join(dir, 'complete');
+    mkdirSync(dataDir, { recursive: true });
+    const db = openDatabase(path.join(dataDir, 'agt-dispatch.sqlite'));
+    saveRestoreMarkerId(db, 'complete');
+    db.close();
+    writeRestoreMarker(dataDir, { id: 'complete', preRestoreBackup: 'pre-restore-backup-x.zip', failedAt: null });
+    // A port in use ends the process once everything before listening has run.
+    const blocker = createServer();
+    await new Promise<void>((resolve) => blocker.listen(0, '127.0.0.1', resolve));
+    const { port } = blocker.address() as AddressInfo;
+    try {
+      const result = await start('complete', `server:\n  host: 127.0.0.1\n  port: ${port}\n`);
+      assertRefused(result, /cannot listen on/);
+      assert.match(result.stdout, /The last restore ended before it could clean up\. Its data is complete/);
+    } finally {
+      blocker.close();
+    }
+    assert.equal(existsSync(restoreMarkerPath(dataDir)), false);
   });
 
   it('refuses a port that is already in use', async () => {

@@ -10,8 +10,9 @@ import { readDiscordWebhooks } from './discord';
 import { openDatabase } from './db';
 import type { Migration } from '@agt/core/server/sqlite';
 import { LogStore, createLogger } from '@agt/core/server/logs';
+import { clearCompletedRestore, restoreRefusal } from '@agt/core/server/restoreMarker';
 import { getAdmin } from '@agt/core/server/repository/admin';
-import { logStartup, readSetupPassword, refusalMessage, restoreFailedError } from './startup';
+import { logStartup, readSetupPassword, refusalMessage } from './startup';
 
 function appVersion(root: string): string {
   try {
@@ -46,8 +47,9 @@ async function main() {
     refuse(error);
   }
 
-  const restoreFailed = restoreFailedError(config.dataDir);
-  if (restoreFailed) refuse(restoreFailed);
+  // An interrupted or failed restore: checked before anything opens, or creates, the database (BAK-11).
+  const unsafe = restoreRefusal(config);
+  if (unsafe) refuse(unsafe);
 
   // A schema newer than the app (after a rollback) or a damaged file stops the server with one line (SRV-8).
   const logMigrations: Migration[] = [];
@@ -83,6 +85,8 @@ async function main() {
     logger,
     staticDir: path.resolve(process.env.AGT_DISPATCH_STATIC_DIR ?? path.join(root, 'dist')),
   });
+
+  clearCompletedRestore(context, app.log);
 
   const shutdown = async (signal: string) => {
     app.log.info({ source: 'shutdown', signal }, `Shutting down (${signal}).`);

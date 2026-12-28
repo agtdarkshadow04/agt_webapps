@@ -4,6 +4,7 @@
  * The document is served at GET /api/openapi.json.
  */
 import fastifySwagger from '@fastify/swagger';
+import { Type } from '@sinclair/typebox';
 import type { FastifyInstance, FastifySchema } from 'fastify';
 import { cookieName } from './config';
 import type { CoreContext } from './context';
@@ -41,6 +42,12 @@ export const SECURITY = {
   /** Member writes: a valid member session cookie and the CSRF header. */
   memberWrite: [{ memberSessionCookie: [], csrfHeader: [] }],
 } as const;
+
+/** A binary success response with the given media types (errors stay JSON through the `default` response). */
+export const binaryResponse = (description: string, mediaTypes: string[]) => ({
+  description,
+  content: Object.fromEntries(mediaTypes.map((mediaType) => [mediaType, { schema: Type.String({ format: 'binary' }) }])),
+});
 
 /** What the document says about the app. */
 export interface ApiDescription {

@@ -42,3 +42,23 @@ export function openSqlite(file: string, options: { readonly?: boolean } = {}): 
   if (!options.readonly) db.pragma('journal_mode = WAL');
   return db;
 }
+
+/** Opens an app's database and runs its pending migrations; `onMigration` hears of each one. */
+export function openMigrated(file: string, migrations: Migration[], onMigration?: OnMigration): Db {
+  const db = openSqlite(file);
+  try {
+    runMigrations(db, migrations, onMigration);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  return db;
+}
+
+/** The expected tables a database lacks. */
+export function missingTables(db: Db, expected: string[]): string[] {
+  const present = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((row) => row.name),
+  );
+  return expected.filter((table) => !present.has(table));
+}

@@ -636,7 +636,7 @@ While the restore runs, every API request gets `503` "Maintenance in progress" a
 
 Restoring replaces the database, uploads and dashboard settings, **including the admin account and the members**, and signs everyone out, members included. An automatic backup of the current state is saved first to `backups/pre-restore-backup-<timestamp>.zip` in the data directory (`/app/data`) and kept. The new database and uploads are then put in place, the current ones are set aside as `<name>.restore-old-<timestamp>`, and the restored data is migrated and checked (integrity, references, schema version, and tables) before it is committed. If any of that fails, the set-aside files are put back and the restore reports "The restore failed and was rolled back. Nothing was changed."; your session stays valid. After a successful restore the set-aside files are deleted; any that cannot be deleted are listed in the result and the server log, for you to delete by hand (see [Troubleshooting](#leftover-restore-old--files)).
 
-If even the rollback fails, the app stays in maintenance instead of serving data it cannot trust: see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance). Dashboard settings in the backup for keys that `config.yaml` now defines are ignored and listed in the report. The server log and audit log are not changed by a restore, and the restore is recorded in the audit log.
+If even the rollback fails, the app stays in maintenance instead of serving data it cannot trust. If the app is killed or loses power in the middle of a restore, it refuses to start again instead of starting with half of the data or none. For both, see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance). Dashboard settings in the backup for keys that `config.yaml` now defines are ignored and listed in the report. The server log and audit log are not changed by a restore, and the restore is recorded in the audit log.
 
 ### Restoring `config.yaml` by hand
 
@@ -730,7 +730,7 @@ Start with the **Server log** tab in the admin dashboard: warnings and errors sh
 
 ### The server refuses to start
 
-Read the log: `docker compose logs dispatch`. An invalid `config.yaml` is reported with the offending key, for example `Invalid config.yaml: server.prot: Unexpected property`. While no admin exists, an `AGT_DISPATCH_SETUP_PASSWORD` longer than 1024 characters also stops the server: set a shorter value in `.env` and restart. While `restore-failed.json` exists in the data directory, the server refuses to start: see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance).
+Read the log: `docker compose logs dispatch`. An invalid `config.yaml` is reported with the offending key, for example `Invalid config.yaml: server.prot: Unexpected property`. While no admin exists, an `AGT_DISPATCH_SETUP_PASSWORD` longer than 1024 characters also stops the server: set a shorter value in `.env` and restart. After an interrupted or failed restore, the server refuses to start while `restore-failed.json` is in the data directory: see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance).
 
 ### "Maintenance in progress"
 
@@ -738,11 +738,14 @@ A restore is running (or, for a single change, a backup took longer than 30 seco
 
 ### A restore failed and the app stays in maintenance
 
-If a restore fails and putting the previous data back fails too, the app keeps answering "Maintenance in progress", writes an error to the server log naming the pre-restore backup, and creates `restore-failed.json` in the data directory: `{ "preRestoreBackup": "<file name>", "failedAt": "<time>" }`.
+While a restore changes the data, the file `restore-failed.json` is in the data directory: `{ "id": "<id>", "preRestoreBackup": "<file name>", "failedAt": null }`. It is deleted once the data is complete and safely on disk. It stays in two cases, and no data is lost in either:
 
-**While the app is still running**, the admin who started the restore can repair it from the same browser session (until that session would have expired): open **Backup & restore**, choose a backup, preview it and restore it. The pre-restore backup named in the marker, in the `backups/` folder of the data directory, is the state before the failed restore; download it from the server first if you don't have a copy. This restore skips the automatic pre-restore backup, and if it succeeds, the marker is removed and the app returns to normal.
+- **The restore was interrupted** (a crash, a power cut, `docker kill`). The server refuses to start and names the pre-restore backup: recover by hand, below.
+- **The restore failed, and putting the previous data back failed too.** The app keeps answering "Maintenance in progress", writes an error to the server log naming the pre-restore backup, and sets `failedAt` to the time.
 
-**Otherwise, recover by hand.** The server refuses to start while `restore-failed.json` exists. Put the pre-restore backup's database and uploads in place, then delete the marker.
+**While the app is still running** after a failed restore, the admin who started the restore can repair it from the same browser session (until that session would have expired): open **Backup & restore**, choose a backup, preview it and restore it. The pre-restore backup named in the marker, in the `backups/` folder of the data directory, is the state before the failed restore; download it from the server first if you don't have a copy. This restore skips the automatic pre-restore backup, and if it succeeds, the marker is removed and the app returns to normal.
+
+**Otherwise, recover by hand.** The server refuses to start until the data is back. Put the pre-restore backup's database and uploads in place, then delete the marker.
 
 The data is in the `dispatch-data` volume (its full name starts with the Compose project name, `agt_dispatch`; `docker volume ls | grep dispatch-data` shows it). A throwaway `busybox` container does the steps (replace `<project>`, and `<file>` with the name in the marker):
 
@@ -752,11 +755,15 @@ docker run --rm -v <project>_dispatch-data:/data busybox sh -c 'cd /data && mkdi
 docker compose up -d
 ```
 
+After an interrupted restore, `mv` may report that `uploads` or the database does not exist. That is expected, and the other steps still run.
+
 Sign in, check the data, then delete the `broken` folder and any [leftover set-aside files](#leftover-restore-old--files).
 
 ### Leftover `.restore-old-` files
 
-A restore sets the previous database and uploads aside as `agt-dispatch.sqlite.restore-old-<timestamp>` and `uploads.restore-old-<timestamp>` in the data directory, and deletes them once the restored data is live. If it could not delete them, the restore result and the server log list them. The app never deletes them later, because after a failed rollback they may hold the only copy of your data. Once you have checked the restored data, delete them by hand: `docker run --rm -v <project>_dispatch-data:/data busybox sh -c 'rm -r /data/*.restore-old-*'`.
+If the server log says that the last restore "ended before it could clean up", its data is complete and nothing needs restoring; only the files it lists are left over.
+
+A restore sets the previous database and uploads aside as `agt-dispatch.sqlite.restore-old-<timestamp>` and `uploads.restore-old-<timestamp>` in the data directory, and deletes them once the restored data is live. If it could not delete them, the restore result and the server log list them. The app never deletes them later, because after a failed rollback they may hold the only copy of your data. Once you have checked the restored data, delete them by hand: `docker run --rm -v <project>_dispatch-data:/data busybox sh -c 'rm -rf /data/*.restore-old-* /data/*.restore-new-*'` (an interrupted restore may leave `.restore-new-` files too).
 
 ### The app can't be reached from another machine
 

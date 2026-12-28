@@ -7,7 +7,7 @@ import type { MemberRole, SecurityLevel } from '../../src/lib/api';
 import { parseArticleMarkdown } from '../../src/lib/articleMarkdown';
 import { utcToday } from '../../src/lib/articles';
 import { listCategories } from '../repository';
-import { openSafeZip } from '../zip';
+import { openSafeZip } from '@agt/core/server/zip';
 import { createMember, createTestServer, memberCookie, seedArticle, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

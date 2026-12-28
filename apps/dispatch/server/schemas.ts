@@ -44,14 +44,6 @@ export const ErrorBodySchema = Type.Object({
 
 export const IdParams = Type.Object({ id: Type.String({ maxLength: 64 }) }, { additionalProperties: false });
 export const NoContent = Type.Null({ description: 'No content.' });
-export const BinaryFile = Type.String({ format: 'binary' });
-
-/** A binary success response with the given media types (errors stay JSON through the `default` response). */
-export const binaryResponse = (description: string, mediaTypes: string[]) => ({
-  description,
-  content: Object.fromEntries(mediaTypes.map((mediaType) => [mediaType, { schema: BinaryFile }])),
-});
-
 // ------------------------------------------------------------------ settings
 
 export const PublicSettingsSchema = Type.Object({
@@ -87,13 +79,6 @@ export const SettingsUpdateSchema = Type.Object({
     description: 'Setting key → new value, or null to reset it to its default.',
   }),
 }, { additionalProperties: false });
-
-// ------------------------------------------------------------------ backup & restore
-
-export const RestoreFormSchema = Type.Object({
-  backup: Type.String({ format: 'binary', description: 'Backup ZIP downloaded from GET /api/admin/backup.' }),
-  action: Type.Optional(Type.Union([Type.Literal('preview'), Type.Literal('restore')], { default: 'preview' })),
-});
 
 export const UploadFormSchema = Type.Object({
   file: Type.String({ format: 'binary', description: 'A PNG, JPEG, WebP or GIF image, at most `uploads.maxImageBytes` (SEC-9).' }),
@@ -167,28 +152,6 @@ export const AdminImageListQuery = Type.Object({
 }, { additionalProperties: false });
 
 export const MemberImageListQuery = Type.Object(imagePaging, { additionalProperties: false });
-
-export const RestoreReportSchema = Type.Object({
-  createdAt: Timestamp,
-  appVersion: Type.String(),
-  schemaVersion: Type.Integer(),
-  upgradedFromSchemaVersion: Nullable(Type.Integer()),
-  counts: Type.Record(Type.String(), Type.Integer(), { description: 'Rows per content table of the backup.' }),
-  adminUsername: Nullable(Type.String()),
-  ignoredSettings: Type.Array(Type.Object({ key: Type.String(), reason: Type.String() })),
-  droppedFiles: Type.Array(Type.String()),
-  config: Type.Object({
-    included: Type.Boolean(),
-    applied: Type.Literal(false, { description: 'config.yaml is never restored.' }),
-    text: Nullable(Type.String()),
-    identical: Type.Boolean(),
-    diff: Type.Array(Type.String()),
-  }),
-  preRestoreBackup: Nullable(Type.String()),
-  warnings: Type.Array(Type.String(), {
-    description: 'Restore only: set-aside paths that could not be deleted and must be deleted by hand (BAK-4 step 6.2).',
-  }),
-});
 
 // ------------------------------------------------------------------ logs
 
