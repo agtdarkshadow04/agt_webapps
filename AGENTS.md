@@ -1,0 +1,30 @@
+# Agent guide — AGT Web Application Suite
+
+One repository (npm workspaces) for every AGT web app and the code they share. The plan is the
+[roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16). Each app has its own `AGENTS.md`: read it before working in that app.
+
+| Folder | What it holds |
+| --- | --- |
+| `apps/dispatch/` | AGT Dispatch, the first app. The core is taken out of it step by step |
+| `.github/` | CI for every app, and the release checklist |
+
+`core/`, `libraries/`, `template/` and `docs/` appear with the first code that belongs there.
+
+## Rules
+
+1. An app never copies or changes core code. If something is missing, add it to the core.
+2. When a second app needs a feature, the feature moves into a library.
+3. An app overrides the shared look or behaviour only with a documented deviation.
+4. Before building a part: reuse working code from the current apps, else a well-maintained package, else build it.
+5. A mistake that happens twice becomes an automatic check, not another rule here.
+
+## Working here
+
+- Node.js 26, npm 11.20 or newer. `npm ci` in the root, then `npm run check` before every commit. A UI change also runs
+  `npm run test:e2e`.
+- Branch from `main` and open a pull request. One concern per pull request. Never skip or weaken a test.
+- There is one `package-lock.json`, in the root. `allowScripts` in the root `package.json` lists the approved install
+  scripts.
+- Only apps are released, with SemVer and tags like `dispatch-v2.0.0`. Major: someone has to do something by hand.
+  Minor: something new that needs no action. Patch: a fix. Tag only when the maintainer asks.
+- Never commit `.env` files, secrets or production data.

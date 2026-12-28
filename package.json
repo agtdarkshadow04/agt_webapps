@@ -1,0 +1,23 @@
+{
+  "name": "agt-webapps",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0 <27",
+    "npm": ">=11.20.0 <12"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "check": "npm run check --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "better-sqlite3@13.2.0": true
+  }
+}
