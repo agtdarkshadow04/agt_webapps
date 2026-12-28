@@ -7,10 +7,18 @@ import type { CoreConfig } from '@agt/core/server/config';
 import type { SettingDefinition } from '@agt/core/server/settings';
 import { iamSection, iamSettings, resolveIam } from '@agt/agt-sign-in/server/config';
 import type { IamConfig } from '@agt/agt-sign-in/server/config';
+import { discordSection, discordSettings, resolveDiscord } from '@agt/discord/server/config';
+import type { DiscordConfig } from '@agt/discord/server/config';
 import { MEMBER_ROLES } from '../src/lib/api';
 
 /** The app's package name: its variables, cookies and files are named after it (NAME-2). */
 export const APP_NAME = 'agt-dispatch';
+
+/** The Discord webhooks (plan §7) and what each posts. */
+export const DISCORD_WEBHOOKS = {
+  announce: 'announcements of level-0 articles an Editor chose to announce',
+  staff: 'notifications to Editors about submissions, proposed edits and deletion requests',
+};
 
 /** The news settings (plan §10). */
 const NEWS_LIMITS = {
@@ -31,11 +39,7 @@ export const ConfigFileSchema = Type.Object({
     pageSize: Type.Optional(NEWS_LIMITS.pageSize),
   }),
   iam: iamSection(MEMBER_ROLES),
-  discord: section({
-    announce: Type.Optional(Type.Object({ enabled: Type.Optional(Type.Boolean()) }, { additionalProperties: false })),
-    staff: Type.Optional(Type.Object({ enabled: Type.Optional(Type.Boolean()) }, { additionalProperties: false })),
-    timeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 30 })),
-  }),
+  discord: discordSection(DISCORD_WEBHOOKS),
   // The civilization list's fetch (#11, plan §5.3, spec §10.10 FET-1).
   civilizations: section({
     sourceUrl: Type.Optional(Type.String({ maxLength: 2000 })),
@@ -60,8 +64,7 @@ export const EDITABLE_SETTINGS = {
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,
   ...iamSettings(APP_NAME),
-  'discord.announce.enabled': { schema: Type.Boolean(), default: false, description: 'Discord announcements of level-0 articles an Editor chose to announce (DSC-1). Needs AGT_DISPATCH_DISCORD_ANNOUNCE_WEBHOOK_URL and site.publicUrl.' },
-  'discord.staff.enabled': { schema: Type.Boolean(), default: false, description: 'Discord notifications to Editors: submissions, proposed edits and deletion requests (DSC-1). Needs AGT_DISPATCH_DISCORD_STAFF_WEBHOOK_URL and site.publicUrl.' },
+  ...discordSettings(APP_NAME, DISCORD_WEBHOOKS),
   'civilizations.syncIntervalHours': { schema: SYNC_INTERVAL_HOURS, default: 0, description: 'Hours between automatic syncs of the civilization list from civilizations.sourceUrl (0 = only when the Admin asks, else 1–168).' },
   ...LOG_SETTINGS,
 } satisfies Record<string, SettingDefinition>;
@@ -70,8 +73,7 @@ export type SettingKey = keyof typeof EDITABLE_SETTINGS;
 
 export interface ResolvedConfig extends CoreConfig<ConfigFile> {
   iam: IamConfig;
-  /** Discord (DSC-1); the switches are dashboard settings, the webhook URLs secrets in the environment. */
-  discord: { timeoutSeconds: number };
+  discord: DiscordConfig;
   /** The civilization list's fetch (FET-1): `sourceUrl` is null when fetching is off. */
   civilizations: { sourceUrl: string | null; timeoutSeconds: number; maxBytes: number };
   /** The embed (EMB-2): the origins that may frame `/embed`, `['*']` for any, `[]` for none. */
@@ -155,7 +157,7 @@ export function resolveConfig(
   return {
     ...resolveCoreConfig(file, rawText, filePath, { app: APP_NAME, port: DEFAULT_PORT, envHost: env.AGT_DISPATCH_SERVER_HOST, baseDir }),
     iam: resolveIam(file.iam, 'Reader'),
-    discord: { timeoutSeconds: file.discord?.timeoutSeconds ?? 10 },
+    discord: resolveDiscord(file.discord),
     civilizations: {
       sourceUrl: checkListSourceUrl('civilizations.sourceUrl', file.civilizations?.sourceUrl ?? DEFAULT_CIVILIZATIONS_URL),
       timeoutSeconds: file.civilizations?.timeoutSeconds ?? 10,

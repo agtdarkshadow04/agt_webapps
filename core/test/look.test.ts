@@ -78,6 +78,8 @@ describe('the shared look', () => {
         `${file}: members sign in, manage their account and are managed with the core's SignInPage, MemberAccount and Members tab`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member|admin)\/iam\b/,
         `${file}: AGT accounts sign in with the library @agt/agt-sign-in`);
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/admin\/discord\b/,
+        `${file}: the Discord tab is the library @agt/discord's`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member\/(uploads|images)|admin\/images)\b/,
         `${file}: images are uploaded and listed with the core's ImageDialog, MyImagesPage and Images tab`);
     }

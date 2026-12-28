@@ -97,12 +97,18 @@ describe('error codes (API-6)', () => {
 
   it('every error code the server sends is a documented code', () => {
     const sent = new Set<string>();
-    for (const file of readdirSync('server').filter((name) => name.endsWith('.ts'))) {
-      const source = readFileSync(`server/${file}`, 'utf8');
-      for (const match of source.matchAll(/HttpError\(\d{3}, '([a-z_]+)'/g)) sent.add(match[1]);
-      for (const match of source.matchAll(/error: '([a-z_]+)'/g)) sent.add(match[1]);
+    // Dispatch's own code, and what it sends through the core and its libraries.
+    const shared = Object.keys((JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies)
+      .filter((name) => name.startsWith('@agt/')).map((name) => `../../node_modules/${name}/server`);
+    assert.ok(shared.length > 0);
+    for (const folder of ['server', ...shared]) {
+      for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts'))) {
+        const source = readFileSync(`${folder}/${file}`, 'utf8');
+        for (const match of source.matchAll(/HttpError\(\d{3}, '([a-z_]+)'/g)) sent.add(match[1]);
+        for (const match of source.matchAll(/error: '([a-z_]+)'/g)) sent.add(match[1]);
+      }
     }
-    assert.ok(sent.size > 10);
+    assert.ok(sent.size > 20);
     for (const code of sent) assert.ok(ALL_ERROR_CODES.includes(code), `${code} is not in ERROR_CODES or ADMIN_ERROR_CODES`);
   });
 

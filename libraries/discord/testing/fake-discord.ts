@@ -1,8 +1,8 @@
 import http from 'node:http';
 
 /**
- * A stand-in for a Discord webhook (spec DSC-7), started by `playwright.config.ts` next to the app so the browser tests
- * send Discord messages without reaching Discord (SEC-14). `POST /api/webhooks/<id>/<token>` takes a message and
+ * A stand-in for a Discord webhook (spec DSC-7), which an app's `playwright.config.ts` starts next to it so the browser
+ * tests send Discord messages without reaching Discord (SEC-14). `POST /api/webhooks/<id>/<token>` takes a message and
  * answers 204, as Discord does; `GET /messages` returns what it took, for the tests to check. Run directly by Node,
  * which strips the types.
  */

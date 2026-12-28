@@ -1,22 +1,25 @@
-/**
- * The Admin's Discord calls (#11, plan §7, spec DSC-5), through `apiRequest()` (FE-2): each webhook's status with its
- * message counts and the latest messages given up, and a test message.
- */
-import type { DiscordWebhookStatus } from './api';
+/** Discord webhooks: names both sides use, and the Admin's calls (DSC-5). */
 import { apiRequest } from '@agt/core/lib/client';
+import { envName } from '@agt/core/lib/names';
 
-export type DiscordWebhookName = DiscordWebhookStatus['name'];
-export type DiscordEvent = 'published' | 'submitted' | 'revision' | 'deletion_request';
+/** One webhook's status (DSC-1). */
+export interface DiscordWebhookStatus {
+  name: string;
+  enabled: boolean;
+  /** On, with its URL and `site.publicUrl` set: messages are sent. */
+  available: boolean;
+  missing: ('webhookUrl' | 'publicUrl')[];
+}
 
 export interface DiscordOverview {
   webhooks: (DiscordWebhookStatus & { counts: { pending: number; sent: number; failed: number } })[];
   /** The latest messages given up, newest first. */
   failed: {
     id: string;
-    webhook: DiscordWebhookName;
-    event: DiscordEvent;
-    articleId: string;
-    articleTitle: string;
+    webhook: string;
+    event: string;
+    subjectId: string;
+    subjectTitle: string;
     attempts: number;
     /** `timeout`, `network`, `rate_limited`, `http_<status>`, `restored` or `unavailable`. */
     error: string;
@@ -24,12 +27,19 @@ export interface DiscordOverview {
   }[];
 }
 
+/** The secret with a webhook's URL (DSC-1). `app` is the app's package name. */
+export const webhookVariable = (app: string, webhook: string): string => envName(app, `DISCORD_${webhook.toUpperCase()}_WEBHOOK_URL`);
+
+/** Where the operator sets a missing item. */
+export const discordMissingName = (app: string, webhook: string, missing: DiscordWebhookStatus['missing'][number]): string =>
+  (missing === 'webhookUrl' ? webhookVariable(app, webhook) : 'site.publicUrl');
+
 export const discordOverview = () => apiRequest<DiscordOverview>('/api/admin/discord');
 
-export const sendDiscordTest = (webhook: DiscordWebhookName) =>
+export const sendDiscordTest = (webhook: string) =>
   apiRequest<{ sent: boolean; error: string | null }>('/api/admin/discord/test', { method: 'POST', json: { webhook } });
 
-/** The reason code's translation key and placeholders: `http_<status>` keeps its status. */
+/** The reason code's kind; `http_<status>` keeps its status. */
 export function discordReason(code: string): { key: 'timeout' | 'network' | 'rate_limited' | 'http' | 'restored' | 'unavailable' | 'other'; status?: string } {
   const http = /^http_(\d{3})$/.exec(code);
   if (http) return { key: 'http', status: http[1] };

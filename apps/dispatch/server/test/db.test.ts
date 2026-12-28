@@ -16,8 +16,8 @@ const EARLIER = SCHEMA.earlier!.migrations;
 const objects = (db: Db) => db.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all();
 
 describe('database migrations', () => {
-  it('numbers migrations consecutively, after the two whose tables the core and AGT sign-in have now', () => {
-    assert.deepEqual(MIGRATIONS.map((migration) => migration.version), MIGRATIONS.map((_, index) => index + 3));
+  it("keeps the numbers of 1.x's migrations, without those whose tables the core and the libraries have now", () => {
+    assert.deepEqual(MIGRATIONS.map((migration) => migration.version), [3, 4, 5, 7]);
     assert.deepEqual(EARLIER.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7]);
   });
 
@@ -133,6 +133,37 @@ describe('database migrations', () => {
       assert.throws(() => db.prepare('DELETE FROM uploads WHERE id = ?').run(used), /FOREIGN KEY/, 'the cover still refers to the uploads table');
       db.prepare('DELETE FROM members WHERE id = ?').run(ana);
       assert.equal((db.prepare('SELECT uploaded_by FROM uploads WHERE id = ?').get(used) as { uploaded_by: string | null }).uploaded_by, null);
+      assert.equal(db.prepare('SELECT * FROM temp.sqlite_master').all().length, 0);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("keeps a 1.x database's Discord messages, and announces no article again", () => {
+    const file = path.join(dir, 'discord.sqlite');
+    const old = new Database(file);
+    for (const migration of EARLIER) old.exec(migration.sql);
+    old.pragma('user_version = 7');
+    const [article, announced, waiting] = ['a', 'b', 'c'].map((letter) => `${letter}0000000-0000-4000-8000-000000000001`);
+    const [created, updated] = ['2024-01-01T00:00:00.000Z', '2024-02-02T00:00:00.000Z'];
+    const category = (old.prepare('SELECT id FROM categories LIMIT 1').get() as { id: string }).id;
+    old.prepare(`INSERT INTO articles (id, status, author_name, title, body, release_date, category_id, suggested_level, created_at, updated_at)
+      VALUES (?, 'draft', 'Ana', 'Kept', '', '2024-01-01', ?, 0, ?, ?)`).run(article, category, created, updated);
+    const add = old.prepare(`INSERT INTO discord_outbox (id, webhook, event, article_id, status, attempts, next_attempt_at, last_error, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    add.run(announced, 'announce', 'published', article, 'sent', 1, created, '', created, updated);
+    add.run(waiting, 'staff', 'submitted', article, 'pending', 2, updated, 'http_500', created, updated);
+    old.close();
+
+    const db = openDatabase(file);
+    try {
+      const row = { subject_id: article, created_at: created, updated_at: updated };
+      assert.deepEqual(db.prepare('SELECT * FROM discord_outbox ORDER BY id').all(), [
+        { ...row, id: announced, webhook: 'announce', event: 'published', once: 1, status: 'sent', attempts: 1, next_attempt_at: created, last_error: '' },
+        { ...row, id: waiting, webhook: 'staff', event: 'submitted', once: 0, status: 'pending', attempts: 2, next_attempt_at: updated, last_error: 'http_500' },
+      ]);
+      assert.throws(() => db.prepare(`INSERT INTO discord_outbox (id, webhook, event, subject_id, once, status, next_attempt_at, created_at, updated_at)
+        VALUES ('again', 'announce', 'published', ?, 1, 'pending', '', '', '')`).run(article), /UNIQUE/);
       assert.equal(db.prepare('SELECT * FROM temp.sqlite_master').all().length, 0);
     } finally {
       db.close();

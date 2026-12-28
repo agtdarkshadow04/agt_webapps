@@ -407,7 +407,7 @@ export class ArticleService {
     this.write(() => {
       this.change(record.id, version, { status: 'submitted', submittedAt: new Date().toISOString() });
       this.event(actor, record.id, record.submittedAt === null ? 'submitted' : 'resubmitted');
-      queueStaffMessage(this.context, this.db, record.id, 'submitted');
+      queueStaffMessage(this.context, record.id, 'submitted');
     });
     return this.get(actor, record.id);
   }
@@ -473,7 +473,7 @@ export class ArticleService {
       });
       // Announced when it first goes live (plan §7); a scheduled one when its date comes.
       if (!scheduled && record.publishedAt === null) {
-        queueAnnouncement(this.context, this.db, { id: record.id, announce: approval.announce, securityLevel: approval.securityLevel });
+        queueAnnouncement(this.context, { id: record.id, announce: approval.announce, securityLevel: approval.securityLevel });
       }
     });
     return this.get(actor, record.id);
@@ -496,7 +496,7 @@ export class ArticleService {
     this.write(() => {
       this.change(record.id, version, { status: 'published', releaseDate: today, publishedAt: record.publishedAt ?? new Date().toISOString() });
       this.event(actor, record.id, 'published', { details: { releaseDate: { from: record.releaseDate, to: today } } });
-      if (record.publishedAt === null) queueAnnouncement(this.context, this.db, record);
+      if (record.publishedAt === null) queueAnnouncement(this.context, record);
     });
     return this.get(actor, record.id);
   }
@@ -580,7 +580,7 @@ export class ArticleService {
       this.change(record.id, version, {});
       repo.insertDeletionRequest(this.db, { articleId: record.id, requestedBy: actor.member.id, requestedByName: actor.member.displayName, reason: text });
       this.event(actor, record.id, 'deletion_requested', { note: text });
-      queueStaffMessage(this.context, this.db, record.id, 'deletion_request');
+      queueStaffMessage(this.context, record.id, 'deletion_request');
     });
     return this.get(actor, record.id);
   }
@@ -627,7 +627,7 @@ export class ArticleService {
       }
       this.event(actor, record.id, 'revision_submitted', { details: { changed } });
       // A new proposed edit, or one sent back after changes were requested; not every save of one still waiting.
-      if (!open || open.status === 'changes_requested') queueStaffMessage(this.context, this.db, record.id, 'revision');
+      if (!open || open.status === 'changes_requested') queueStaffMessage(this.context, record.id, 'revision');
     });
     return { article: this.get(actor, record.id), changed };
   }
@@ -686,7 +686,7 @@ export class ArticleService {
         if (!record || record.status !== 'scheduled') return;
         if (!repo.updateArticle(this.db, due.id, due.version, { status: 'published', publishedAt: record.publishedAt ?? new Date().toISOString() })) return;
         this.event(null, due.id, 'published');
-        if (record.publishedAt === null) queueAnnouncement(this.context, this.db, record);
+        if (record.publishedAt === null) queueAnnouncement(this.context, record);
         published += 1;
       });
     }

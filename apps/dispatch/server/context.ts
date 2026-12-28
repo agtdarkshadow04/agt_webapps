@@ -8,10 +8,7 @@ export interface AppContext extends CoreContext {
   config: ResolvedConfig;
   /** `AGT_DISPATCH_IAM_API_KEY` (IAM-1, SEC-8), for AGT sign-in (`AgtSignInContext`), or null. */
   iamApiKey: string | null;
-  /**
-   * The Discord webhook URLs (DSC-1, SEC-8), checked at startup: `AGT_DISPATCH_DISCORD_ANNOUNCE_WEBHOOK_URL` and
-   * `AGT_DISPATCH_DISCORD_STAFF_WEBHOOK_URL`, or null. Never logged, stored, backed up or returned.
-   */
+  /** The Discord webhook URLs (DSC-1, SEC-8), for `DiscordContext`, or null. Never logged, stored, backed up or returned. */
   discordWebhooks: { announce: string | null; staff: string | null };
 }
 

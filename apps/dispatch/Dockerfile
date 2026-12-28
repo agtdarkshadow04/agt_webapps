@@ -10,6 +10,7 @@ WORKDIR /suite
 COPY package.json package-lock.json .npmrc ./
 COPY core/package.json core/
 COPY libraries/agt-sign-in/package.json libraries/agt-sign-in/
+COPY libraries/discord/package.json libraries/discord/
 COPY apps/dispatch/package.json apps/dispatch/
 RUN npm ci
 COPY core core

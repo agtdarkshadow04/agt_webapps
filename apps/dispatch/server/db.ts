@@ -2,6 +2,7 @@ import { CORE_MIGRATIONS, openMigrated } from '@agt/core/server/schema';
 import type { AppSchema, OnOwnedMigration } from '@agt/core/server/schema';
 import type { Db, Migration } from '@agt/core/server/sqlite';
 import { AGT_SIGN_IN_SCHEMA } from '@agt/agt-sign-in/server/accounts';
+import { DISCORD_SCHEMA } from '@agt/discord/server/outbox';
 import initialSchema from './migrations/0001_initial.sql';
 import members from './migrations/0002_members.sql';
 import articles from './migrations/0003_articles.sql';
@@ -12,9 +13,9 @@ import discord from './migrations/0006_discord.sql';
 import listFetches from './migrations/0007_list_fetches.sql';
 
 /**
- * Dispatch 1.x had this one list for everything. The core and AGT sign-in have the tables of its first two migrations
- * and the images now (`MOVE_TO_CORE`); the others are still Dispatch's own and keep their numbers. Never edit it: 1.x
- * databases and backups depend on it.
+ * Dispatch 1.x had this one list for everything. The core and the libraries have the tables of its first two migrations,
+ * the images and the Discord messages now (`MOVE_TO_CORE`); the others are still Dispatch's own and keep their numbers.
+ * Never edit it: 1.x databases and backups depend on it.
  */
 const BEFORE_THE_CORE: Migration[] = [
   { version: 1, name: '0001_initial', sql: initialSchema },
@@ -27,16 +28,17 @@ const BEFORE_THE_CORE: Migration[] = [
 ];
 
 /** Dispatch's own migrations. Never edit a released one; add a new one at the end. */
-export const MIGRATIONS: Migration[] = BEFORE_THE_CORE.slice(2)
+export const MIGRATIONS: Migration[] = BEFORE_THE_CORE.filter(({ version }) => version > 2 && version !== 6)
   .map((migration) => (migration.version === 5 ? { version: 5, name: '0005_covers', sql: covers } : migration));
 
 const coreMigration = (name: string) => CORE_MIGRATIONS.find((migration) => migration.name === name)!.sql;
 const [agtAccounts] = AGT_SIGN_IN_SCHEMA.migrations;
+const [discordOutbox] = DISCORD_SCHEMA.migrations;
 
 /**
- * Moves 1.x's members into the core's table and AGT sign-in's `agt_accounts`, with their sessions, and its images and
- * their uses into the core's tables. The old tables are dropped, never renamed, which would change how the other tables
- * refer to them.
+ * Moves 1.x's members into the core's table and AGT sign-in's `agt_accounts`, with their sessions, its images and
+ * their uses into the core's tables, and its Discord messages into the library's. The old tables are dropped, never
+ * renamed, which would change how the other tables refer to them.
  */
 const MOVE_TO_CORE = `
   CREATE TEMP TABLE old_members AS SELECT * FROM members ORDER BY rowid;
@@ -65,16 +67,23 @@ const MOVE_TO_CORE = `
     SELECT upload_id, target_type, target_id, created_at, updated_at FROM old_upload_uses;
   DROP TABLE old_uploads;
   DROP TABLE old_upload_uses;
+
+  CREATE TEMP TABLE old_discord_outbox AS SELECT * FROM discord_outbox ORDER BY rowid;
+  DROP TABLE discord_outbox;
+  ${discordOutbox.sql}
+  INSERT INTO discord_outbox (id, webhook, event, subject_id, once, status, attempts, next_attempt_at, last_error, created_at, updated_at)
+    SELECT id, webhook, event, article_id, webhook = 'announce', status, attempts, next_attempt_at, last_error, created_at, updated_at FROM old_discord_outbox;
+  DROP TABLE old_discord_outbox;
 `;
 
 export const SCHEMA: AppSchema = {
   migrations: MIGRATIONS,
   tables: [
     'categories', 'civilizations', 'articles', 'article_events', 'articles_fts',
-    'article_revisions', 'deletion_requests', 'discord_outbox', 'list_fetches',
+    'article_revisions', 'deletion_requests', 'list_fetches',
   ],
-  libraries: [AGT_SIGN_IN_SCHEMA],
-  earlier: { migrations: BEFORE_THE_CORE, versions: { core: 3, [AGT_SIGN_IN_SCHEMA.owner]: 1, app: 7 }, reshape: MOVE_TO_CORE },
+  libraries: [AGT_SIGN_IN_SCHEMA, DISCORD_SCHEMA],
+  earlier: { migrations: BEFORE_THE_CORE, versions: { core: 3, [AGT_SIGN_IN_SCHEMA.owner]: 1, [DISCORD_SCHEMA.owner]: 1, app: 7 }, reshape: MOVE_TO_CORE },
 };
 
 /** Opens Dispatch's database and runs its pending migrations. */
