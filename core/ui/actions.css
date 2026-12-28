@@ -1,0 +1,268 @@
+/* Quiet icon buttons with their tooltips, menus and action bars. */
+
+.quiet-button {
+  position: relative;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 0.45rem;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.quiet-button > .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke-width: 1.75;
+}
+
+.quiet-button:hover:not(:disabled) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.quiet-button.is-danger,
+.quiet-button.is-danger:hover:not(:disabled) {
+  color: var(--error-text);
+}
+
+.quiet-button.is-main,
+.quiet-button[aria-pressed='true'],
+.quiet-button[aria-expanded='true'] {
+  color: var(--agt-orange);
+  background: color-mix(in srgb, var(--agt-orange) 12%, transparent);
+}
+
+.quiet-button.is-main:hover:not(:disabled),
+.quiet-button[aria-pressed='true']:hover:not(:disabled),
+.quiet-button[aria-expanded='true']:hover:not(:disabled) {
+  color: var(--agt-orange);
+  background: color-mix(in srgb, var(--agt-orange) 20%, transparent);
+}
+
+.quiet-button:disabled {
+  color: color-mix(in srgb, var(--muted) 45%, transparent);
+  cursor: not-allowed;
+}
+
+.quiet-button:focus-visible {
+  outline-offset: -2px;
+}
+
+.quiet-button-count {
+  position: absolute;
+  top: -0.1rem;
+  right: -0.15rem;
+  min-width: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  color: var(--bg);
+  background: var(--agt-orange);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+.quiet-button.is-flagged::after {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--agt-red);
+  content: '';
+}
+
+.tooltip {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 1rem));
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.4rem;
+  color: var(--bg);
+  background: var(--text);
+  cursor: default;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-transform: none;
+  transform: translateX(-50%);
+}
+
+.tooltip.for-focus {
+  pointer-events: none;
+}
+
+/* Bridges the gap, so the pointer can move onto the tooltip. */
+.tooltip::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 0.3rem;
+  content: '';
+}
+
+.tooltip.opens-up {
+  top: auto;
+  bottom: calc(100% + 0.3rem);
+}
+
+.tooltip.opens-up::before {
+  top: 100%;
+  bottom: auto;
+}
+
+.menu-anchor {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  z-index: 30;
+  width: max-content;
+  min-width: min(13rem, calc(100vw - 1rem));
+  max-width: calc(100vw - 1rem);
+  max-height: 70vh;
+  padding: 0.35rem;
+  overflow-y: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+.menu.opens-up {
+  top: auto;
+  bottom: calc(100% + 0.3rem);
+}
+
+.menu-item {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.menu-item > .icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--muted);
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.menu-item.is-danger,
+.menu-item.is-danger > .icon {
+  color: var(--error-text);
+}
+
+.menu-separator {
+  margin: 0.3rem 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.action-bar {
+  position: relative;
+  min-height: 3.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.35rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.action-bar.is-pinned {
+  position: sticky;
+  top: var(--header-height, 0px);
+  z-index: 40;
+}
+
+.action-bar.is-stuck {
+  border-bottom-color: transparent;
+}
+
+.action-bar.is-stuck::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--bleed-left, 0px));
+  width: var(--bleed-width, 100%);
+  border-bottom: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(15px);
+  content: '';
+}
+
+.action-bar-separator {
+  width: 1px;
+  height: 1.1rem;
+  margin-inline: 0.3rem;
+  flex: none;
+  background: var(--line-soft);
+}
+
+@media (max-width: 760px) {
+  .quiet-button {
+    /* Large enough for a finger, and no larger with a larger text size, so that a row of them still fits. */
+    width: min(2.25rem, 44px);
+    height: min(2.4rem, 44px);
+  }
+}
+
+@media (max-width: 400px) {
+  .action-bar {
+    gap: 0.2rem;
+  }
+
+  .action-bar .quiet-button {
+    width: min(1.9rem, 40px);
+  }
+}
+
+@media print {
+  .action-bar {
+    display: none;
+  }
+}

@@ -34,26 +34,6 @@ a {
   letter-spacing: 0.23em;
 }
 
-/* A toolbar button's count (#55): the accessible name carries it, so the badge is hidden. */
-.badge-button {
-  position: relative;
-}
-
-.header-badge {
-  position: absolute;
-  top: -0.55rem;
-  right: -0.7rem;
-  min-width: 1.1rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  color: #000;
-  background: var(--agt-orange);
-  font-size: 0.65rem;
-  font-weight: 800;
-  line-height: 1.1rem;
-  text-align: center;
-}
-
 .state-panel {
   margin-bottom: 1.5rem;
   padding: clamp(1.5rem, 4vw, 2.5rem);
@@ -628,35 +608,8 @@ a {
   margin-bottom: 0.6rem;
 }
 
-/* The editor bar, switch and workspace (#48), as in the AGT Knowledge Base: the bar sits on the workspace, the
-   preview beside the text while both fit. */
-.editor-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.65rem;
-  border: 1px solid rgba(255, 5, 0, 0.2);
-  border-bottom: none;
-  border-radius: 0.7rem 0.7rem 0 0;
-  background: #141414;
-}
-
-.editor-toolbar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.editor-toolbar-actions .button-icon .icon {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
 .segmented-control {
+  margin-right: auto;
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
@@ -697,7 +650,7 @@ a {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid rgba(255, 5, 0, 0.2);
-  border-radius: 0 0 0.7rem 0.7rem;
+  border-radius: 0.7rem;
   background: #0d0d0d;
 }
 
@@ -726,10 +679,6 @@ a {
 }
 
 @media (max-width: 760px) {
-  .editor-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
   .segmented-control {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -995,21 +944,6 @@ a {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-/* An editor bar icon whose dialog holds a field in error: a red ring and a dot, besides its accessible name. */
-.editor-toolbar-actions .button-icon.has-error {
-  position: relative;
-  border-color: var(--agt-red);
-}
-.editor-toolbar-actions .button-icon.has-error::after {
-  content: '';
-  position: absolute;
-  top: 0.2rem;
-  right: 0.2rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--agt-red);
 }
 .write-details-summary {
   margin: 0;
@@ -1296,56 +1230,6 @@ a {
   resize: vertical;
 }
 
-/*
- * The article list (#55, plan §15.3). Its toolbar holds the search field, the Filters button with its count, a chip
- * per active filter and the number of articles; while articles are selected the action bar takes its place. It stays
- * in view while the list scrolls, so the actions are always at hand.
- */
-.list-toolbar {
-  margin-bottom: 0.75rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
-}
-/* Pinned (the toolbar's Pin button), it stays below the sticky header. It has no background in place; only while
-   stuck does a backdrop appear behind it, the header's own and as wide as the window (`ToolbarFrame` measures the
-   offset and width), so the rows scrolling under it do not show through and it reads as part of the header. */
-.list-toolbar.pinned {
-  position: sticky;
-  top: var(--header-height, 0px);
-  z-index: 40;
-}
-.list-toolbar.pinned.stuck {
-  border-bottom-color: transparent;
-}
-.list-toolbar.pinned.stuck::before {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  bottom: 0;
-  left: calc(-1 * var(--bleed-left, 0px));
-  width: var(--bleed-width, 100%);
-  border-bottom: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.74);
-  backdrop-filter: blur(15px);
-  content: '';
-}
-.toolbar-pin[aria-pressed='true'],
-.toolbar-pin[aria-pressed='true']:hover:not(:disabled),
-.toolbar-pin[aria-pressed='true']:focus-visible,
-.toolbar-moderation[aria-pressed='true'],
-.toolbar-moderation[aria-pressed='true']:hover:not(:disabled),
-.toolbar-moderation[aria-pressed='true']:focus-visible {
-  border-color: var(--agt-orange);
-  background: var(--agt-orange);
-  color: #000;
-}
-.toolbar-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 0.9rem;
-  min-height: 2.6rem;
-}
 .toolbar-search {
   position: relative;
   /* Small enough a basis that Filters, the count and Pin stay on its row on a phone; the field grows into the rest. */
@@ -1387,50 +1271,9 @@ a {
   white-space: nowrap;
 }
 .toolbar-error {
+  order: 1;
   flex-basis: 100%;
   margin: 0;
-}
-
-/* A square icon button: the toolbar's, the action bar's and each row's (plan §15.3). */
-.icon-button {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--agt-orange);
-  cursor: pointer;
-}
-.icon-button .icon {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-.icon-button:hover:not(:disabled),
-.icon-button:focus-visible,
-.icon-button[aria-expanded='true'] {
-  border-color: var(--agt-orange);
-  color: #fff;
-}
-.icon-button:focus-visible {
-  outline: 2px solid var(--agt-orange);
-  outline-offset: 2px;
-}
-.icon-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.icon-button.danger {
-  color: #ff6b5e;
-}
-.icon-button .header-badge {
-  top: -0.5rem;
-  right: -0.5rem;
 }
 
 .filter-chips {
@@ -1474,19 +1317,11 @@ a {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* The action bar: Clear selection, the count, and one counted icon button per bulk action. */
-.action-bar .selection-count {
+/* The action bar while articles are selected. */
+.selection-count {
   color: var(--text);
   font-weight: 700;
 }
-.action-icons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-left: auto;
-  padding-top: 0.4rem;
-}
-
 /* The rows: a checkbox, the title with its pin, status and level, then date, category, author and the actions. */
 .list-table .select-cell {
   width: 2.5rem;
@@ -1552,18 +1387,6 @@ a {
   justify-content: flex-end;
   gap: 0.4rem;
 }
-.row-actions .icon-button {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-color: transparent;
-  background: none;
-}
-.row-actions .icon-button:hover,
-.row-actions .icon-button:focus-visible,
-.row-actions .icon-button[aria-expanded='true'] {
-  border-color: var(--line-strong);
-}
-
 /* The statuses: colour plus text (A11Y-1), the same in the pills and the Filters dialog's dots. */
 .status-pill.status-proposed { color: #7fc4ff; border-color: rgba(127, 196, 255, 0.5); }
 .status-pill.status-deletion_requested { color: #ff8a7e; border-color: rgba(255, 138, 126, 0.5); }
@@ -1582,49 +1405,6 @@ a {
 .status-dot.status-deleted { background: #ff6b5e; }
 .status-dot.status-proposed { background: #7fc4ff; }
 .status-dot.status-deletion_requested { background: #ff8a7e; }
-
-/* A row's More actions menu. */
-.row-menu {
-  position: relative;
-}
-.row-menu-list {
-  position: absolute;
-  top: calc(100% + 0.3rem);
-  right: 0;
-  z-index: 10;
-  /* Never wider than the window (300 px at 2× text, UI-12): anchored at the right, it would fall off the left. */
-  min-width: min(13rem, calc(100vw - 2rem));
-  max-width: calc(100vw - 2rem);
-  margin: 0;
-  padding: 0.3rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-  list-style: none;
-}
-.row-menu-list button {
-  display: block;
-  width: 100%;
-  overflow-wrap: anywhere;
-  padding: 0.55rem 0.75rem;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.row-menu-list button:hover,
-.row-menu-list button:focus-visible {
-  outline: none;
-  background: rgba(255, 180, 81, 0.12);
-  color: #fff;
-}
-.row-menu-list button.danger {
-  color: #ff6b5e;
-}
 
 .show-more {
   margin: 1rem 0 0;
@@ -1770,9 +1550,6 @@ a {
   .toolbar-search {
     max-width: none;
   }
-  .action-icons {
-    margin-left: 0;
-  }
   /* The List's sortable headings' row stays above the rows. */
   .article-table.list-table thead {
     position: static;
@@ -1808,10 +1585,4 @@ a.button {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-}
-/* A round icon link (the editor bar's Markdown Guide) keeps `.button-icon`'s centring, which the rule above would
-   otherwise replace (#60). */
-a.button.button-icon {
-  display: inline-grid;
-  place-items: center;
 }

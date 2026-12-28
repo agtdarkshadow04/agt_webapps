@@ -26,16 +26,19 @@ import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ACTION_OF, ASKS, ApproveDialog, ArticleDetails, actionTexts } from './ArticleLists';
 import type { ListAction } from './ArticleLists';
+import { ActionBar, ActionBarSeparator } from '@agt/core/ui/ActionBar';
 import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
 import { SelectAllBox, SortHeader } from './ArticleTable';
 import type { ArticleListProps, ColumnSort, RowSelection } from './ArticleTable';
 import { FormField } from '@agt/core/ui/FormField';
 import {
-  DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, PenIcon, PinIcon, ReloadIcon, SearchIcon, SendIcon, ShieldCheckIcon, TrashIcon, UndoIcon, XIcon,
+  ClockIcon, DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, HistoryIcon, PenIcon, PinIcon, ReloadIcon, SearchIcon, SendIcon, ShieldCheckIcon,
+  TrashIcon, UndoIcon, XIcon,
 } from '@agt/core/ui/Icons';
+import { MenuButton } from '@agt/core/ui/MenuButton';
+import type { MenuItem } from '@agt/core/ui/MenuButton';
 import { NavLink } from '@agt/core/ui/NavLink';
-import { RowMenu } from './RowMenu';
-import type { RowMenuItem } from './RowMenu';
+import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePagedArticles } from './usePagedArticles';
 
@@ -130,14 +133,13 @@ export function ArticlesPane(props: ArticlesPaneProps) {
     toggle: () => onFilters(isModeration(filters, member.role) ? withWords(toggleModeration(filters, member.role)) : toggleModeration(filters, member.role)),
   } : null;
   const toolbar: Toolbar = (count, replacement) => (
-    <ToolbarFrame pinned={pinToolbar}>
+    <ActionBar t={t} label={replacement ? t.selectionActions : t.articlesHeading} pinned={pinToolbar} onPin={replacement ? undefined : onPinToolbar}>
       {replacement ?? (
         <ListToolbar filters={filters} choices={choices} count={count} translations={t} onFilters={onFilters}
           words={words} onWords={setWords} withWords={withWords}
-          filtersButton={filtersButton} filtersOpen={filtersOpen} onOpenFilters={() => setFiltersOpen(true)}
-          pinned={pinToolbar} onPin={onPinToolbar} moderation={moderation} />
+          filtersButton={filtersButton} filtersOpen={filtersOpen} onOpenFilters={() => setFiltersOpen(true)} moderation={moderation} />
       )}
-    </ToolbarFrame>
+    </ActionBar>
   );
 
   return (
@@ -158,51 +160,11 @@ export function ArticlesPane(props: ArticlesPaneProps) {
 }
 
 /**
- * The toolbar's frame. Pinned, it sticks below the header; only while it is stuck there (the list has scrolled under
- * it) does it get a backdrop, the header's, as wide as the window, so it reads as part of the header. In place it has
- * none and sits on the page background (UI-6). The backdrop's offset and width come from the layout, so it never
- * makes the page scroll sideways.
- */
-function ToolbarFrame({ pinned, children }: { pinned: boolean; children: ReactNode }) {
-  const frame = useRef<HTMLDivElement>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const element = frame.current;
-    if (!pinned || !element) {
-      setStuck(false);
-      return;
-    }
-    let pending = 0;
-    const measure = () => {
-      pending = 0;
-      const top = Number.parseFloat(getComputedStyle(element).top) || 0;
-      const box = element.getBoundingClientRect();
-      // In place, the toolbar is below where it sticks; stuck, it is exactly there while the page has scrolled.
-      setStuck(window.scrollY > 0 && box.top <= top + 0.5);
-      element.style.setProperty('--bleed-left', `${box.left}px`);
-      element.style.setProperty('--bleed-width', `${document.documentElement.clientWidth}px`);
-    };
-    const schedule = () => { if (!pending) pending = window.requestAnimationFrame(measure); };
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (pending) window.cancelAnimationFrame(pending);
-    };
-  }, [pinned]);
-  const className = ['list-toolbar', pinned ? 'pinned' : '', pinned && stuck ? 'stuck' : ''].filter(Boolean).join(' ');
-  return <div ref={frame} className={className}>{children}</div>;
-}
-
-/**
  * The toolbar (plan §15.3): the search field (the words), the Filters button with how many filters are active, a
  * chip for each with a button that removes it, and the number of articles.
  */
 function ListToolbar({
-  filters, choices, count, translations: t, onFilters, words, onWords: setWords, withWords, filtersButton, filtersOpen, onOpenFilters, pinned, onPin,
-  moderation,
+  filters, choices, count, translations: t, onFilters, words, onWords: setWords, withWords, filtersButton, filtersOpen, onOpenFilters, moderation,
 }: {
   /** The Moderation toggle, for Editors and above (#60); null hides it. */
   moderation: { count: number; on: boolean; toggle: () => void } | null;
@@ -218,8 +180,6 @@ function ListToolbar({
   filtersButton: RefObject<HTMLButtonElement | null>;
   filtersOpen: boolean;
   onOpenFilters: () => void;
-  pinned: boolean;
-  onPin: (pinned: boolean) => void;
 }) {
   const [wordsError, setWordsError] = useState('');
   useEffect(() => { setWordsError(''); }, [filters.q]);
@@ -259,28 +219,17 @@ function ListToolbar({
     ? formatTranslation(t.countedLink, { label: t.moderation, count: moderation.count }) : t.moderation;
 
   return (
-    <div className="toolbar-row">
+    <>
       <form className="toolbar-search" role="search" aria-label={t.searchArticles} onSubmit={submit} noValidate>
         <SearchIcon className="toolbar-search-icon" />
         <input id="list-search" type="search" value={words} maxLength={SEARCH_LIMITS.q} placeholder={t.searchArticles}
           aria-label={t.searchArticles} aria-invalid={wordsError ? true : undefined} aria-describedby={wordsError ? 'list-search-error' : undefined}
           onChange={(event) => setWords(event.target.value)} />
       </form>
-      <button ref={filtersButton} type="button" className="icon-button badge-button toolbar-filter" title={filterLabel}
-        aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls="filters-dialog" onClick={onOpenFilters}>
-        <FilterIcon />
-        {/* The name is this text, so the visible count is part of it (WCAG 2.5.3). */}
-        <span className="sr-only">{filterLabel}</span>
-        {active > 0 && <span className="header-badge" aria-hidden="true">{active}</span>}
-      </button>
+      <QuietButton ref={filtersButton} icon={<FilterIcon />} label={filterLabel} count={active}
+        aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls="filters-dialog" onClick={onOpenFilters} />
       {moderation && (
-        // A toggle (aria-pressed); its name is this text, so the visible count is part of it (WCAG 2.5.3).
-        <button type="button" className="icon-button badge-button toolbar-moderation" title={moderationLabel}
-          aria-pressed={moderation.on} onClick={moderation.toggle}>
-          <ShieldCheckIcon />
-          <span className="sr-only">{moderationLabel}</span>
-          {moderation.count > 0 && <span className="header-badge" aria-hidden="true">{moderation.count}</span>}
-        </button>
+        <QuietButton icon={<ShieldCheckIcon />} label={moderationLabel} count={moderation.count} aria-pressed={moderation.on} onClick={moderation.toggle} />
       )}
       {chips.length > 0 && (
         <ul className="filter-chips" aria-label={t.activeFilters}>
@@ -298,13 +247,8 @@ function ListToolbar({
         </ul>
       )}
       <span className="toolbar-count" role="status">{count === null ? '' : formatTranslation(t.articleCount, { count })}</span>
-      {/* A toggle: its name stays the same and aria-pressed says whether the toolbar is pinned. */}
-      <button type="button" className="icon-button toolbar-pin" aria-pressed={pinned} aria-label={t.pinToolbar} title={t.pinToolbar}
-        onClick={() => onPin(!pinned)}>
-        <PinIcon />
-      </button>
       {wordsError && <p id="list-search-error" className="error-note toolbar-error" role="alert">{wordsError}</p>}
-    </div>
+    </>
   );
 }
 
@@ -476,6 +420,15 @@ function PublishedResults({ filters, toolbar, translations: t, locale, onOpenArt
     </>
   );
 }
+
+/** Each action's icon in a row's menu. */
+const ACTION_ICONS: Record<ListAction, ReactNode> = {
+  submit: <SendIcon />, withdraw: <UndoIcon />, redraft: <PenIcon />, discard: <TrashIcon />, approve: <ShieldCheckIcon />,
+  'request-changes': <ReloadIcon />, reject: <XIcon />, 'publish-now': <EyeIcon />, unschedule: <ClockIcon />, unpublish: <EyeOffIcon />,
+  republish: <EyeIcon />, pin: <PinIcon />, unpin: <PinIcon />, delete: <TrashIcon />, restore: <ReloadIcon />,
+  'request-deletion': <TrashIcon />, 'accept-deletion': <TrashIcon />, 'decline-deletion': <XIcon />, 'revision-accept': <ShieldCheckIcon />,
+  'revision-request-changes': <ReloadIcon />, 'revision-reject': <XIcon />, 'revision-withdraw': <UndoIcon />,
+};
 
 /** The bulk actions' verbs, icons and results ("4 deleted"). */
 function bulkTexts(t: Translations): Record<BulkAction, { label: string; done: string; danger: boolean; icon: ReactNode }> {
@@ -723,47 +676,40 @@ function MemberList({
     return <span className="article-link">{text}</span>;
   };
 
-  const menuItems = (article: ManagedArticle): RowMenuItem[] => {
-    const items: RowMenuItem[] = article.actions.filter((action) => action in ACTION_OF).map((action) => {
+  const menuItems = (article: ManagedArticle): MenuItem[][] => {
+    const actions = article.actions.filter((action) => action in ACTION_OF).map((action) => {
       const listAction = ACTION_OF[action];
-      return { key: action, label: label(listAction, article), danger: ASKS[listAction]?.danger, onSelect: () => ask(article, listAction) };
+      return {
+        key: action, icon: ACTION_ICONS[listAction], label: label(listAction, article), danger: ASKS[listAction]?.danger,
+        onSelect: () => ask(article, listAction),
+      };
     });
     // Built in the browser from the row, which carries the text: every article the member can see, deleted ones too.
-    items.push({
-      key: 'export', label: t.downloadMarkdown,
+    const others: MenuItem[] = [{
+      key: 'export', icon: <DownloadIcon />, label: t.downloadMarkdown,
       onSelect: () => void downloadArticleMarkdown({ ...article, level: article.securityLevel ?? article.suggestedLevel }, publicUrl),
-    });
-    if (article.events.length > 0) items.push({ key: 'details', label: t.articleDetailsAction, onSelect: () => setDetails(article) });
-    return items;
+    }];
+    if (article.events.length > 0) others.push({ key: 'details', icon: <HistoryIcon />, label: t.articleDetailsAction, onSelect: () => setDetails(article) });
+    return [actions, others];
   };
 
-  const countedButton = (key: string, text: string, count: number, icon: ReactNode, onClick: () => void, danger = false) => {
-    const name = formatTranslation(t.countedLink, { label: text, count });
-    return (
-      <button key={key} type="button" disabled={working} title={name} className={danger ? 'icon-button badge-button danger' : 'icon-button badge-button'} onClick={onClick}>
-        {icon}
-        {/* The name is this text, so the visible count is part of it (WCAG 2.5.3). */}
-        <span className="sr-only">{name}</span>
-        <span className="header-badge" aria-hidden="true">{count}</span>
-      </button>
-    );
-  };
+  const countedButton = (key: string, text: string, count: number, icon: ReactNode, onClick: () => void, danger = false) => (
+    <QuietButton key={key} icon={icon} label={formatTranslation(t.countedLink, { label: text, count })} count={count} danger={danger}
+      disabled={working} onClick={onClick} />
+  );
 
   const actionBar = (
-    <div className="toolbar-row action-bar">
-      <button type="button" className="icon-button" aria-label={t.clearSelection} title={t.clearSelection} onClick={() => setSelected(new Set())}>
-        <XIcon />
-      </button>
+    <>
+      <QuietButton icon={<XIcon />} label={t.clearSelection} onClick={() => setSelected(new Set())} />
       <span className="selection-count" role="status">{formatTranslation(t.selectedCount, { count: chosen.length })}</span>
-      <div className="action-icons" role="group" aria-label={t.selectionActions}>
-        {BULK_ACTIONS.filter((action) => targets[action].length > 0).map((action) => countedButton(
-          action, bulkText[action].label, targets[action].length, bulkText[action].icon,
-          () => setBulk({ action, targets: targets[action] }), bulkText[action].danger,
-        ))}
-        {exportable.length > 0 && countedButton('export', t.exportSelected, exportable.length, <DownloadIcon />,
-          () => void runExport(exportable.map((article) => article.id)))}
-      </div>
-    </div>
+      <ActionBarSeparator />
+      {BULK_ACTIONS.filter((action) => targets[action].length > 0).map((action) => countedButton(
+        action, bulkText[action].label, targets[action].length, bulkText[action].icon,
+        () => setBulk({ action, targets: targets[action] }), bulkText[action].danger,
+      ))}
+      {exportable.length > 0 && countedButton('export', t.exportSelected, exportable.length, <DownloadIcon />,
+        () => void runExport(exportable.map((article) => article.id)))}
+    </>
   );
 
   return (
@@ -846,11 +792,9 @@ function MemberList({
                     <td className="actions-cell">
                       <div className="row-actions">
                         {editable && (
-                          <NavLink href={writeHref(article.id)} onNavigate={() => onEdit(article.id)} className="icon-button" aria-label={editLabel} title={editLabel}>
-                            <PenIcon />
-                          </NavLink>
+                          <QuietLink icon={<PenIcon />} label={editLabel} href={writeHref(article.id)} onNavigate={() => onEdit(article.id)} />
                         )}
-                        <RowMenu label={formatTranslation(t.moreActions, { title })} items={menuItems(article)} />
+                        <MenuButton label={formatTranslation(t.moreActions, { title })} groups={menuItems(article)} />
                       </div>
                     </td>
                   </tr>

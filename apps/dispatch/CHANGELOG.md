@@ -50,6 +50,10 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   (**Embed headlines**, **Insert image**, **Insert button**, **Cover image** and **Article details**). In the Admin
   dashboard, **Download backup** and **Clear log** ask in such a dialog too, not in the browser's own box
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **The icon buttons of the article list and of the editor's bar are quieter:** without boxes, on one thin line, with
+  their names as tooltips that also show when the keyboard reaches them. The header's buttons have the same tooltips. A
+  row's **More actions** menu shows an icon beside each action. The pinned toolbar scrolls away as usual in a window
+  too low for it ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.
 - **Every write under `/api/` is checked for the `x-agt-request: 1` header first.** Without it, first-run setup and the
