@@ -13,8 +13,10 @@ import { syncDirectories, syncFile } from './durable';
 import { parseStoredHash } from './passwords';
 import { getAdmin } from './repository/admin';
 import type { AppSettings } from './settings';
-import { missingTables, runMigrations, schemaVersion } from './sqlite';
-import type { Db, Migration } from './sqlite';
+import { earlierVersion, expectedTables, migrate, schemaVersions, unsupportedSchema } from './schema';
+import type { AppSchema, SchemaVersions } from './schema';
+import { missingTables, schemaVersion } from './sqlite';
+import type { Db } from './sqlite';
 import { openSafeZip, writeZip, ZipRejectedError } from './zip';
 
 /** An uploaded file as the database records it. Its file is `uploads/<id>.<extension>`. */
@@ -24,9 +26,7 @@ export interface StoredUpload { id: string; extension: string; sizeBytes: number
 export interface BackupDefinition {
   /** The app's name in messages, such as "AGT Example". */
   title: string;
-  migrations: Migration[];
-  /** Every table a complete database has. The core's own (`settings`, `admin`, `sessions`, `app_secrets`) are among them. */
-  tables: string[];
+  schema: AppSchema;
   /** Tables with sessions besides `sessions`. They are never backed up, and a restore empties them (BAK-2, MEM-9). */
   sessionTables?: string[];
   /** The app's settings functions, from `defineSettings()`. */
@@ -45,27 +45,34 @@ export interface BackupDefinition {
   onRestore?: (db: Db) => void;
 }
 
-export const latestVersion = (app: BackupDefinition): number => app.migrations[app.migrations.length - 1].version;
 export const uploadFileName = (upload: StoredUpload): string => `${upload.id}.${upload.extension}`;
 export const sessionTables = (app: BackupDefinition): string[] => ['sessions', ...(app.sessionTables ?? [])];
 
-/** The manifest's `format`, and the start of a backup's file name. */
-const backupFormat = (context: CoreContext) => `${context.config.app}-backup`;
+/** What making a backup needs of the context. */
+export type BackupContext = Pick<CoreContext, 'config' | 'db' | 'logs' | 'version'>;
 
-export const BACKUP_FORMAT_VERSION = 1;
+/** The manifest's `format`, and the start of a backup's file name. */
+const backupFormat = (context: Pick<CoreContext, 'config'>) => `${context.config.app}-backup`;
+
+/** Format 2 has a schema version per list of migrations; format 1, from before the core, a single one. */
+export const BACKUP_FORMAT_VERSION = 2;
 
 export interface BackupManifest {
   format: string;
   formatVersion: number;
   appVersion: string;
-  schemaVersion: number;
+  /** Format 1 only. */
+  schemaVersion?: number;
+  /** Format 2 only. */
+  schemaVersions?: SchemaVersions;
   createdAt: string;
   files: { path: string; size: number; sha256: string }[];
 }
 
 const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 
-const MANIFEST_FIELDS = ['format', 'formatVersion', 'appVersion', 'schemaVersion', 'createdAt', 'files'];
+const manifestFields = (formatVersion: number) =>
+  ['format', 'formatVersion', 'appVersion', formatVersion === 1 ? 'schemaVersion' : 'schemaVersions', 'createdAt', 'files'];
 const FILE_FIELDS = ['path', 'size', 'sha256'];
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
 
@@ -81,7 +88,7 @@ const hasExactly = (value: Record<string, unknown>, fields: string[]) =>
   Object.keys(value).length === fields.length && fields.every((field) => Object.hasOwn(value, field));
 
 /**
- * Checks `manifest.json` against BAK-2 and BAK-7: exactly the six fields with their types, a `formatVersion` this
+ * Checks `manifest.json` against BAK-2 and BAK-7: exactly the six fields of its format with their types, a `formatVersion` this
  * app can read, and one `{ path, size, sha256 }` per file with a safe, unique path.
  */
 export function parseManifest(value: unknown, app: { format: string; title: string }): BackupManifest {
@@ -94,12 +101,16 @@ export function parseManifest(value: unknown, app: { format: string; title: stri
   if ((value.formatVersion as number) > BACKUP_FORMAT_VERSION) {
     throw new RestoreRejectedError(`The backup format version ${String(value.formatVersion)} is newer than this application supports (${BACKUP_FORMAT_VERSION}).`);
   }
-  if (!hasExactly(value, MANIFEST_FIELDS)) {
-    throw new RestoreRejectedError(`manifest.json must have exactly the fields ${MANIFEST_FIELDS.join(', ')}.`);
+  const fields = manifestFields(value.formatVersion as number);
+  if (!hasExactly(value, fields)) {
+    throw new RestoreRejectedError(`manifest.json must have exactly the fields ${fields.join(', ')}.`);
   }
   if (typeof value.appVersion !== 'string' || value.appVersion === '') throw new RestoreRejectedError('manifest.json has an invalid appVersion.');
-  if (!Number.isInteger(value.schemaVersion) || (value.schemaVersion as number) < 1) {
-    throw new RestoreRejectedError('manifest.json has an invalid schemaVersion.');
+  const isVersion = (version: unknown) => Number.isInteger(version) && (version as number) >= 1;
+  if (value.formatVersion === 1) {
+    if (!isVersion(value.schemaVersion)) throw new RestoreRejectedError('manifest.json has an invalid schemaVersion.');
+  } else if (!isObject(value.schemaVersions) || !Object.values(value.schemaVersions).every(isVersion)) {
+    throw new RestoreRejectedError('manifest.json has invalid schemaVersions.');
   }
   if (typeof value.createdAt !== 'string' || !ISO_UTC.test(value.createdAt) || Number.isNaN(Date.parse(value.createdAt))) {
     throw new RestoreRejectedError('manifest.json has an invalid createdAt.');
@@ -125,7 +136,7 @@ export function timestamp(): string {
   return new Date().toISOString().replace(/[:.]/g, '-');
 }
 
-function tempDir(context: CoreContext, prefix: string): string {
+function tempDir(context: Pick<CoreContext, 'config'>, prefix: string): string {
   mkdirSync(context.config.backupsDir, { recursive: true });
   const dir = path.join(context.config.backupsDir, `.${prefix}-${randomUUID()}`);
   mkdirSync(dir, { recursive: true });
@@ -147,22 +158,24 @@ function dropMissingUploads(app: BackupDefinition, snapshotDb: Db, uploadsDir: s
   return missing.map(uploadFileName);
 }
 
-/** The stored files the snapshot's upload rows name, sorted. */
-function uploadFiles(app: BackupDefinition, snapshotDb: Db, uploadsDir: string): string[] {
+/** The stored files the snapshot's upload rows name, sorted; without a snapshot to ask, all of them. */
+function uploadFiles(app: BackupDefinition, snapshotDb: Db | null, uploadsDir: string): string[] {
   if (!app.uploads || !existsSync(uploadsDir)) return [];
   const { fileName, stored } = app.uploads;
-  const named = new Set(stored(snapshotDb).map(uploadFileName));
-  return readdirSync(uploadsDir).filter((name) => fileName.test(name) && named.has(name)).sort();
+  const named = snapshotDb && new Set(stored(snapshotDb).map(uploadFileName));
+  return readdirSync(uploadsDir).filter((name) => fileName.test(name) && (named?.has(name) ?? true)).sort();
 }
 
 /**
  * Creates a backup ZIP and returns its path. The caller deletes it when done
- * unless `keep` is set (automatic pre-restore backups are kept).
+ * unless `keep` is set (automatic backups are kept). A database that still has the app's single list of migrations gets
+ * a backup in the format of that time, which the version that made it can restore.
  */
 export async function createBackup(
-  app: BackupDefinition, context: CoreContext, options: { keep?: boolean; prefix?: string } = {},
+  app: BackupDefinition, context: BackupContext, options: { keep?: boolean; prefix?: string } = {},
 ): Promise<{ path: string; fileName: string }> {
   const workDir = tempDir(context, 'backup');
+  const earlier = earlierVersion(context.db);
   try {
     const snapshot = path.join(workDir, 'database.sqlite');
     await context.db.backup(snapshot);
@@ -170,15 +183,19 @@ export async function createBackup(
     let uploads: string[];
     try {
       // Sessions are never backed up (BAK-2, MEM-9).
-      for (const table of sessionTables(app)) snapshotDb.prepare(`DELETE FROM ${table}`).run();
-      const missing = dropMissingUploads(app, snapshotDb, context.config.uploadsDir);
+      const sessions = sessionTables(app);
+      const absent = missingTables(snapshotDb, sessions);
+      for (const table of sessions) if (!absent.includes(table)) snapshotDb.prepare(`DELETE FROM ${table}`).run();
+      // A database from before the app recorded uploads the way it does now: every stored file goes in.
+      const readable = earlier === null || earlier === app.schema.earlier?.migrations.at(-1)?.version;
+      const missing = readable ? dropMissingUploads(app, snapshotDb, context.config.uploadsDir) : [];
       if (missing.length > 0) {
         context.logs.writeServer({
           level: 'warn', source: 'backup', details: { missingFiles: missing.length },
           message: `${missing.length} image(s) have no stored file and were left out of the backup, with their uses: ${missing.join(' ')}`,
         });
       }
-      uploads = uploadFiles(app, snapshotDb, context.config.uploadsDir);
+      uploads = uploadFiles(app, readable ? snapshotDb : null, context.config.uploadsDir);
       snapshotDb.pragma('journal_mode = DELETE');
       snapshotDb.exec('VACUUM');
     } finally {
@@ -200,9 +217,9 @@ export async function createBackup(
 
     const manifest: BackupManifest = {
       format: backupFormat(context),
-      formatVersion: BACKUP_FORMAT_VERSION,
-      appVersion: context.version,
-      schemaVersion: latestVersion(app),
+      ...(earlier === null
+        ? { formatVersion: BACKUP_FORMAT_VERSION, appVersion: context.version, schemaVersions: schemaVersions(context.db) }
+        : { formatVersion: 1, appVersion: `before ${context.version}`, schemaVersion: earlier }),
       createdAt: new Date().toISOString(),
       files: manifestFiles,
     };
@@ -232,6 +249,20 @@ export function downloadBackup(app: BackupDefinition, context: CoreContext): Pro
   return context.operation.run('backup', () => createBackup(app, context));
 }
 
+/**
+ * The backup before a database from before the core gets separate lists of migrations: the way back to the app's
+ * previous version. It replaces the one of an earlier try once it is written, so a start that keeps failing
+ * doesn't fill the disk. Returns the file's name.
+ */
+export async function backupBeforeUpgrade(app: BackupDefinition, context: BackupContext): Promise<string> {
+  const prefix = 'pre-upgrade-backup';
+  const { fileName } = await createBackup(app, context, { keep: true, prefix });
+  for (const name of readdirSync(context.config.backupsDir)) {
+    if (name.startsWith(`${prefix}-`) && name !== fileName) rmSync(path.join(context.config.backupsDir, name));
+  }
+  return fileName;
+}
+
 /** Removes the temporary directory a non-kept backup was written to. */
 export function discardBackup(backupPath: string): void {
   const dir = path.dirname(backupPath);
@@ -241,8 +272,8 @@ export function discardBackup(backupPath: string): void {
 export interface RestoreReport {
   createdAt: string;
   appVersion: string;
-  schemaVersion: number;
-  upgradedFromSchemaVersion: number | null;
+  /** Whether the backup's database came from an older version and was brought up to date. */
+  upgraded: boolean;
   /** Rows per content table. */
   counts: Record<string, number>;
   adminUsername: string | null;
@@ -287,7 +318,6 @@ export interface StagedRestore {
 
 /** Validates a backup archive and stages it in a temporary directory. Nothing live is touched. */
 export async function stageRestore(app: BackupDefinition, context: CoreContext, zipPath: string): Promise<StagedRestore> {
-  const supported = latestVersion(app);
   const isUpload = (name: string) => app.uploads !== undefined && name.startsWith('uploads/') && app.uploads.fileName.test(name.slice('uploads/'.length));
   const zip = await openSafeZip(zipPath, app.settings.backupLimits(context));
   const dir = tempDir(context, 'restore');
@@ -351,14 +381,13 @@ export async function stageRestore(app: BackupDefinition, context: CoreContext, 
         throw new RestoreRejectedError(`database.sqlite is not a valid SQLite database: ${(error as Error).message}`);
       }
       if (integrity !== 'ok') throw new RestoreRejectedError(`database.sqlite failed the integrity check: ${integrity}`);
-      const version = schemaVersion(db);
-      if (version > supported) {
-        throw new RestoreRejectedError(`The backup's database schema version ${version} is newer than this application supports (${supported}).`);
-      }
-      if (version < 1) throw new RestoreRejectedError('database.sqlite does not have the expected schema.');
+      const unsupported = unsupportedSchema(db, app.schema);
+      if (unsupported) throw new RestoreRejectedError(`The backup's database ${unsupported}`);
+      if (schemaVersion(db) < 1) throw new RestoreRejectedError('database.sqlite does not have the expected schema.');
       db.pragma('foreign_keys = ON');
-      runMigrations(db, app.migrations);
-      const missing = missingTables(db, app.tables);
+      let upgraded = earlierVersion(db) !== null;
+      migrate(db, app.schema, () => { upgraded = true; });
+      const missing = missingTables(db, expectedTables(app.schema));
       if (missing.length > 0) throw new RestoreRejectedError(`database.sqlite is missing tables: ${missing.join(', ')}`);
       const foreignKeyProblems = db.pragma('foreign_key_check') as unknown[];
       if (foreignKeyProblems.length > 0) throw new RestoreRejectedError('database.sqlite has broken references between tables.');
@@ -393,8 +422,7 @@ export async function stageRestore(app: BackupDefinition, context: CoreContext, 
       report = {
         createdAt: manifest.createdAt,
         appVersion: manifest.appVersion,
-        schemaVersion: supported,
-        upgradedFromSchemaVersion: version < supported ? version : null,
+        upgraded,
         counts: app.contentCounts(db),
         adminUsername: admin?.username ?? null,
         ignoredSettings,

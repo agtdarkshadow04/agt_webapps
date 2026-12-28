@@ -7,14 +7,16 @@ import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 import { buildApp } from './app';
 import type { AppDefinition } from './app';
-import { latestVersion } from './backup';
+import { backupBeforeUpgrade } from './backup';
 import { ConfigError, envName } from './config';
 import type { CoreContext } from './context';
 import { OperationLock } from './dataWrite';
 import { LOG_SCHEMA_VERSION, LogStore, createLogger } from './logs';
 import { getAdmin } from './repository/admin';
 import { clearCompletedRestore, restoreRefusal } from './restoreMarker';
-import { openMigrated } from './sqlite';
+import { earlierVersion, latestVersions, migrate, unsupportedSchema } from './schema';
+import type { OwnedMigration } from './schema';
+import { openSqlite } from './sqlite';
 import type { Db, Migration } from './sqlite';
 
 /** How an app starts, besides what it is. */
@@ -67,7 +69,9 @@ export function readSetupPassword(app: string, raw: string | undefined, adminExi
 
 export interface StartupInfo {
   /** Migrations applied to the main database while opening it. */
-  migrations: Migration[];
+  migrations: OwnedMigration[];
+  /** The backup made before a database from before the core was moved to it. */
+  preUpgradeBackup?: string | null;
   /** Migrations applied to the log store while opening it. */
   logMigrations: Migration[];
   /** The address the server listens on. */
@@ -81,8 +85,12 @@ export function logStartup<Context extends CoreContext>(
   for (const migration of info.logMigrations) {
     log.info({ source: 'migrations', store: 'logs', version: migration.version, name: migration.name }, `Applied log store migration ${migration.name}.`);
   }
-  for (const migration of info.migrations) {
-    log.info({ source: 'migrations', store: 'database', version: migration.version, name: migration.name }, `Applied database migration ${migration.name}.`);
+  if (info.preUpgradeBackup) {
+    log.info({ source: 'migrations', store: 'database', backup: info.preUpgradeBackup },
+      `The database of an earlier version was upgraded. To go back to that version, restore ${info.preUpgradeBackup} there, from the backups folder of the data directory.`);
+  }
+  for (const { owner, version, name } of info.migrations) {
+    log.info({ source: 'migrations', store: 'database', owner, version, name }, `Applied database migration ${owner}/${name}.`);
   }
 
   const { config } = context;
@@ -104,7 +112,7 @@ export function logStartup<Context extends CoreContext>(
   log.info({
     source: 'startup',
     version: context.version,
-    schemaVersion: latestVersion(app),
+    schemaVersions: latestVersions(app.schema),
     logSchemaVersion: LOG_SCHEMA_VERSION,
     address: info.address,
     configFile,
@@ -146,7 +154,8 @@ async function start<Context extends CoreContext>(
 
   // A schema newer than the app (after a rollback) or a damaged file stops the server with one line (SRV-8).
   const logMigrations: Migration[] = [];
-  const migrations: Migration[] = [];
+  const migrations: OwnedMigration[] = [];
+  let preUpgradeBackup: string | null = null;
   let logs: LogStore;
   let db: Db;
   try {
@@ -154,15 +163,22 @@ async function start<Context extends CoreContext>(
   } catch (error) {
     refuse(new Error(`the log store ${config.logDatabaseFile} cannot be opened: ${(error as Error).message}`));
   }
+  const version = appVersion(root);
   try {
-    db = openMigrated(config.databaseFile, app.migrations, (migration) => migrations.push(migration));
+    db = openSqlite(config.databaseFile);
+    if (earlierVersion(db) !== null && unsupportedSchema(db, app.schema) === null) {
+      preUpgradeBackup = await backupBeforeUpgrade(app, { config, db, logs, version }).catch((error: unknown) => {
+        throw new Error(`the backup before its upgrade failed: ${(error as Error).message}`);
+      });
+    }
+    migrate(db, app.schema, (migration) => migrations.push(migration));
   } catch (error) {
     logs.close();
     refuse(new Error(`the database ${config.databaseFile} cannot be opened: ${(error as Error).message}`));
   }
   const setupPassword = readSetupPassword(app.name, variable('SETUP_PASSWORD'), getAdmin(db) !== null);
   if (setupPassword.error) refuse(setupPassword.error);
-  const core: CoreContext = { config, db, logs, setupPassword: setupPassword.value, operation: new OperationLock(), version: appVersion(root) };
+  const core: CoreContext = { config, db, logs, setupPassword: setupPassword.value, operation: new OperationLock(), version };
   // `ownContext` returns everything the app's context has besides the core's.
   const context = { ...core, ...own } as unknown as Context;
 
@@ -189,7 +205,7 @@ async function start<Context extends CoreContext>(
   } catch (error) {
     refuse(error, { host: config.host, port: config.port });
   }
-  logStartup(server.log, app, context, { migrations, logMigrations, address });
+  logStartup(server.log, app, context, { migrations, preUpgradeBackup, logMigrations, address });
 }
 
 /** Starts the app and keeps it running until SIGTERM or SIGINT, or prints one line and exits 1. */

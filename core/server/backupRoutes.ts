@@ -22,8 +22,7 @@ const RestoreFormSchema = Type.Object({
 const RestoreReportSchema = Type.Object({
   createdAt: Type.String({ description: 'ISO 8601 UTC timestamp ending in Z.' }),
   appVersion: Type.String(),
-  schemaVersion: Type.Integer(),
-  upgradedFromSchemaVersion: Nullable(Type.Integer()),
+  upgraded: Type.Boolean({ description: 'Whether the backup came from an older database schema and was brought up to date.' }),
   counts: Type.Record(Type.String(), Type.Integer(), { description: 'Rows per content table of the backup.' }),
   adminUsername: Nullable(Type.String()),
   ignoredSettings: Type.Array(Type.Object({ key: Type.String(), reason: Type.String() })),
@@ -88,7 +87,7 @@ export function backupRoutes(context: CoreContext, definition: BackupDefinition)
             details: {
               backupCreatedAt: report.createdAt,
               backupAppVersion: report.appVersion,
-              upgradedFromSchemaVersion: report.upgradedFromSchemaVersion,
+              upgraded: report.upgraded,
               counts: report.counts,
               ignoredSettings: report.ignoredSettings.map((item) => item.key),
               droppedFiles: report.droppedFiles.length,

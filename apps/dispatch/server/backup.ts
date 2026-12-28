@@ -2,13 +2,12 @@
 import type { BackupDefinition } from '@agt/core/server/backup';
 import { STORED_UPLOAD_NAME } from '../src/lib/uploads';
 import { SETTINGS } from './context';
-import { EXPECTED_TABLES, MIGRATIONS } from './db';
+import { SCHEMA } from './db';
 import { cancelPendingDiscordMessages, contentCounts, removeUploadRows, storedUploads } from './repository';
 
 export const BACKUP: BackupDefinition = {
   title: 'AGT Dispatch',
-  migrations: MIGRATIONS,
-  tables: EXPECTED_TABLES,
+  schema: SCHEMA,
   sessionTables: ['member_sessions'],
   settings: SETTINGS,
   contentCounts,

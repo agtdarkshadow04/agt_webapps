@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { cpSync, copyFileSync, existsSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
-import { createBackup, latestVersion, sessionTables, stageRestore, timestamp, uploadFileName } from './backup';
+import { createBackup, sessionTables, stageRestore, timestamp, uploadFileName } from './backup';
 import type { BackupDefinition, RestoreReport, StagedRestore } from './backup';
 import type { CoreContext } from './context';
 import { asOperationOwner } from './dataWrite';
@@ -17,7 +17,8 @@ import {
   deleteRestoreMarker, restoreMarkerExists, restoreMarkerId, restoreMarkerPath, saveRestoreMarkerId, writeRestoreMarker,
 } from './restoreMarker';
 import type { RestoreMarker } from './restoreMarker';
-import { missingTables, openMigrated, schemaVersion } from './sqlite';
+import { expectedTables, latestVersions, openMigrated, schemaVersions } from './schema';
+import { missingTables } from './sqlite';
 import type { Db } from './sqlite';
 
 export interface RestoreOptions {
@@ -64,9 +65,11 @@ function dataProblem(app: BackupDefinition, db: Db, uploadsDir: string): string 
   const integrity = db.pragma('integrity_check', { simple: true });
   if (integrity !== 'ok') return `the integrity check failed: ${String(integrity)}`;
   if ((db.pragma('foreign_key_check') as unknown[]).length > 0) return 'there are broken references between tables';
-  const version = schemaVersion(db);
-  if (version !== latestVersion(app)) return `the schema version is ${version}, not ${latestVersion(app)}`;
-  const missing = missingTables(db, app.tables);
+  const versions = schemaVersions(db);
+  for (const [owner, latest] of Object.entries(latestVersions(app.schema))) {
+    if (versions[owner] !== latest) return `the ${owner} schema version is ${versions[owner]}, not ${latest}`;
+  }
+  const missing = missingTables(db, expectedTables(app.schema));
   if (missing.length > 0) return `tables are missing: ${missing.join(', ')}`;
   for (const upload of app.uploads?.stored(db) ?? []) {
     if (!existsSync(path.join(uploadsDir, uploadFileName(upload)))) return `the file of upload ${upload.id} is missing`;
@@ -158,7 +161,7 @@ async function applyRestore(
     renameSync(paths.newDb, databaseFile);
     renameSync(paths.newUploads, uploadsDir);
     // Step 5: pending migrations run on open, then the health check.
-    context.db = openMigrated(databaseFile, app.migrations);
+    context.db = openMigrated(databaseFile, app.schema);
     await hooks.afterSwap?.();
     const problem = dataProblem(app, context.db, uploadsDir);
     if (problem) throw new Error(`The restored data failed the health check: ${problem}.`);
@@ -236,7 +239,7 @@ function rollBack(
     rmSync(paths.newDb, { force: true });
     rmSync(paths.newUploads, { recursive: true, force: true });
     lock.restoreHooks.rollback?.();
-    context.db = openMigrated(databaseFile, app.migrations);
+    context.db = openMigrated(databaseFile, app.schema);
     const problem = dataProblem(app, context.db, uploadsDir);
     if (problem) throw new Error(`the data after the rollback failed the health check: ${problem}`);
   } catch (rollbackError) {

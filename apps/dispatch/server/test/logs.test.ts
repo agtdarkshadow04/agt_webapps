@@ -11,6 +11,8 @@ import { SETTINGS } from '../context';
 import type { AppContext } from '../context';
 import { OperationLock } from '@agt/core/server/dataWrite';
 import { MIGRATIONS, openDatabase } from '../db';
+import { CORE_MIGRATIONS } from '@agt/core/server/schema';
+import type { OwnedMigration } from '@agt/core/server/schema';
 import type { Migration } from '@agt/core/server/sqlite';
 import { LOG_MIGRATIONS, LogStore, createLogger, runRetention } from '@agt/core/server/logs';
 import type { NewAuditEntry } from '@agt/core/server/logs';
@@ -255,7 +257,7 @@ describe('server log', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-startup-'));
     dirs.push(dir);
     const logMigrations: Migration[] = [];
-    const migrations: Migration[] = [];
+    const migrations: OwnedMigration[] = [];
     const config = resolveConfig(parseConfigText(''), null, path.join(dir, 'config.yaml'), dir);
     const logs = LogStore.open(config.logDatabaseFile, (migration) => logMigrations.push(migration));
     const db = openDatabase(config.databaseFile, { onMigration: (migration) => migrations.push(migration) });
@@ -267,7 +269,7 @@ describe('server log', () => {
       logStartup(logger, DISPATCH, context, { migrations, logMigrations, address: 'http://127.0.0.1:8084' });
       logger.debug('only on stdout');
       const entries = logs.listServer({}, 200).items;
-      assert.equal(entries.filter((entry) => entry.source === 'migrations').length, MIGRATIONS.length + LOG_MIGRATIONS.length);
+      assert.equal(entries.filter((entry) => entry.source === 'migrations').length, CORE_MIGRATIONS.length + MIGRATIONS.length + LOG_MIGRATIONS.length);
       const startup = entries.find((entry) => entry.source === 'startup')!;
       assert.equal(startup.level, 'info');
       assert.equal(startup.details.version, '9.9.9');

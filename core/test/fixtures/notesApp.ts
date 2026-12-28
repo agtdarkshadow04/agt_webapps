@@ -9,23 +9,20 @@ import type { CoreContext } from '../../server/context';
 import { OperationLock } from '../../server/dataWrite';
 import { LogStore } from '../../server/logs';
 import { defineSettings } from '../../server/settings';
-import { openMigrated } from '../../server/sqlite';
+import { openMigrated } from '../../server/schema';
 
 export const settings = defineSettings({ ...siteSettings('Example'), ...BACKUP_SETTINGS, ...LOG_SETTINGS });
-const TIMES = 'created_at TEXT NOT NULL, updated_at TEXT NOT NULL';
 
 export const NOTES: BackupDefinition = {
   title: 'AGT Example',
-  migrations: [{
-    version: 1, name: '0001_initial', sql: `
-      CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, ${TIMES}) STRICT;
-      CREATE TABLE admin (id INTEGER PRIMARY KEY CHECK (id = 1), username TEXT NOT NULL, password_hash TEXT NOT NULL, ${TIMES}) STRICT;
-      CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, created_at TEXT NOT NULL, expires_at TEXT NOT NULL) STRICT;
-      CREATE TABLE app_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL, ${TIMES}) STRICT;
-      CREATE TABLE notes (text TEXT NOT NULL, upload_id TEXT REFERENCES uploads (id)) STRICT;
-      CREATE TABLE uploads (id TEXT PRIMARY KEY, size INTEGER NOT NULL, sha256 TEXT NOT NULL) STRICT;`,
-  }],
-  tables: ['settings', 'admin', 'sessions', 'app_secrets', 'notes', 'uploads'],
+  schema: {
+    migrations: [{
+      version: 1, name: '0001_initial', sql: `
+        CREATE TABLE notes (text TEXT NOT NULL, upload_id TEXT REFERENCES uploads (id)) STRICT;
+        CREATE TABLE uploads (id TEXT PRIMARY KEY, size INTEGER NOT NULL, sha256 TEXT NOT NULL) STRICT;`,
+    }],
+    tables: ['notes', 'uploads'],
+  },
   settings,
   contentCounts: (db) => ({ notes: (db.prepare('SELECT count(*) AS n FROM notes').get() as { n: number }).n }),
   uploads: {
@@ -46,7 +43,7 @@ export const notesConfig = (dir: string) =>
 export function openNotes(dir: string): CoreContext {
   const config = notesConfig(dir);
   return {
-    config, db: openMigrated(config.databaseFile, NOTES.migrations), logs: LogStore.open(config.logDatabaseFile),
+    config, db: openMigrated(config.databaseFile, NOTES.schema), logs: LogStore.open(config.logDatabaseFile),
     setupPassword: null, version: '1.2.3', operation: new OperationLock(),
   };
 }

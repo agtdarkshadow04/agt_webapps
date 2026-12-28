@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { SCHEMA_VERSION } from '../db';
+import { SCHEMA } from '../db';
+import { latestVersions, schemaVersions } from '@agt/core/server/schema';
 import { openSafeZip } from '@agt/core/server/zip';
 import { CSRF, PNG, createTestServer, makeZip, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -82,7 +83,7 @@ describe('backup export', () => {
     assert.equal(files.get('config.yaml')!.toString(), CONFIG);
 
     const manifest = JSON.parse(files.get('manifest.json')!.toString());
-    assert.equal(manifest.schemaVersion, SCHEMA_VERSION);
+    assert.deepEqual(manifest.schemaVersions, latestVersions(SCHEMA));
     assert.equal(manifest.appVersion, 'test');
     assert.ok(Date.parse(manifest.createdAt));
     for (const file of manifest.files) {
@@ -187,7 +188,7 @@ describe('backup restore', () => {
     const newerFile = path.join(scratch, 'newer.sqlite');
     writeFileSync(newerFile, files.get('database.sqlite')!);
     const newerDb = new Database(newerFile);
-    newerDb.pragma('user_version = 99');
+    newerDb.prepare("UPDATE schema_owners SET version = 99 WHERE owner = 'app'").run();
     newerDb.close();
     newer.set('database.sqlite', readFileSync(newerFile));
     await expectRejected(await rezip(scratch, newer), /schema version 99 is newer/);
@@ -205,8 +206,8 @@ describe('backup restore', () => {
     const files = await readZip(scratch, await exportBackup(test));
 
     const exported = JSON.parse(files.get('manifest.json')!.toString());
-    assert.deepEqual(Object.keys(exported).sort(), ['appVersion', 'createdAt', 'files', 'format', 'formatVersion', 'schemaVersion']);
-    assert.equal(exported.formatVersion, 1);
+    assert.deepEqual(Object.keys(exported).sort(), ['appVersion', 'createdAt', 'files', 'format', 'formatVersion', 'schemaVersions']);
+    assert.equal(exported.formatVersion, 2);
     assert.match(exported.createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     assert.deepEqual(
       exported.files.map((file: { path: string }) => file.path).sort(),
@@ -234,13 +235,13 @@ describe('backup restore', () => {
       assert.equal(stored(test), 'https://seeded.example.org/');
     };
 
-    await expectRejected(await withManifest((manifest) => { manifest.formatVersion = 2; }),
-      /format version 2 is newer than this application supports \(1\)/);
+    await expectRejected(await withManifest((manifest) => { manifest.formatVersion = 3; }),
+      /format version 3 is newer than this application supports \(2\)/);
     await expectRejected(await withManifest((manifest) => { manifest.formatVersion = '1'; }), /invalid formatVersion/);
     await expectRejected(await withManifest((manifest) => { manifest.formatVersion = 0; }), /invalid formatVersion/);
     await expectRejected(await withManifest((manifest) => { manifest.extra = true; }), /exactly the fields/);
     await expectRejected(await withManifest((manifest) => { Reflect.deleteProperty(manifest, 'appVersion'); }), /exactly the fields/);
-    await expectRejected(await withManifest((manifest) => { manifest.schemaVersion = 'two'; }), /invalid schemaVersion/);
+    await expectRejected(await withManifest((manifest) => { manifest.schemaVersions = { app: 'two' }; }), /invalid schemaVersions/);
     await expectRejected(await withManifest((manifest) => { manifest.createdAt = '2026-11-10 06:30'; }), /invalid createdAt/);
     await expectRejected(await withManifest((manifest) => { fileList(manifest)[0].mode = 'rw'; }), /invalid files entry/);
     await expectRejected(await withManifest((manifest) => { fileList(manifest)[0].sha256 = 'ABC'; }), /invalid files entry/);
@@ -258,6 +259,25 @@ describe('backup restore', () => {
     const missing = new Map(files);
     missing.delete('config.yaml');
     await expectRejected(await withManifest(() => undefined, missing), /listed in the manifest but missing/);
+  });
+
+  it('restores a backup of Dispatch 1.x', async () => {
+    const test = await adminServer();
+    const scratch = mkdtempSync(path.join(tmpdir(), 'dispatch-1x-'));
+    const { files: _files, schemaVersions: _versions, ...exported } = JSON.parse((await readZip(scratch, await exportBackup(test))).get('manifest.json')!.toString());
+    const file = path.join(scratch, 'old.sqlite');
+    const old = new Database(file);
+    for (const migration of SCHEMA.earlier!.migrations) old.exec(migration.sql);
+    old.pragma('user_version = 7');
+    old.exec(`INSERT INTO settings VALUES ('site.supportUrl', '"https://one.example.org/"', 'then', 'then')`);
+    old.close();
+    const manifest = Buffer.from(JSON.stringify({ ...exported, formatVersion: 1, appVersion: '1.3.0', schemaVersion: 7 }));
+    const backup = await rezip(scratch, new Map([['manifest.json', manifest], ['database.sqlite', readFileSync(file)]]));
+    const response = await test.restore(backup, 'restore');
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().upgraded, true);
+    assert.equal(stored(test), 'https://one.example.org/');
+    assert.deepEqual(schemaVersions(test.context.db), latestVersions(SCHEMA));
   });
 
   it('drops uploads that no table references (BAK-3)', async () => {

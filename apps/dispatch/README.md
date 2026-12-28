@@ -94,7 +94,7 @@ Every release is a `dispatch-vX.Y.Z` tag; [`CHANGELOG.md`](CHANGELOG.md) lists w
 
 1. Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md) for every version between yours and the new one. The dashboard header shows the version you run.
 2. Download a backup (see [Backup & restore](#backup--restore)) and keep it until the new version works. You need it to roll back.
-3. Check out the new release tag and rebuild. Database migrations run automatically at startup.
+3. Check out the new release tag and rebuild. Database migrations run automatically at startup. The first start of 2.0.0 on a 1.x database first saves `backups/pre-upgrade-backup-<timestamp>.zip` in the data directory, a backup 1.x can restore.
 
 In the `apps/dispatch` folder:
 
@@ -622,7 +622,7 @@ may be framed; every other page and response still refuses framing.
 - `database.sqlite`: a consistent snapshot made with SQLite's online backup (admin sessions are removed),
 - `uploads/`: every uploaded image the database records (see [Images](#images)),
 - `config.yaml`: the current file exactly as mounted,
-- `manifest.json`: the backup format and its version, the app version, the database schema version, the creation time, and the size and SHA-256 checksum of every other file.
+- `manifest.json`: the backup format and its version, the app version, how far the database's migrations have run (the core's and Dispatch's separately), the creation time, and the size and SHA-256 checksum of every other file.
 
 `.env` and the logs (`logs.sqlite`) are **never** included, and neither are admin or member sessions. The backup **does** contain sensitive data (the admin's and local members' password hashes), so store it securely, and only restore backups made by an instance you trust.
 
