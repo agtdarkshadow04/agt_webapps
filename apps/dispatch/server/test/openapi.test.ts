@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
-import { SECURITY } from '../openapi';
+import { SECURITY } from '@agt/core/server/openapi';
 import { CSRF, createTestServer, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

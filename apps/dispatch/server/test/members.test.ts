@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { upsertIamMember } from '../repository';
-import { MEMBER_SESSION_COOKIE, SESSION_COOKIE } from '../session';
+import { MEMBER_SESSION_COOKIE } from '../session';
 import {
   ADMIN, CSRF, MEMBER_PASSWORD, cookieFrom, createMember, createTestServer, memberCookie, multipart, setupAdmin,
 } from './helpers';
@@ -134,7 +134,7 @@ describe('separation of the Admin and members (MEM-5)', () => {
     const both = `${admin}; ${member}`;
     assert.equal((await sessionOf(test, both)).json().username, 'reporter1');
     assert.equal((await test.app.inject({ method: 'GET', url: '/api/admin/members', headers: { cookie: both } })).statusCode, 200);
-    assert.equal((await test.app.inject({ method: 'GET', url: '/api/admin/session', headers: { cookie: member.replace(MEMBER_SESSION_COOKIE, SESSION_COOKIE) } })).statusCode, 401);
+    assert.equal((await test.app.inject({ method: 'GET', url: '/api/admin/session', headers: { cookie: member.replace(MEMBER_SESSION_COOKIE, 'agt_dispatch_session') } })).statusCode, 401);
   });
 
   it('rejects every member route without a member session, and every member write without the CSRF header', async () => {

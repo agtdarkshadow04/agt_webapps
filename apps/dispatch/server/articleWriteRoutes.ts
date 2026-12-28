@@ -12,10 +12,12 @@ import type { ArticleActor } from './articleWorkflow';
 import { setAudit } from '@agt/core/server/audit';
 import { articleFiltersOf, cursorOf, encodeSearchCursor, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
-import { SECURITY, errorResponses } from './openapi';
+import { SECURITY } from '@agt/core/server/openapi';
+import { errorResponses } from './openapi';
 import { HttpError } from '@agt/core/server/http';
-import { LIST_STATUS_CONDITIONS, getAdmin, listCivilizations, similarArticles } from './repository';
+import { LIST_STATUS_CONDITIONS, listCivilizations, similarArticles } from './repository';
 import type { ListStatus } from './repository';
+import { getAdmin } from '@agt/core/server/repository/admin';
 import { setting } from './context';
 import { DEFAULT_SORT } from '../src/lib/articleSort';
 import {

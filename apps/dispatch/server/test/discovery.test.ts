@@ -199,7 +199,7 @@ describe('author pages (plan §3, §6)', () => {
     assert.equal(authMode('/api/authors/:id'), 'viewer');
     assert.equal(authMode('/api/articles/search'), 'viewer');
     assert.equal(authMode('/api/articles/stats'), 'viewer');
-    assert.equal(authMode('/api/articles.atom'), 'none');
+    assert.equal(authMode('/api/articles.atom'), null);
   });
 });
 

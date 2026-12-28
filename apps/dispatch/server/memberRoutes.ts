@@ -12,7 +12,8 @@ import { IamClient, iamStatus } from './iam';
 import type { IamTraveller } from './iam';
 import { AdminMemberService, MemberAuthService } from './members';
 import type { MemberSessionResult } from './members';
-import { SECURITY, errorResponses } from './openapi';
+import { SECURITY } from '@agt/core/server/openapi';
+import { errorResponses } from './openapi';
 import {
   AdminMemberSchema, IamLoginSchema, IamStatusSchema, MemberCreateSchema, MemberListQuery, MemberLoginSchema,
   MemberPageSchema, MemberPasswordChangeSchema, MemberPasswordSchema, MemberReplaceSchema, MemberResultSchema,

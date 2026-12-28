@@ -21,7 +21,9 @@ import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError, readMultipart } from '@agt/core/server/http';
 import type { UploadedFile } from '@agt/core/server/http';
-import { SECURITY, errorResponses } from './openapi';
+import { SECURITY } from '@agt/core/server/openapi';
+import { errorResponses } from './openapi';
+import { getAdmin } from '@agt/core/server/repository/admin';
 import * as repo from './repository';
 import type { UploadListItem, UploadPosition, UploadRecord, UploadUse } from './repository';
 import {
@@ -276,7 +278,7 @@ const LIST_LIMIT = 25;
 export function registerImageRoutes(fastify: FastifyInstance, context: AppContext): void {
   const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
   scheduleUploadExpiry(fastify, context);
-  const adminActor = () => ({ actorType: 'admin' as const, actorId: null, actorName: repo.getAdmin(context.db)?.username ?? 'admin' });
+  const adminActor = () => ({ actorType: 'admin' as const, actorId: null, actorName: getAdmin(context.db)?.username ?? 'admin' });
   const audited = (request: FastifyRequest, deleted: { id: string; mimeType: string; sizeBytes: number; useCount: number }) =>
     setAudit(request, { targetType: 'upload', targetId: deleted.id, details: { mimeType: deleted.mimeType, sizeBytes: deleted.sizeBytes, useCount: deleted.useCount } });
 

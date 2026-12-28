@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import fastifyCookie from '@fastify/cookie';
@@ -25,18 +25,19 @@ import { iamStatus } from './iam';
 import { registerImageRoutes } from './images';
 import { registerMemberRoutes } from './memberRoutes';
 import { applyRememberMeLimits } from './members';
-import { registerAuthentication } from './authentication';
-import { auditFailure, registerAudit, setAudit } from '@agt/core/server/audit';
+import { registerAdminAuth } from '@agt/core/server/adminAuth';
+import { registerAuthentication } from '@agt/core/server/authentication';
+import { memberAuthentication } from './authentication';
+import { auditFailure, registerAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { retentionLimits, setting } from './context';
 import { registerOperationLock } from '@agt/core/server/dataWrite';
-import { HttpError, isLoopbackAddress } from '@agt/core/server/http';
+import { HttpError } from '@agt/core/server/http';
 import { createLogger, scheduleRetention } from '@agt/core/server/logs';
-import { SECURITY, errorResponses, registerOpenApi } from './openapi';
-import { PublicSettingsSchema, SetupStatusSchema, UsernameSchema } from './schemas';
-import { SESSION_COOKIE, hasValidSession, isRecoveryRequest, requireCsrfHeader, startSession } from './session';
-import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, MIN_PASSWORD_LENGTH, checkAdminPassword, hashPassword, secretsEqual } from '@agt/core/server/passwords';
-import { createAdmin, getAdmin } from './repository';
+import { SECURITY, registerOpenApi } from '@agt/core/server/openapi';
+import { isRecoveryRequest, signedInAdmin } from '@agt/core/server/session';
+import { API_DESCRIPTION, errorResponses } from './openapi';
+import { PublicSettingsSchema } from './schemas';
 import { ZipRejectedError } from './zip';
 
 /**
@@ -120,15 +121,6 @@ function schemaErrorFields(validation: unknown): FieldError[] {
   });
 }
 
-const rateLimit = (max: number | ((request: FastifyRequest) => number), windowMinutes: number | ((request: FastifyRequest) => number)) => ({
-  rateLimit: {
-    max,
-    timeWindow: typeof windowMinutes === 'number'
-      ? windowMinutes * 60_000
-      : (request: FastifyRequest) => windowMinutes(request) * 60_000,
-  },
-});
-
 export async function buildApp(context: AppContext, options: BuildOptions = {}): Promise<FastifyInstance> {
   // MEM-11 at startup: the effective Remember me values, `config.yaml` included, limit the stored sessions.
   applyRememberMeLimits(context);
@@ -148,11 +140,11 @@ export async function buildApp(context: AppContext, options: BuildOptions = {}):
   await app.register(fastifyCookie);
   registerOperationLock(app, context.operation, (request) => isRecoveryRequest(context, request));
   // After the lock, so no session is looked up during a restore.
-  registerAuthentication(app, context);
-  await registerOpenApi(app, context.version);
+  registerAuthentication(app, context, memberAuthentication(context));
+  await registerOpenApi(app, context, API_DESCRIPTION);
   registerAudit(app, {
     logs: context.logs,
-    adminName: (request) => (request.cookies?.[SESSION_COOKIE] && hasValidSession(context, request) ? getAdmin(context.db)?.username ?? null : null),
+    adminName: (request) => signedInAdmin(context, request),
   });
   scheduleRetention(app, {
     logs: context.logs, limits: () => retentionLimits(context), runJob: (job, run) => context.operation.runJob(job, run),
@@ -268,101 +260,7 @@ export async function buildApp(context: AppContext, options: BuildOptions = {}):
 
   // ------------------------------------------------------------- first-run setup & auth
 
-  // SEC-4: the app never encrypts, so warn once per process when credentials arrive over plain HTTP from another host.
-  let plainHttpWarned = false;
-  const warnPlainHttpCredentials = (request: FastifyRequest) => {
-    if (plainHttpWarned || request.protocol !== 'http' || isLoopbackAddress(request.ip)) return;
-    plainHttpWarned = true;
-    app.log.warn({ source: 'security' },
-      'Credentials were sent over plain HTTP from another host, unencrypted. Put a TLS-terminating reverse proxy in front of the app (README: TLS and reverse proxies).');
-  };
-
-  app.get('/api/setup/status', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getSetupStatus', tags: ['auth'],
-      summary: 'Tells whether the admin account exists and whether first-run setup is possible.',
-      security: SECURITY.public,
-      response: { 200: SetupStatusSchema, ...errorResponses },
-    },
-  }, async () => ({
-    adminExists: getAdmin(context.db) !== null,
-    setupPasswordConfigured: Boolean(context.setupPassword),
-  }));
-
-  app.post('/api/setup', {
-    config: { ...rateLimit(context.config.rateLimits.setup.max, context.config.rateLimits.setup.windowMinutes), writesData: true },
-    schema: {
-      operationId: 'setupAdmin', tags: ['auth'],
-      summary: 'First-run setup: creates the single admin account with the setup password from the environment.',
-      security: SECURITY.csrf,
-      response: { 201: UsernameSchema, ...errorResponses },
-      body: Type.Object({
-        setupPassword: Type.String({ maxLength: MAX_PASSWORD_LENGTH }),
-        username: Type.String({ maxLength: MAX_USERNAME_LENGTH }),
-        password: Type.String({ maxLength: MAX_PASSWORD_LENGTH }),
-      }, { additionalProperties: false }),
-    },
-  }, async (request, reply) => {
-    warnPlainHttpCredentials(request);
-    requireCsrfHeader(request);
-    if (getAdmin(context.db)) {
-      throw new HttpError(410, 'setup_complete', 'The admin account already exists. First-run setup is disabled.');
-    }
-    if (!context.setupPassword) {
-      throw new HttpError(503, 'setup_password_missing',
-        'AGT_DISPATCH_SETUP_PASSWORD is not set. Set it in .env and restart to create the admin account.');
-    }
-    if (!secretsEqual(request.body.setupPassword, context.setupPassword)) {
-      throw new HttpError(401, 'invalid_setup_password', 'The setup password is incorrect.');
-    }
-    const username = request.body.username.trim();
-    const { password } = request.body;
-    const fields: FieldError[] = [];
-    if (!username) fields.push(fieldError('username', 'required', 'The admin username'));
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      fields.push(fieldError('password', 'too_short', 'The admin password', { min: MIN_PASSWORD_LENGTH }));
-    }
-    if (secretsEqual(password, context.setupPassword)) {
-      fields.push(fieldError('password', 'same_as_setup_password', 'The admin password'));
-    }
-    if (fields.length > 0) throw new HttpError(400, 'validation_failed', fields[0].message, fields);
-    if (!createAdmin(context.db, username, await hashPassword(password))) {
-      throw new HttpError(410, 'setup_complete', 'The admin account already exists. First-run setup is disabled.');
-    }
-    // The audit entry records that setup happened. The server log gets only the
-    // configuration reminder of AUTH-6, which is not tied to this request.
-    setAudit(request, { actorType: 'admin', actor: username, targetType: 'admin' });
-    app.log.warn({ source: 'config' }, 'The admin account now exists. Remove AGT_DISPATCH_SETUP_PASSWORD from .env and restart.');
-    startSession(context, request, reply);
-    return reply.status(201).send({ username });
-  });
-
-  const dummyHash = await hashPassword(randomBytes(16).toString('hex'));
-  app.post('/api/admin/login', {
-    config: { ...rateLimit(context.config.rateLimits.login.max, context.config.rateLimits.login.windowMinutes), writesData: false },
-    schema: {
-      operationId: 'login', tags: ['auth'], summary: 'Signs the admin in and sets the session cookie.',
-      security: SECURITY.csrf,
-      body: Type.Object({
-        username: Type.String({ maxLength: MAX_USERNAME_LENGTH }),
-        password: Type.String({ maxLength: MAX_PASSWORD_LENGTH }),
-      }, { additionalProperties: false }),
-      response: { 200: UsernameSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    requireCsrfHeader(request);
-    const admin = getAdmin(context.db);
-    warnPlainHttpCredentials(request);
-    const passwordOk = await checkAdminPassword(request.log, request.body.password, admin?.password_hash ?? dummyHash);
-    const usernameOk = admin !== null && secretsEqual(request.body.username.trim(), admin.username);
-    if (!admin || !passwordOk || !usernameOk) {
-      throw new HttpError(401, 'invalid_credentials', 'The username or password is incorrect.');
-    }
-    setAudit(request, { actorType: 'admin', actor: admin.username });
-    startSession(context, request, reply);
-    return { username: admin.username };
-  });
+  await registerAdminAuth(app, context, { errorResponses, fieldError });
 
   await app.register(async (admin) => registerAdminRoutes(admin, context));
   registerMemberRoutes(app, context);

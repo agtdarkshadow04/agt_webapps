@@ -11,7 +11,7 @@ import type { Migration } from '@agt/core/server/sqlite';
 import { LOG_SCHEMA_VERSION } from '@agt/core/server/logs';
 import { iamMissingName, iamStatus } from './iam';
 import { DISCORD_WEBHOOKS, discordMissingName, discordStatus } from './discord';
-import { getAdmin } from './repository';
+import { getAdmin } from '@agt/core/server/repository/admin';
 
 /**
  * The one line the server prints before it exits 1 (SRV-8): the reason without a stack trace, for an invalid config,
