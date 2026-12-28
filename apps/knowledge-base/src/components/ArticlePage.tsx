@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ApiError } from '@agt/core/lib/client';
+import { formatTimestamp } from '@agt/core/lib/datetime';
+import { errorText } from '@agt/core/lib/errors';
+import type { MemberSession } from '@agt/core/lib/members';
+import { formatTranslation } from '@agt/core/lib/translations';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { CheckIcon, LockIcon, PenIcon, PinIcon, TrashIcon } from '@agt/core/ui/Icons';
+import { MenuButton } from '@agt/core/ui/MenuButton';
+import { QuietLink } from '@agt/core/ui/QuietButton';
+import { Reader } from '@agt/core/ui/Reader';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { deleteArticle, flagArticle, getArticle } from '../lib/articleApi';
+import { canEdit, isModerator } from '../lib/articles';
+import type { Article, FlagAction } from '../lib/articles';
+import { viewHref } from '../lib/pages';
+import type { Translations } from '../translations';
+import { ArticleChips } from './ArticleChips';
+import { MissingArticle } from './MissingArticle';
+
+interface ArticlePageProps {
+  t: Translations;
+  locale: string;
+  offsetMinutes: number;
+  id: string;
+  member: MemberSession | null;
+  pinned: boolean;
+  onPin: (pinned: boolean) => void;
+  onEdit: () => void;
+  onDeleted: () => void;
+  onHome: () => void;
+}
+
+/** One article, on the core's reading page. */
+export function ArticlePage({ t, locale, offsetMinutes, id, member, pinned, onPin, onEdit, onDeleted, onHome }: ArticlePageProps) {
+  const [article, setArticle] = useState<Article | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [asking, setAsking] = useState(false);
+  const notices = usePageNotices();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getArticle(id, controller.signal).then(setArticle)
+      .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
+    return () => controller.abort();
+  }, [id]);
+
+  async function flag(action: FlagAction) {
+    notices.clear();
+    try {
+      setArticle(await flagArticle(article!, action));
+      notices.show('success', t[`done.${action}`]);
+    } catch (error) {
+      notices.show('error', errorText(error, t));
+    }
+  }
+
+  async function remove() {
+    setAsking(false);
+    try {
+      await deleteArticle(article!);
+      onDeleted();
+    } catch (error) {
+      notices.show('error', errorText(error, t));
+    }
+  }
+
+  if (failure instanceof ApiError && failure.status === 404) return <MissingArticle t={t} onHome={onHome} />;
+  if (failure !== null) return <p className="error-note" role="alert">{errorText(failure, t)}</p>;
+  if (!article) return <p className="loading-note" role="status">{t.loading}</p>;
+
+  const time = (value: string) => <time dateTime={value}>{formatTimestamp(value, locale, offsetMinutes)}</time>;
+  const item = (action: FlagAction, icon: ReactNode) => ({ key: action, icon, label: t[`action.${action}`], onSelect: () => void flag(action) });
+  return (
+    <>
+      <Reader t={t} id="article-title" title={article.title} text={article.body} pinned={pinned} onPin={onPin}
+        chips={<ArticleChips t={t} article={article} />}
+        facts={[
+          { label: t.written, value: <>{time(article.createdAt)} · {article.createdBy}</> },
+          ...(article.version > 1 ? [{ label: t.updated, value: <>{time(article.updatedAt)} · {article.updatedBy}</> }] : []),
+        ]}
+        actions={member && (
+          <>
+            {canEdit(member, article) && <QuietLink icon={<PenIcon />} label={t.editArticle} main href={viewHref({ kind: 'write', id })} onNavigate={onEdit} />}
+            {isModerator(member) && (
+              <MenuButton label={t.moreActions} groups={[
+                [
+                  item(article.pinned ? 'unpin' : 'pin', <PinIcon />),
+                  item(article.protected ? 'unprotect' : 'protect', <LockIcon />),
+                  item(article.verified ? 'unverify' : 'verify', <CheckIcon />),
+                ],
+                [{ key: 'delete', icon: <TrashIcon />, label: t.deleteArticle, danger: true, onSelect: () => setAsking(true) }],
+              ]} />
+            )}
+          </>
+        )} />
+      {asking && (
+        <ConfirmDialog title={t.deleteArticle} text={formatTranslation(t.confirmDeleteArticle, { title: article.title })} confirmLabel={t.deleteArticle}
+          cancelLabel={t.cancel} onConfirm={() => void remove()} onCancel={() => setAsking(false)} />
+      )}
+    </>
+  );
+}

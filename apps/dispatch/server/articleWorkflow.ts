@@ -26,7 +26,8 @@ import type { AppContext } from './context';
 import { queueAnnouncement, queueStaffMessage } from './discord';
 import { HttpError } from '@agt/core/server/http';
 import * as repo from './repository';
-import type { ArticleChanges, ArticleFilters, ArticleRecord, ArticleScope, ListStatus, ManagedArticlePosition, SortedPosition } from './repository';
+import type { ArticleChanges, ArticleFilters, ArticleRecord, ArticleScope, ListStatus, ManagedArticlePosition } from './repository';
+import type { SortedPosition } from '@agt/core/server/cursor';
 import { uploadIdsInMarkdown, uploadIdsInUrl } from '@agt/core/server/markdownUploads';
 import { uploadsOwnedBy } from '@agt/core/server/repository/uploads';
 

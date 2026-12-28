@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to AGT Knowledge Base are documented in this file. The format is based on
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and the versions follow
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 4.0.0 are in
+[the former repository](https://github.com/agtdarkshadow04/agt_knowledge_base/blob/main/CHANGELOG.md).
+
+## [4.0.0] - Unreleased
+
+AGT Knowledge Base becomes part of the AGT Web Application Suite, one repository with every AGT app. It is still moving
+in: [what has moved](docs/move.md).
+
+### Upgrade notes
+
+This version can't be installed over 3.x yet. How to bring the data along comes with the last step of the move.
+
+### Changed
+
+- **SQLite replaces PostgreSQL**, so the app is one container without a database server.
+- **The shared look and parts of every AGT app:** the header, the reading page with its contents, the action bar, dialogs,
+  Settings and the Admin dashboard.
+- **A new Markdown editor, which every AGT app uses**, replaces the visual editor. A preview beside the text shows the
+  article as readers will see it.
+- **Security levels have the same names everywhere**, 0 to 5.
+- HTML in an article is shown as text. It was refused when saving.

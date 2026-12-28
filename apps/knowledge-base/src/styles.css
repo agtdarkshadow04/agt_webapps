@@ -1,0 +1,76 @@
+@import '@agt/core/ui/styles.css';
+@import '@agt/markdown-editor/ui/editor.css';
+
+/* The app's own rules only: the look every app shares is the core's, and nothing here changes it. */
+
+.home-intro {
+  max-width: 48rem;
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+/* As high as the search field beside it. */
+.list-sort {
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Too wide a basis for one row with the search on a phone, so the search keeps a row to itself. */
+@media (max-width: 480px) {
+  .list-sort {
+    min-width: 0;
+    flex: 1 1 15rem;
+  }
+}
+
+.article-list {
+  margin: 1.2rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+}
+
+.article-card {
+  min-width: 0;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.article-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.article-card h2 a {
+  text-decoration: none;
+}
+
+.article-card h2 a:hover {
+  text-decoration: underline;
+}
+
+.article-card p {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.article-card .article-card-facts {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}

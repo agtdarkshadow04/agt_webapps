@@ -270,3 +270,63 @@
     display: none;
   }
 }
+
+/* The search field of an action bar, and what is wrong with the search, on a line of its own below the bar's buttons. */
+.search-field {
+  position: relative;
+  /* Small enough a basis that Filters, the count and Pin stay on its row on a phone; the field grows into the rest. */
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 26rem;
+}
+
+.search-field input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem 0.45rem 2.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.search-field input:focus-visible {
+  outline: 2px solid var(--agt-orange);
+  outline-offset: 1px;
+}
+
+.search-field input[aria-invalid='true'] {
+  border-color: var(--agt-red);
+}
+
+.search-field-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-field-error {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* How many items the list has, at the end of the bar. */
+.list-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .search-field {
+    max-width: none;
+  }
+}

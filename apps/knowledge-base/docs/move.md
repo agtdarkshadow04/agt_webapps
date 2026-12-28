@@ -1,0 +1,61 @@
+# Moving the Knowledge Base into the suite
+
+What [AGT Knowledge Base 3.1](https://github.com/agtdarkshadow04/agt_knowledge_base) does, and whether it is here yet. The
+current app keeps running, untouched, until the maintainer switches. This file goes away with the last step.
+
+## Steps
+
+| Step | What it brings | State |
+| --- | --- | --- |
+| 1 | Articles: reading, searching, writing, security levels, and what Moderators set | Done |
+| 2 | Tags with their colours, the list's filters, and rows instead of cards | |
+| 3 | History: earlier versions, comparing and restoring them | |
+| 4 | Thumbnails, sharing and downloads | |
+| 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | |
+| 6 | Moving the data from PostgreSQL | |
+| 7 | Comparing old and new on a copy of the data, then the release | |
+
+## What it does today
+
+| Feature | Details | Here |
+| --- | --- | --- |
+| Roles | Editors write and change articles. Moderators also change protected ones, pin, protect, verify, restore, delete, and manage tags | Yes, but for the parts of later steps |
+| Security levels | 0 to 5 decide what a member reads and which level they may give. Visitors read 0. Nothing hints at an article above the reader's level | Yes |
+| Public browsing | The Admin can close the articles and their images to visitors | Yes |
+| Articles | Title 3–180 characters, text 20–250,000. A change names the version it was made on | Yes |
+| Versions | Every change, a pin too, keeps the whole article. A member sees only versions at or below their level | Kept from the first article on; step 3 shows them |
+| Front page | Title and subtitle, cards with an excerpt, 12 at a time, pinned first | Yes; thumbnails in step 4 |
+| Search and orders | Title and text, the title counting more. By update, creation, title or best match, in the address | Yes |
+| Filters | Tag, level, pinned, protected, verified | Step 2 |
+| Cards or rows | A display setting | Step 2 |
+| Tags | Up to 12 for each article, from one list with colours that Moderators manage; the picker can create one | Step 2 |
+| History | Every version, comparing any two, and restoring one as a new version | Step 3 |
+| Thumbnails | An image cropped to 640×360 in the browser | Step 4 |
+| Share | The permanent link, copied or given to the browser's share menu | Step 4 |
+| Downloads | Markdown and PDF, for members who turn them on | Step 4 |
+| Contents pane, Back to top | Beside an article | The pane, from the core |
+| "Was this helpful?" | Members answer once for each article. Moderators see the counts, never who answered | Step 5 |
+| Images | PNG, JPEG, WebP and GIF up to 10 MB, seen by whoever may read an article or a version that shows them. My images, and the dashboard's Images tab | Yes |
+| Members | Local and AGT accounts, Remember me, signing out everywhere | Yes |
+| Dashboard | Images, Members, Settings, Backup & restore, both logs, Account | Yes |
+| Data tab | Statistics, and every article with filters | Step 5 |
+| API tab | The API document as a page | To decide |
+| Languages | All 10 | Yes |
+
+## What changes on purpose
+
+- The visual editor is gone. Both writing apps use the suite's Markdown editor.
+- HTML in an article is shown as text, as everywhere in the suite. It was refused when saving.
+- Saving an article without a change makes no version. It was an error.
+- Display names are up to 42 characters and unique, as in every AGT app. Step 6 has to check the existing ones.
+- What 3.x lists as deprecated is not moved in.
+
+## To decide
+
+| Question | Recommended |
+| --- | --- |
+| The old levels Public, Internal and Admin | They become 0, 1 and 5: the same readers, under the names every AGT app uses |
+| Email addresses, and signing in with one | They go, as in every AGT app. Members sign in with their username |
+| The API tab | It goes. The document stays at `/api/openapi.json` |
+| Old server and audit logs | They stay with the old installation. Backups never had them |
+| PDF downloads | They stay, as this app's own feature |

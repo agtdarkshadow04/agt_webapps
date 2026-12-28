@@ -1,0 +1,37 @@
+/**
+ * The pages and their addresses: `/` (with the list's `q`, `sort` and `order`), `?article=<id>`, `?page=write` (with
+ * `&id=<id>` to edit), `?page=login` and `?page=images`.
+ */
+import { listFromParams, listParams } from './articleList';
+import type { ListQuery } from './articleList';
+
+export type View =
+  | { kind: 'home'; list: ListQuery }
+  | { kind: 'article'; id: string }
+  | { kind: 'write'; id: string | null }
+  | { kind: 'login' }
+  | { kind: 'images' };
+
+export const articleHref = (id: string): string => `?article=${encodeURIComponent(id)}`;
+
+export function viewHref(view: View): string {
+  switch (view.kind) {
+    case 'home': {
+      const params = listParams(view.list);
+      return params.size > 0 ? `/?${params}` : '/';
+    }
+    case 'article': return articleHref(view.id);
+    case 'write': return view.id ? `?page=write&id=${encodeURIComponent(view.id)}` : '?page=write';
+    default: return `?page=${view.kind}`;
+  }
+}
+
+/** The page of an address; an unknown one is the list. */
+export function viewFromSearch(search: string): View {
+  const params = new URLSearchParams(search);
+  const article = params.get('article');
+  if (article) return { kind: 'article', id: article };
+  const page = params.get('page');
+  if (page === 'write') return { kind: 'write', id: params.get('id') || null };
+  return page === 'login' || page === 'images' ? { kind: page } : { kind: 'home', list: listFromParams(params) };
+}

@@ -31,7 +31,7 @@ below.
 | `dataWrite.ts` | The lock between data writes, backups and restores, and running jobs |
 | `backup.ts`, `backupRoutes.ts`, `restore.ts`, `restoreMarker.ts`, `durable.ts`, `zip.ts` | Backup and restore. A restore that is cut short never starts as an empty app |
 | `logs.ts`, `logRoutes.ts`, `audit.ts` | The server log and the audit log, in a file of their own that no backup or restore touches |
-| `headers.ts`, `errorHandler.ts`, `http.ts`, `cursor.ts`, `openapi.ts`, `schemas.ts` | Headers, errors, multipart forms, pages of a list, and the API document |
+| `headers.ts`, `errorHandler.ts`, `http.ts`, `cursor.ts`, `openapi.ts`, `schemas.ts` | Headers, errors, multipart forms, pages of a list in any order, and the API document |
 
 ## `ui/`
 
@@ -43,6 +43,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 | `useView`, `usePublicSettings`, `useDisplaySettings`, `useMemberSession` | The page that the address names, the settings, and who is signed in |
 | `TitleBar`, `Reader`, `ContentsPane`, `Markdown` | The head of every page, and the page of one article. `Markdown` is the only renderer of what members write |
 | `ActionBar`, `QuietButton`, `QuietLink`, `MenuButton`, `useTooltip` | Actions: a row of quiet icons with tooltips, and a menu |
+| `SearchField` | The search of a list, in its action bar |
 | `Dialog`, `ConfirmDialog` | Every dialog |
 | `NotificationBar`, `usePageNotices` | What a page tells the reader about an action. A field's or a dialog's message stays there |
 | `Chip`, `RemovableChip` | Every rounded label: a status, a level, a filter |
@@ -56,7 +57,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 Code without React, which the server uses too: the languages and the core's strings (`translations.ts`,
 `adminTranslations.ts`), error codes and their texts (`errors.ts`), calling the API (`client.ts`), display settings,
 members and their roles (`members.ts`; an app names its roles by augmenting `AppMembers`), checks, times, addresses,
-uploads and Markdown.
+uploads, Markdown, a text's excerpt (`excerpt.ts`) and a reader's search words (`search.ts`).
 
 ## `public/`, `build/` and `testing/`
 

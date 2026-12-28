@@ -123,7 +123,7 @@ test.describe('public page', () => {
 
   test('the AGT Links tab never covers the end of the page', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.toolbar-count')).toHaveText(/^Articles: \d+$/);
+    await expect(page.locator('.list-count')).toHaveText(/^Articles: \d+$/);
     const covers = () => page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
       return document.querySelector('.footer-toggle')!.getBoundingClientRect().top < document.querySelector('main')!.getBoundingClientRect().bottom - 0.5;
@@ -144,13 +144,13 @@ test.describe('public page', () => {
     const home = async () => {
       await expect(page).toHaveURL(/\/$/);
       await expect(searchBox).toHaveValue('');
-      await expect(page.locator('.toolbar-count')).toHaveText(/^Articles: \d+$/);
+      await expect(page.locator('.list-count')).toHaveText(/^Articles: \d+$/);
     };
     const brand = page.getByRole('banner').getByRole('link', { name: /Alliance of Galactic Travellers.*home page$/ });
     // A search with words (#55: `?page=search` without filters is the front page itself) and the sign-in page; each
     // has loaded before going home is checked, so a page still loading cannot pass for one without it.
     const views = [
-      { path: '/?page=search&q=brand', loaded: page.locator('.toolbar-count').filter({ hasText: /^Articles: \d+$/ }) },
+      { path: '/?page=search&q=brand', loaded: page.locator('.list-count').filter({ hasText: /^Articles: \d+$/ }) },
       { path: '/?page=login', loaded: page.getByRole('heading', { level: 1, name: 'Sign in' }) },
     ];
     for (const { path, loaded } of views) {

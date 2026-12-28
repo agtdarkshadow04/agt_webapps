@@ -2,6 +2,7 @@
  * Articles (#7, docs/PLAN.md §4–§6): their statuses, the API shapes the reading pages use, the AGT date and the
  * summary fallback. Shared by the server and the browser; pure, no DOM.
  */
+import { excerptOf } from '@agt/core/lib/excerpt';
 import type { SecurityLevel } from '@agt/core/lib/members';
 
 export const ARTICLE_STATUSES = ['draft', 'submitted', 'changes_requested', 'rejected', 'scheduled', 'published', 'unpublished'] as const;
@@ -178,40 +179,8 @@ export function daysBefore(date: string, days: number): string {
 /** Summaries are at most this many characters (plan §5.1). */
 export const SUMMARY_MAX = 300;
 
-/**
- * Markdown reduced to its words, for the summary fallback: images and HTML tags go, links keep their text, and
- * emphasis, headings, quotes, list markers, code fences and table pipes are dropped.
- */
-export function markdownToText(markdown: string): string {
-  return markdown
-    .replace(/```[^\n]*\n([\s\S]*?)```/g, '$1')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
-    .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, '')
-    .replace(/^\s*([-*_]\s*){3,}$/gm, ' ')
-    .replace(/^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm, ' ')
-    .replace(/\|/g, ' ')
-    .replace(/(\*\*|__|\*|_|~~|`)/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/**
- * The summary readers see (plan §5.1): the article's own, or else the start of its body without Markdown, cut at a
- * word boundary near `max` characters with an ellipsis.
- */
-export function articleSummary(summary: string, body: string, max = SUMMARY_MAX): string {
-  if (summary.trim()) return summary.trim();
-  const text = markdownToText(body);
-  const characters = [...text];
-  if (characters.length <= max) return text;
-  const cut = characters.slice(0, max - 1).join('');
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
-}
+/** The summary readers see (plan §5.1): the article's own, or else the start of its body. */
+export const articleSummary = (summary: string, body: string, max = SUMMARY_MAX): string => summary.trim() || excerptOf(body, max);
 
 // ------------------------------------------------------------------ display (I18N-5)
 
