@@ -21,3 +21,10 @@ export function utcIsoToLocalInput(value: string | null, offsetMinutes: number):
   if (Number.isNaN(date.getTime())) return '';
   return new Date(date.getTime() + offsetMinutes * 60_000).toISOString().slice(0, 16);
 }
+
+/** A UTC timestamp at the reader's UTC offset, with its day and time, in their language. */
+export function formatTimestamp(timestamp: string, locale: string, offsetMinutes: number): string {
+  const time = Date.parse(timestamp);
+  if (Number.isNaN(time)) return timestamp;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(time + offsetMinutes * 60_000));
+}

@@ -1,6 +1,6 @@
-import { parseMarkdown } from '@agt/core/lib/markdown';
-import type { MarkdownNode } from '@agt/core/lib/markdown';
-import { uploadIdsIn } from '@agt/core/lib/uploads';
+import { parseMarkdown } from '../lib/markdown';
+import type { MarkdownNode } from '../lib/markdown';
+import { uploadIdsIn } from '../lib/uploads';
 
 const BASE = 'http://local.invalid/';
 
@@ -37,7 +37,7 @@ export function uploadIdsInUrl(url: string): string[] {
 }
 
 /**
- * The uploads an article's Markdown names (UPL-2): every link, image and reference definition URL as the renderer
+ * The uploads a Markdown text names (UPL-2): every link, image and reference definition URL as the renderer
  * reads it (entities and backslash escapes decoded by the same parser `react-markdown` uses), resolved by
  * `uploadIdsInUrl()`, together with any `/uploads/<id>.<ext>` the raw text holds. Errs on the side of finding more:
  * a use found here is only checked and recorded, never shown.

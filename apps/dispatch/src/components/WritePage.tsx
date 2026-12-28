@@ -22,7 +22,7 @@ import { FormField } from '@agt/core/ui/FormField';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { EditorPanelDialog } from './EditorPanelDialog';
 import { ButtonShapeIcon, CoverImageIcon, EyeIcon, EyeOffIcon, GuideIcon, ImagePlusIcon, SaveIcon, SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
-import { ImageDialog } from './ImageDialog';
+import { ImageDialog } from '@agt/core/ui/ImageDialog';
 import { Chip } from '@agt/core/ui/Chip';
 import { Markdown, SafeImage } from '@agt/core/ui/Markdown';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -600,7 +600,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
         </EditorPanelDialog>
       )}
       {imageDialog && (
-        <ImageDialog translations={t} locale={locale} maxBytes={maxImageBytes}
+        <ImageDialog t={t} locale={locale} maxBytes={maxImageBytes}
           title={imageDialog === 'body' ? t.insertImage : t.uploadCover}
           confirmLabel={imageDialog === 'body' ? t.insertImage : t.uploadCover}
           initialAlt={imageDialog === 'cover' ? form.coverAlt : ''}

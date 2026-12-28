@@ -11,6 +11,7 @@ import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
 import type { PublicSettings } from './lib/api';
 import { apiRequest } from '@agt/core/lib/client';
 import type { ArticleCounts } from './lib/articles';
+import { imageUseLabel } from './lib/imageUses';
 import { getArticleCounts } from './lib/writingApi';
 import { dialogOfView, pageHref, viewFromSearch, viewHref, writeHref } from './lib/pages';
 import { emptyFilters, hasListFilters, statusesFor } from './lib/articleList';
@@ -23,7 +24,7 @@ import { formatTranslation, getTranslations } from './translations';
 import { ArticlePage } from './components/ArticlePage';
 import { AuthorPage } from './components/AuthorPage';
 import { ArticlesPane } from './components/ArticlesPane';
-import { MyImagesPage } from './components/MyImagesPage';
+import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { CategoriesPanel } from './components/CategoriesPanel';
 import { ImportDialog } from './components/ImportDialog';
 import { EmbedDialog } from './components/EmbedDialog';
@@ -374,7 +375,8 @@ function App() {
           maxImageBytes={publicSettings.uploads.maxImageBytes}
         />
       ) : view.kind === 'page' && view.page === 'images' && listProps ? (
-        <MyImagesPage translations={translations} locale={settings.locale} offsetMinutes={offsetMinutes} />
+        <MyImagesPage t={translations} locale={settings.locale} offsetMinutes={offsetMinutes}
+          useLabel={(use) => imageUseLabel(use, translations)} />
       ) : view.kind === 'author' ? (
         readerKey !== 'pending' && <AuthorPage key={view.id} {...readingProps} id={view.id} readerKey={readerKey} onHome={showHome} />
       ) : view.kind === 'article' ? (

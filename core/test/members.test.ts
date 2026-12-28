@@ -292,7 +292,7 @@ describe('an app', () => {
   });
 
   it('without members has no member routes, and its tables stay empty', async () => {
-    const { send, context, admin } = await people({ ...EXAMPLE, ...NOTES });
+    const { send, context, admin } = await people({ ...EXAMPLE, ...NOTES, images: undefined });
     assert.equal((await send('POST', '/api/member/login', '', { username: 'ana', password: PASSWORD })).statusCode, 404);
     assert.equal((await send('GET', '/api/admin/members', admin)).statusCode, 404);
     assert.equal(memberCount(context.db), 0);

@@ -99,6 +99,46 @@ describe('database migrations', () => {
     }
   });
 
+  it("keeps a 1.x database's images, what uses them, and the covers that refer to them", () => {
+    const file = path.join(dir, 'images.sqlite');
+    const old = new Database(file);
+    for (const migration of EARLIER) old.exec(migration.sql);
+    old.pragma('user_version = 7');
+    const [ana, article, used, unused] = ['a', 'c', 'd', 'e'].map((letter) => `${letter}0000000-0000-4000-8000-000000000001`);
+    const [created, updated] = ['2024-01-01T00:00:00.000Z', '2024-02-02T00:00:00.000Z'];
+    old.prepare(`INSERT INTO members (id, auth_source, username, display_name, name_key, password_hash, role, security_level, is_active, created_at, updated_at)
+      VALUES (?, 'local', 'ana', 'Ana', 'ana', 'a hash', 'Reporter', 0, 1, ?, ?)`).run(ana, created, updated);
+    const add = old.prepare(`INSERT INTO uploads (id, uploader_type, uploaded_by, mime_type, extension, size_bytes, sha256, width, height, unused_since, created_at, updated_at)
+      VALUES (?, 'member', ?, 'image/png', 'png', 7, ?, 2, 3, ?, ?, ?)`);
+    add.run(used, ana, 'f'.repeat(64), null, created, updated);
+    add.run(unused, null, 'f'.repeat(64), updated, created, updated);
+    const category = (old.prepare('SELECT id FROM categories LIMIT 1').get() as { id: string }).id;
+    old.prepare(`INSERT INTO articles (id, status, author_id, author_name, title, body, release_date, category_id, suggested_level, cover_upload_id, created_at, updated_at)
+      VALUES (?, 'draft', ?, 'Ana', 'Kept', '', '2024-01-01', ?, 0, ?, ?, ?)`).run(article, ana, category, used, created, updated);
+    old.prepare("INSERT INTO upload_uses (upload_id, target_type, target_id, article_id, created_at, updated_at) VALUES (?, 'article', ?, ?, ?, ?)")
+      .run(used, article, article, created, updated);
+    old.close();
+
+    const db = openDatabase(file);
+    try {
+      const row = {
+        uploader_type: 'member', mime_type: 'image/png', extension: 'png', size_bytes: 7, sha256: 'f'.repeat(64), width: 2, height: 3,
+        created_at: created, updated_at: updated,
+      };
+      assert.deepEqual(db.prepare('SELECT * FROM uploads ORDER BY id').all(), [
+        { ...row, id: used, uploaded_by: ana, unused_since: null }, { ...row, id: unused, uploaded_by: null, unused_since: updated },
+      ]);
+      assert.deepEqual(db.prepare('SELECT * FROM upload_uses').all(),
+        [{ upload_id: used, target_type: 'article', target_id: article, created_at: created, updated_at: updated }]);
+      assert.throws(() => db.prepare('DELETE FROM uploads WHERE id = ?').run(used), /FOREIGN KEY/, 'the cover still refers to the uploads table');
+      db.prepare('DELETE FROM members WHERE id = ?').run(ana);
+      assert.equal((db.prepare('SELECT uploaded_by FROM uploads WHERE id = ?').get(used) as { uploaded_by: string | null }).uploaded_by, null);
+      assert.equal(db.prepare('SELECT * FROM temp.sqlite_master').all().length, 0);
+    } finally {
+      db.close();
+    }
+  });
+
   it('uses STRICT tables with record timestamps (DATA-8)', () => {
     const db = openDatabase(path.join(dir, 'strict.sqlite'));
     try {

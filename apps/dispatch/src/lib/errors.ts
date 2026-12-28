@@ -11,8 +11,6 @@ export const ERROR_CODES = [
   ...CORE_ERROR_CODES, 'setup_password_missing',
   // AGT sign-in (spec §9.5).
   'managed_by_iam', 'iam_disabled', 'iam_unavailable', 'iam_bad_gateway', 'iam_timeout', 'app_access_denied',
-  // Uploads (SEC-9, spec §7.4).
-  'image_rejected', 'image_in_use', 'member_images_closed',
   // App-specific.
   'revision_open',
   // Civilizations added by hand (#11).

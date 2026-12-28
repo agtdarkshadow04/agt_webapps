@@ -4,6 +4,7 @@
  *
  * Everything in this module is pure: no DOM, no Node APIs.
  */
+import { IMAGE_ALT_MAX } from '@agt/core/lib/uploads';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { isUuidV4, lengthOf } from '@agt/core/lib/validation';
 import { isIsoDate } from './articles';
@@ -53,7 +54,7 @@ export const ARTICLE_LIMITS = {
   location: { max: 200 },
   categoryName: { max: 40 },
   coverUrl: { max: 2000 },
-  coverAlt: { max: 300 },
+  coverAlt: { max: IMAGE_ALT_MAX },
 } as const;
 
 /** An article's fields as a writer sends them; the byline, the dates of the workflow and the version are the server's. */

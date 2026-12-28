@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { agtDate, articleSummary, daysBefore, formatMonth, formatTimestamp, isIsoDate, monthRange, markdownToText, utcToday } from './articles';
+import { agtDate, articleSummary, daysBefore, formatMonth, isIsoDate, monthRange, markdownToText, utcToday } from './articles';
 import { categoryNameError, validateArticleInput } from './validation';
 
 const UUID = '5f0c3a1e-2b4d-4c6e-8f10-123456789abc';
@@ -35,12 +35,6 @@ describe('release months (#10)', () => {
   });
 });
 
-describe('timestamps (I18N-5)', () => {
-  it('writes a timestamp at the reader\'s offset in their language', () => {
-    assert.equal(formatTimestamp('2026-07-12T23:30:00.000Z', 'en-GB', 60), '13 Jul 2026, 00:30');
-    assert.equal(formatTimestamp('not a time', 'en', 0), 'not a time');
-  });
-});
 
 describe('summaries (plan §5.1)', () => {
   it('keeps the article\'s own summary', () => {

@@ -1,5 +1,5 @@
 import type { ArticleEvent } from '../lib/articles';
-import { formatTimestamp } from '../lib/articles';
+import { formatTimestamp } from '@agt/core/lib/datetime';
 import type { Translations } from '../translations';
 
 /** The steps of an article's history (plan §4), as `article_events` records them. */

@@ -24,6 +24,7 @@ const errorResponses = {
 
 export const EXAMPLE: AppDefinition<ExampleContext> & AppStartup<ExampleContext> = {
   ...NOTES,
+  images: undefined,
   name: 'agt-example',
   settings,
   api: { title: 'Example API', description: 'An example.', tags: [] },

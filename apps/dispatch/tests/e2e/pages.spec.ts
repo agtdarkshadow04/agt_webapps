@@ -197,7 +197,7 @@ test.describe('admin dashboard', () => {
       await page.goto('/admin');
       const tabs = page.getByRole('tab');
       await expect(tabs.first()).toBeVisible();
-      await expect(tabs).toHaveText(['Articles', 'Images', 'Civilizations', 'Discord', 'Members', 'Settings', /Server log/, 'Audit log', 'Backup & restore', 'Account']);
+      await expect(tabs).toHaveText(['Articles', 'Civilizations', 'Discord', 'Images', 'Members', 'Settings', /Server log/, 'Audit log', 'Backup & restore', 'Account']);
       const count = await tabs.count();
       for (let index = 0; index < count; index += 1) {
         const tab = tabs.nth(index);
@@ -219,7 +219,7 @@ test.describe('admin dashboard', () => {
       // One stop for Tab; the arrows, Home and End move between the tabs and wrap around.
       const tab = (name: string) => page.getByRole('tab', { name, exact: true });
       await tab('Articles').focus();
-      for (const [key, name] of [['ArrowRight', 'Images'], ['ArrowLeft', 'Articles'], ['ArrowLeft', 'Account'], ['Home', 'Articles'], ['End', 'Account'], ['ArrowRight', 'Articles']]) {
+      for (const [key, name] of [['ArrowRight', 'Civilizations'], ['ArrowLeft', 'Articles'], ['ArrowLeft', 'Account'], ['Home', 'Articles'], ['End', 'Account'], ['ArrowRight', 'Articles']]) {
         await page.keyboard.press(key);
         await expect(tab(name)).toBeFocused();
         await expect(tab(name)).toHaveAttribute('aria-selected', 'true');

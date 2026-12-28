@@ -32,7 +32,7 @@ import { editorTranslation } from '../lib/editorTranslation';
 import type { EditorMessages } from '../lib/editorTranslation';
 import { pastedMarkdown } from '../lib/markdownPaste';
 import type { Translations } from '../translations';
-import { ImageDialog } from './ImageDialog';
+import { ImageDialog } from '@agt/core/ui/ImageDialog';
 
 /**
  * The visual Markdown editor (plan §5.1), ported from the AGT Knowledge Base: `@mdxeditor/editor`, the STACK-3, UI-9 and
@@ -89,7 +89,7 @@ function RichImageDialog() {
   const t = settings.translations;
   const editing = state.type === 'editing' ? state.initialValues : null;
   return createPortal(
-    <ImageDialog key={state.type === 'editing' ? state.nodeKey : 'new'} translations={t} locale={settings.locale} maxBytes={settings.maxBytes}
+    <ImageDialog key={state.type === 'editing' ? state.nodeKey : 'new'} t={t} locale={settings.locale} maxBytes={settings.maxBytes}
       title={editing ? t['mdx.imageEditor.editImage'] : t.insertImage} confirmLabel={editing ? t['mdx.dialogControls.save'] : t.insertImage} initialAlt={editing?.altText ?? ''}
       onDone={(upload, alt) => { saveImage({ src: upload.url, altText: alt, title: '' }); settings.onInserted(); }}
       onAltOnly={editing ? (alt) => saveImage({ src: editing.src ?? '', altText: alt, title: editing.title ?? '' }) : undefined}

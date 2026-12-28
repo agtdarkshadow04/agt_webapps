@@ -707,56 +707,6 @@ a {
 .import-problems {
   color: var(--agt-red);
 }
-.image-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.75rem 0;
-}
-.image-list {
-  list-style: none;
-  margin: 0.75rem 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.image-item {
-  display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr) auto;
-  gap: 0.9rem;
-  align-items: start;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
-}
-.image-thumb {
-  width: 8rem;
-  max-width: 100%;
-  max-height: 8rem;
-  object-fit: contain;
-  border-radius: var(--radius-sm);
-}
-.image-details p {
-  margin: 0 0 0.3rem;
-}
-.image-facts {
-  font-weight: 700;
-}
-.image-unused {
-  color: var(--muted);
-}
-.image-uses {
-  margin: 0 0 0.3rem;
-  padding-left: 1.2rem;
-}
-@media (max-width: 640px) {
-  .image-item {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 /* Discovery (#10): search, author pages, statistics and share links. */
 .search-page,

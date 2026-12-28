@@ -9,11 +9,12 @@ import type { RevisionStatus } from '../src/lib/articleRules';
 import { DEFAULT_SORT } from '../src/lib/articleSort';
 import type { ArticleSort, ListSort } from '../src/lib/articleSort';
 import { uploadPath } from '@agt/core/lib/uploads';
-import { uploadIdsInMarkdown, uploadIdsInUrl } from './markdownUploads';
-import type { UploadExtension, UploadMimeType } from '@agt/core/lib/uploads';
+import type { UploadExtension } from '@agt/core/lib/uploads';
 import { nameKey } from '@agt/core/lib/validation';
 import type { Db } from '@agt/core/server/sqlite';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
+import { uploadIdsInMarkdown, uploadIdsInUrl } from '@agt/core/server/markdownUploads';
+import { recordImageUses } from '@agt/core/server/repository/uploads';
 
 const now = () => new Date().toISOString();
 
@@ -23,16 +24,6 @@ const now = () => new Date().toISOString();
 export function contentCounts(db: Db): Record<string, number> {
   const count = (table: string) => (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
   return { members: count('members'), articles: count('articles') };
-}
-
-/** Deletes uploads' rows from a backup's snapshot, with their uses and the covers that show them. */
-export function removeUploadRows(db: Db, uploadIds: string[]): void {
-  assertDataWrite('removeUploadRows()');
-  const ids = JSON.stringify(uploadIds);
-  db.prepare(`UPDATE articles SET cover_upload_id = NULL, cover_alt = ''
-    WHERE cover_upload_id IN (SELECT value FROM json_each(?))`).run(ids);
-  db.prepare('DELETE FROM upload_uses WHERE upload_id IN (SELECT value FROM json_each(?))').run(ids);
-  db.prepare('DELETE FROM uploads WHERE id IN (SELECT value FROM json_each(?))').run(ids);
 }
 
 /** Gives up every Discord message still waiting to be sent. */
@@ -972,13 +963,13 @@ export function updateArticle(db: Db, id: string, version: number, changes: Arti
 export function deleteArticlePermanently(db: Db, id: string, version: number | null): boolean {
   assertDataWrite('deleteArticlePermanently()');
   return db.transaction(() => {
-    // The uses go with the article (ON DELETE CASCADE); the uploads they named become unused (UPL-2).
-    const used = (db.prepare('SELECT DISTINCT upload_id FROM upload_uses WHERE article_id = ?').all(id) as { upload_id: string }[])
-      .map((row) => row.upload_id);
+    const revisions = db.prepare('SELECT id FROM article_revisions WHERE article_id = ?').all(id) as { id: string }[];
     const deleted = db.prepare('DELETE FROM articles WHERE id = ? AND (? IS NULL OR version = ?)').run(id, version, version).changes > 0;
     if (deleted) {
       db.prepare('DELETE FROM articles_fts WHERE article_id = ?').run(id);
-      markUsage(db, used);
+      // The uploads that only this article used become unused (UPL-2).
+      recordImageUses(db, { targetType: 'article', targetId: id }, []);
+      for (const revision of revisions) recordImageUses(db, { targetType: 'revision', targetId: revision.id }, []);
     }
     return deleted;
   })();
@@ -1146,115 +1137,7 @@ export function decideDeletionRequest(db: Db, articleId: string, status: 'accept
     WHERE article_id = ? AND status = 'open'`).run(status, decidedByName, timestamp, timestamp, articleId).changes > 0;
 }
 
-// ------------------------------------------------------------------ uploads (#9, spec §7.4, SEC-9, DATA-9)
-
-/** An upload row (UPL-1). */
-export interface UploadRecord {
-  id: string;
-  uploaderType: 'admin' | 'member' | 'anonymous';
-  uploadedBy: string | null;
-  mimeType: UploadMimeType;
-  extension: UploadExtension;
-  sizeBytes: number;
-  sha256: string;
-  width: number;
-  height: number;
-  unusedSince: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface UploadRow {
-  id: string;
-  uploader_type: UploadRecord['uploaderType'];
-  uploaded_by: string | null;
-  mime_type: UploadMimeType;
-  extension: UploadExtension;
-  size_bytes: number;
-  sha256: string;
-  width: number;
-  height: number;
-  unused_since: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-const toUpload = (row: UploadRow): UploadRecord => ({
-  id: row.id, uploaderType: row.uploader_type, uploadedBy: row.uploaded_by, mimeType: row.mime_type, extension: row.extension,
-  sizeBytes: row.size_bytes, sha256: row.sha256, width: row.width, height: row.height, unusedSince: row.unused_since,
-  createdAt: row.created_at, updatedAt: row.updated_at,
-});
-
-/** Records a stored file (its file is written first, BAK-8). Unused until content uses it (UPL-1: its upload time). */
-export function insertUpload(db: Db, upload: Omit<UploadRecord, 'unusedSince' | 'createdAt' | 'updatedAt'>): UploadRecord {
-  assertDataWrite('insertUpload()');
-  const timestamp = now();
-  db.prepare(`INSERT INTO uploads (id, uploader_type, uploaded_by, mime_type, extension, size_bytes, sha256, width, height,
-      unused_since, created_at, updated_at)
-    VALUES (@id, @uploaderType, @uploadedBy, @mimeType, @extension, @sizeBytes, @sha256, @width, @height, @timestamp, @timestamp, @timestamp)`)
-    .run({ ...upload, timestamp });
-  return { ...upload, unusedSince: timestamp, createdAt: timestamp, updatedAt: timestamp };
-}
-
-export function getUpload(db: Db, id: string): UploadRecord | null {
-  const row = db.prepare('SELECT * FROM uploads WHERE id = ?').get(id) as UploadRow | undefined;
-  return row ? toUpload(row) : null;
-}
-
-/** Of `ids`, those that exist and that `memberId` uploaded (SEC-9: the uploads a writer may add to content). */
-export function uploadsOwnedBy(db: Db, ids: readonly string[], memberId: string): Set<string> {
-  if (ids.length === 0) return new Set();
-  const rows = db.prepare(`SELECT id FROM uploads WHERE id IN (SELECT value FROM json_each(?))
-    AND uploader_type = 'member' AND uploaded_by = ?`).all(JSON.stringify(ids), memberId) as { id: string }[];
-  return new Set(rows.map((row) => row.id));
-}
-
-/** The articles whose stored content uses an upload: the article itself or its open revision (SEC-9). */
-export function uploadUseArticles(db: Db, uploadId: string): { articleId: string; targetType: 'article' | 'revision' }[] {
-  return (db.prepare(`SELECT article_id, target_type FROM upload_uses WHERE upload_id = ? ORDER BY target_type, article_id`)
-    .all(uploadId) as { article_id: string; target_type: 'article' | 'revision' }[])
-    .map((row) => ({ articleId: row.article_id, targetType: row.target_type }));
-}
-
-/**
- * The lowest level of a published, not deleted article that shows an upload (the article itself, not a proposed
- * edit), or null: readers at that level or above read the upload (SEC-9). Uses `READABLE`'s conditions.
- */
-export function uploadReaderLevel(db: Db, uploadId: string): number | null {
-  const row = db.prepare(`SELECT min(a.security_level) AS level FROM upload_uses x JOIN articles a ON a.id = x.target_id
-    WHERE x.upload_id = ? AND x.target_type = 'article' AND a.status = 'published' AND a.deleted_at IS NULL`)
-    .get(uploadId) as { level: number | null };
-  return row.level;
-}
-
-/**
- * Sets `unused_since` of `ids` from their uses (UPL-1, UPL-2): cleared while anything uses an upload, else set to now
- * when it becomes unused (kept when it already was). Runs in the transaction of the write that changed the uses.
- */
-export function markUsage(db: Db, ids: readonly string[]): void {
-  assertDataWrite('markUsage()');
-  if (ids.length === 0) return;
-  const timestamp = now();
-  db.prepare(`UPDATE uploads SET
-      unused_since = CASE WHEN EXISTS (SELECT 1 FROM upload_uses x WHERE x.upload_id = uploads.id) THEN NULL ELSE coalesce(unused_since, @timestamp) END,
-      updated_at = @timestamp
-    WHERE id IN (SELECT value FROM json_each(@ids))
-      AND (unused_since IS NULL) = NOT EXISTS (SELECT 1 FROM upload_uses x WHERE x.upload_id = uploads.id)`)
-    .run({ ids: JSON.stringify(ids), timestamp });
-}
-
-/** Makes `target`'s recorded uses exactly `uploadIds` (those that still exist), and marks every upload it touched. */
-function setUses(db: Db, targetType: 'article' | 'revision', targetId: string, articleId: string, uploadIds: readonly string[]): void {
-  const before = (db.prepare('SELECT upload_id FROM upload_uses WHERE target_type = ? AND target_id = ?').all(targetType, targetId) as { upload_id: string }[])
-    .map((row) => row.upload_id);
-  const ids = JSON.stringify(uploadIds);
-  db.prepare(`DELETE FROM upload_uses WHERE target_type = ? AND target_id = ? AND upload_id NOT IN (SELECT value FROM json_each(?))`)
-    .run(targetType, targetId, ids);
-  const timestamp = now();
-  db.prepare(`INSERT OR IGNORE INTO upload_uses (upload_id, target_type, target_id, article_id, created_at, updated_at)
-    SELECT id, ?, ?, ?, ?, ? FROM uploads WHERE id IN (SELECT value FROM json_each(?))`).run(targetType, targetId, articleId, timestamp, timestamp, ids);
-  markUsage(db, [...new Set([...before, ...uploadIds])]);
-}
+// ------------------------------------------------------------------ the uploads of articles (#9, spec §7.4)
 
 /** An article's uses (UPL-2): the uploads its body names and its cover upload, found by the server. */
 function syncArticleUses(db: Db, articleId: string): void {
@@ -1264,138 +1147,39 @@ function syncArticleUses(db: Db, articleId: string): void {
   const ids = new Set(uploadIdsInMarkdown(row.body));
   if (row.cover_url) for (const id of uploadIdsInUrl(row.cover_url)) ids.add(id);
   if (row.cover_upload_id) ids.add(row.cover_upload_id);
-  setUses(db, 'article', articleId, articleId, [...ids]);
+  recordImageUses(db, { targetType: 'article', targetId: articleId }, [...ids]);
 }
 
 /** A revision's uses (UPL-2): the uploads its body names while it is open; none once it is closed. */
 function syncRevisionUses(db: Db, revisionId: string): void {
-  const row = db.prepare('SELECT article_id, content, status FROM article_revisions WHERE id = ?').get(revisionId) as
-    { article_id: string; content: string; status: RevisionStatus } | undefined;
+  const row = db.prepare('SELECT content, status FROM article_revisions WHERE id = ?').get(revisionId) as
+    { content: string; status: RevisionStatus } | undefined;
   if (!row) return;
   const open = row.status === 'submitted' || row.status === 'changes_requested';
-  setUses(db, 'revision', revisionId, row.article_id, open ? uploadIdsInMarkdown((JSON.parse(row.content) as RevisionContent).body) : []);
+  recordImageUses(db, { targetType: 'revision', targetId: revisionId }, open ? uploadIdsInMarkdown((JSON.parse(row.content) as RevisionContent).body) : []);
 }
 
-/** Every upload row (backups: each needs its file, BAK-3). */
-export function storedUploads(db: Db): UploadRecord[] {
-  return (db.prepare('SELECT * FROM uploads ORDER BY id').all() as UploadRow[]).map(toUpload);
+/** The article a revision proposes to change, and who proposes it. */
+export function getRevisionOrigin(db: Db, revisionId: string): { articleId: string; authorId: string | null } | null {
+  const row = db.prepare('SELECT article_id AS articleId, author_id AS authorId FROM article_revisions WHERE id = ?').get(revisionId);
+  return (row as { articleId: string; authorId: string | null } | undefined) ?? null;
 }
-
-/** An upload with who uploaded it and how many uses it has (UPL-4, UPL-5). */
-export interface UploadListItem extends UploadRecord {
-  uploaderUsername: string | null;
-  useCount: number;
-}
-
-/** Where an upload list stopped (API-8): the last upload's time and ID. */
-export interface UploadPosition { createdAt: string; id: string }
 
 /**
- * Uploads newest first (UPL-4, UPL-5): every one, or one member's (`uploader`), only the unused ones with `unused`.
+ * Empties the covers that are these uploads (UPL-4). With an actor, that changes the articles' `version` and adds a
+ * `cover_removed` event to their history.
  */
-export function listUploads(db: Db, options: { uploader?: string; unused?: boolean; limit: number; after: UploadPosition | null }):
-  { items: UploadListItem[]; next: UploadPosition | null } {
-  const rows = db.prepare(`SELECT u.*, m.username AS uploader_username,
-      (SELECT count(*) FROM upload_uses x WHERE x.upload_id = u.id) AS use_count
-    FROM uploads u LEFT JOIN members m ON m.id = u.uploaded_by
-    WHERE (@uploader IS NULL OR (u.uploader_type = 'member' AND u.uploaded_by = @uploader))
-      AND (@unused = 0 OR u.unused_since IS NOT NULL)
-      AND (@afterAt IS NULL OR u.created_at < @afterAt OR (u.created_at = @afterAt AND u.id < @afterId))
-    ORDER BY u.created_at DESC, u.id DESC LIMIT @take`).all({
-    uploader: options.uploader ?? null, unused: options.unused ? 1 : 0, afterAt: options.after?.createdAt ?? null,
-    afterId: options.after?.id ?? null, take: options.limit + 1,
-  }) as (UploadRow & { uploader_username: string | null; use_count: number })[];
-  const items = rows.slice(0, options.limit).map((row) => ({ ...toUpload(row), uploaderUsername: row.uploader_username, useCount: row.use_count }));
-  const last = items.at(-1);
-  return { items, next: rows.length > options.limit && last ? { createdAt: last.createdAt, id: last.id } : null };
-}
-
-/** The Images tab's summary (UPL-4). */
-export function uploadSummary(db: Db): { count: number; totalBytes: number; unusedCount: number; unusedBytes: number } {
-  return db.prepare(`SELECT count(*) AS count, coalesce(sum(size_bytes), 0) AS totalBytes,
-      count(unused_since) AS unusedCount, coalesce(sum(CASE WHEN unused_since IS NOT NULL THEN size_bytes END), 0) AS unusedBytes
-    FROM uploads`).get() as { count: number; totalBytes: number; unusedCount: number; unusedBytes: number };
-}
-
-/** One use of an upload, with the content it is in (UPL-4): an article, or an article's open proposed edit. */
-export interface UploadUse {
-  targetType: 'article' | 'revision';
-  targetId: string;
-  articleId: string;
-  title: string;
-  status: ArticleStatus;
-  deleted: boolean;
-  /** Who created the content: the article's author, or the proposed edit's (UPL-5). */
-  authorId: string | null;
-}
-
-/** The uses of `uploadIds`, at most `limit` per upload, articles first. */
-export function uploadUses(db: Db, uploadIds: readonly string[], limit = 20): Map<string, UploadUse[]> {
-  const uses = new Map<string, UploadUse[]>();
-  if (uploadIds.length === 0) return uses;
-  const rows = db.prepare(`SELECT x.upload_id, x.target_type, x.target_id, x.article_id, a.title, a.status, a.deleted_at,
-      CASE WHEN x.target_type = 'revision' THEN r.author_id ELSE a.author_id END AS author_id
-    FROM upload_uses x JOIN articles a ON a.id = x.article_id
-    LEFT JOIN article_revisions r ON x.target_type = 'revision' AND r.id = x.target_id
-    WHERE x.upload_id IN (SELECT value FROM json_each(?))
-    ORDER BY x.upload_id, x.target_type, a.title, x.target_id`).all(JSON.stringify(uploadIds)) as {
-    upload_id: string; target_type: 'article' | 'revision'; target_id: string; article_id: string; title: string;
-    status: ArticleStatus; deleted_at: string | null; author_id: string | null;
-  }[];
-  for (const row of rows) {
-    const list = uses.get(row.upload_id) ?? [];
-    if (list.length >= limit) continue;
-    list.push({
-      targetType: row.target_type, targetId: row.target_id, articleId: row.article_id, title: row.title, status: row.status,
-      deleted: row.deleted_at !== null, authorId: row.author_id,
-    });
-    uses.set(row.upload_id, list);
+export function removeCovers(db: Db, uploadIds: readonly string[], actor: Omit<ArticleEventInput, 'action'> | null): void {
+  assertDataWrite('removeCovers()');
+  const covered = 'cover_upload_id IN (SELECT value FROM json_each(?))';
+  const ids = JSON.stringify(uploadIds);
+  if (!actor) {
+    db.prepare(`UPDATE articles SET cover_upload_id = NULL, cover_alt = '' WHERE ${covered}`).run(ids);
+    return;
   }
-  return uses;
-}
-
-/**
- * Whether every use of an upload is in content `memberId` created (UPL-5): their own articles and their own proposed
- * edits, whatever their status.
- */
-export function usedOnlyInContentOf(db: Db, uploadId: string, memberId: string): boolean {
-  const row = db.prepare(`SELECT count(*) AS count FROM upload_uses x JOIN articles a ON a.id = x.article_id
-    LEFT JOIN article_revisions r ON x.target_type = 'revision' AND r.id = x.target_id
-    WHERE x.upload_id = ? AND (CASE WHEN x.target_type = 'revision' THEN r.author_id ELSE a.author_id END) IS NOT ?`)
-    .get(uploadId, memberId) as { count: number };
-  return row.count === 0;
-}
-
-/**
- * Deletes an upload whatever uses it (UPL-4, UPL-5), in one transaction: a cover that names it is emptied, which
- * changes that article's `version` and adds a `cover_removed` event; its uses go with it (ON DELETE CASCADE); stored text keeps its link (SEC-12).
- * Returns what was deleted, so the caller removes the file after the commit, or null when it is gone.
- */
-export function deleteUpload(db: Db, id: string, actor: Omit<ArticleEventInput, 'action'>):
-  { id: string; extension: UploadExtension; sizeBytes: number; mimeType: UploadMimeType; useCount: number } | null {
-  assertDataWrite('deleteUpload()');
-  return db.transaction(() => {
-    const useCount = (db.prepare('SELECT count(*) AS count FROM upload_uses WHERE upload_id = ?').get(id) as { count: number }).count;
-    const covers = (db.prepare('SELECT id FROM articles WHERE cover_upload_id = ?').all(id) as { id: string }[]).map((row) => row.id);
-    db.prepare(`UPDATE articles SET cover_upload_id = NULL, cover_alt = '', version = version + 1, updated_at = ?
-      WHERE cover_upload_id = ?`).run(now(), id);
-    for (const articleId of covers) insertArticleEvent(db, articleId, { ...actor, action: 'cover_removed' });
-    const row = db.prepare('DELETE FROM uploads WHERE id = ? RETURNING id, extension, size_bytes, mime_type').get(id) as
-      { id: string; extension: UploadExtension; size_bytes: number; mime_type: UploadMimeType } | undefined;
-    return row ? { id: row.id, extension: row.extension, sizeBytes: row.size_bytes, mimeType: row.mime_type, useCount } : null;
-  })();
-}
-
-/**
- * Deletes every upload unused since before `before` (UPL-3), or every unused one with `before` null (UPL-4's
- * clean-up). The condition is in the `DELETE` itself (UPL-2); the caller removes exactly the files it returns.
- */
-export function deleteUnusedUploads(db: Db, before: string | null): { id: string; extension: UploadExtension; sizeBytes: number }[] {
-  assertDataWrite('deleteUnusedUploads()');
-  return (db.prepare(`DELETE FROM uploads WHERE unused_since IS NOT NULL AND (? IS NULL OR unused_since < ?)
-      AND NOT EXISTS (SELECT 1 FROM upload_uses x WHERE x.upload_id = uploads.id)
-    RETURNING id, extension, size_bytes`).all(before, before) as { id: string; extension: UploadExtension; size_bytes: number }[])
-    .map((row) => ({ id: row.id, extension: row.extension, sizeBytes: row.size_bytes }));
+  const articles = db.prepare(`UPDATE articles SET cover_upload_id = NULL, cover_alt = '', version = version + 1, updated_at = ?
+    WHERE ${covered} RETURNING id`).all(now(), ids) as { id: string }[];
+  for (const { id } of articles) insertArticleEvent(db, id, { ...actor, action: 'cover_removed' });
 }
 
 // ---------------------------------------------------------------- Discord outbox (#11, plan §7, DSC-4)

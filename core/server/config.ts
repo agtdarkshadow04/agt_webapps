@@ -8,6 +8,7 @@ import { Type } from '@sinclair/typebox';
 import type { Static, TObject, TProperties } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import { parseDocument } from 'yaml';
+import { MAX_IMAGE_BYTES } from '../lib/uploads';
 
 export const HttpUrl = Type.String({ pattern: '^https?://', maxLength: 2000 });
 const PositiveInt = (maximum: number) => Type.Integer({ minimum: 1, maximum });
@@ -26,6 +27,8 @@ const BACKUP_LIMITS = {
 };
 /** Remember me (MEM-11): 1–90 days. */
 const RememberMeDays = Type.Integer({ minimum: 1, maximum: 90 });
+/** The largest image an upload may be (SEC-9). */
+const MaxImageBytes = Type.Integer({ minimum: 1024, maximum: MAX_IMAGE_BYTES });
 const RateLimit = Type.Object({
   max: Type.Optional(PositiveInt(10_000)),
   windowMinutes: Type.Optional(PositiveInt(1440)),
@@ -66,6 +69,10 @@ export const CORE_SECTIONS = {
     supportUrl: Type.Optional(HttpUrl),
     publicUrl: Type.Optional(Type.String({ pattern: '^https?://[^/?#]+(/[^?#]*)?$', maxLength: 2000 })),
   }),
+  uploads: section({
+    maxImageBytes: Type.Optional(MaxImageBytes),
+    membersManage: Type.Optional(Type.Boolean()),
+  }),
   backup: section({
     maxZipBytes: Type.Optional(BACKUP_LIMITS.maxZipBytes),
     maxUncompressedBytes: Type.Optional(BACKUP_LIMITS.maxUncompressedBytes),
@@ -95,6 +102,11 @@ export const BACKUP_SETTINGS = {
 export const SESSION_SETTINGS = {
   'session.rememberMe': { schema: Type.Boolean(), default: false, description: 'Remember me: members may choose to stay signed in on a device (MEM-11).' },
   'session.rememberMeDays': { schema: RememberMeDays, default: 30, description: 'Days a remembered member session lasts after its last use (1–90).' },
+};
+/** For an app with images. */
+export const IMAGE_SETTINGS = {
+  'uploads.maxImageBytes': { schema: MaxImageBytes, default: MAX_IMAGE_BYTES, description: 'Largest image a member may upload, in bytes (at most 10 MB).' },
+  'uploads.membersManage': { schema: Type.Boolean(), default: true, description: 'Members manage their own images on a My images page (UPL-5).' },
 };
 export const LOG_SETTINGS = {
   'logs.serverRetentionDays': { schema: LOG_LIMITS.serverRetentionDays, default: 30, description: 'Days server log entries are kept (1–3650).' },

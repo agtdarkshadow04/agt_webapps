@@ -1,14 +1,14 @@
 /**
- * The image calls (#9, spec §7.4), all through `apiRequest()` (FE-2): uploading an image for an article, the member's
+ * The image calls (spec §7.4), all through `apiRequest()` (FE-2): uploading an image, the member's
  * My images (UPL-5) and the Admin's Images tab (UPL-4).
  */
-import { apiRequest } from '@agt/core/lib/client';
-import type { UploadMimeType } from '@agt/core/lib/uploads';
+import { apiRequest } from './client';
+import type { UploadMimeType } from './uploads';
 
-/** An uploaded image, as `POST /api/member/uploads` answers: unused until an article uses it. */
+/** An uploaded image, as `POST /api/member/uploads` answers: unused until some content uses it. */
 export interface Upload {
   id: string;
-  /** `/uploads/<id>.<ext>`: put it in an article's text, or send `id` as `coverUploadId`. */
+  /** `/uploads/<id>.<ext>`: put it in a Markdown text, or send `id` for a cover. */
   url: string;
   mimeType: UploadMimeType;
   sizeBytes: number;
@@ -16,13 +16,13 @@ export interface Upload {
   height: number;
 }
 
-/** Content that uses an image: an article, or an article's open proposed edit (`revision`). */
+/** Content that uses an image. The app chooses the types and statuses; `deleted` is the same in every app. */
 export interface ImageUse {
-  targetType: 'article' | 'revision';
+  targetType: string;
   targetId: string;
   title: string;
   status: string;
-  /** The article's page in the public UI (`?article=…` or `?page=write&id=…`), when the caller has one to open. */
+  /** The content's page in the public UI, when the caller has one to open. */
   url: string | null;
 }
 
@@ -62,7 +62,7 @@ const query = (cursor: string | null, unused: boolean) => {
   return text ? `?${text}` : '';
 };
 
-/** Uploads an image for the member's articles (Reporters and above). */
+/** Uploads an image for the member's content. */
 export function uploadImage(file: File): Promise<Upload> {
   const body = new FormData();
   body.append('file', file);

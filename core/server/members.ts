@@ -15,6 +15,7 @@ import { LOCAL, displayNameError, memberUsernameError, newPasswordError, normali
 import type { AdminMember, MemberRole, SecurityLevel } from '../lib/members';
 import { errorsOf, isUuidV4 } from '../lib/validation';
 import type { CoreContext } from './context';
+import { decodeCursor, encodeCursor } from './cursor';
 import { HttpError } from './http';
 import { checkMemberPassword, hashPassword } from './passwords';
 import * as repo from './repository/members';
@@ -244,22 +245,6 @@ export class MemberAuthService<Context extends CoreContext = CoreContext> {
   }
 }
 
-/** API-8: the members list's opaque cursor. */
-export const encodeMemberCursor = (position: repo.MemberPagePosition) =>
-  Buffer.from(JSON.stringify([position.createdAt, position.id])).toString('base64url');
-
-export function decodeMemberCursor(cursor: string): repo.MemberPagePosition | null {
-  try {
-    const value: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (Array.isArray(value) && value.length === 2 && typeof value[0] === 'string' && typeof value[1] === 'string' && isUuidV4(value[1])) {
-      return { createdAt: value[0], id: value[1] };
-    }
-  } catch {
-    // An unreadable cursor is a wrong one.
-  }
-  return null;
-}
-
 /** The routes' schemas have checked the role and the level. */
 export interface MemberInput { username: string; displayName: string; role: MemberRole; securityLevel?: number; password: string }
 export interface MemberChange { displayName: string; role: MemberRole; securityLevel?: number; isActive: boolean }
@@ -282,13 +267,11 @@ export class AdminMemberService<Context extends CoreContext = CoreContext> {
   }
 
   list(query: { limit?: number; cursor?: string; q?: string }) {
-    const after = query.cursor === undefined ? null : decodeMemberCursor(query.cursor);
-    if (query.cursor !== undefined && after === null) throw new HttpError(400, 'invalid_request', 'The cursor is invalid.');
-    const page = repo.listMembers(this.context.db, { limit: query.limit ?? 50, after, search: (query.q ?? '').trim() });
+    const page = repo.listMembers(this.context.db, { limit: query.limit ?? 50, after: decodeCursor(query.cursor), search: (query.q ?? '').trim() });
     const last = page.members.at(-1);
     return {
       items: page.members.map((member) => this.view(member)),
-      nextCursor: page.more && last ? encodeMemberCursor({ createdAt: last.createdAt, id: last.id }) : null,
+      nextCursor: page.more && last ? encodeCursor(last) : null,
     };
   }
 
