@@ -86,6 +86,7 @@
   margin: 0;
   color: var(--heading);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .admin-panel h2 {

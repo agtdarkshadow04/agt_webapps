@@ -135,6 +135,7 @@ summary:focus-visible {
 }
 
 .button {
+  max-width: 100%;
   min-height: 2.45rem;
   padding: 0.65rem 1rem;
   border: 1px solid var(--line-strong);
@@ -152,6 +153,7 @@ summary:focus-visible {
     border-color 0.15s ease,
     transform 0.15s ease,
     box-shadow 0.15s ease;
+  overflow-wrap: anywhere;
 }
 
 .button:hover:not(:disabled) {
@@ -313,6 +315,7 @@ summary:focus-visible {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.6rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .field-error {
@@ -320,6 +323,7 @@ summary:focus-visible {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.62rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .success-note {
