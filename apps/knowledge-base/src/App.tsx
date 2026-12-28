@@ -20,6 +20,7 @@ import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
 import { useView } from '@agt/core/ui/useView';
 import { ArticleList } from './components/ArticleList';
 import { ArticlePage } from './components/ArticlePage';
+import { HistoryPage } from './components/HistoryPage';
 import { TagsDialog } from './components/TagsDialog';
 import { WritePage } from './components/WritePage';
 import { useTags } from './components/useTags';
@@ -95,6 +96,7 @@ function App() {
         return (
           <ArticlePage key={`${view.id} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} revision={revision} member={member ?? null} {...toolbar} onHome={openHome}
             onEdit={() => navigation.open({ kind: 'write', id: view.id })}
+            onHistory={() => navigation.open({ kind: 'history', id: view.id })}
             onDeleted={() => { openHome(); notices.show('success', t.articleDeleted); }} />
         );
       case 'login':
@@ -109,18 +111,25 @@ function App() {
         );
       default:
     }
-    // Writing, and the member's images.
+    // Writing, an article's history, and the member's images.
     if (member === undefined) return <p className="loading-note" role="status">{t.loading}</p>;
     if (!member) {
       return (
         <section className="state-panel" aria-labelledby="editors-only">
           <h1 id="editors-only">{t.membersOnly}</h1>
-          <p>{t.signInToWrite}</p>
+          <p>{view.kind === 'history' ? t.signInForHistory : t.signInToWrite}</p>
           <p><NavLink className="back-link" href={viewHref({ kind: 'login' })} onNavigate={openSignIn}>{t.signIn}</NavLink></p>
         </section>
       );
     }
     if (view.kind === 'images') return <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes} useLabel={(use) => (use.status === 'earlier' ? t.earlierVersion : t.article)} />;
+    if (view.kind === 'history') {
+      const openArticle = () => navigation.open({ kind: 'article', id: view.id });
+      return (
+        <HistoryPage key={visit} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} member={member} {...toolbar} onHome={openHome} onArticle={openArticle}
+          onRestored={(version) => { openArticle(); notices.show('success', formatTranslation(t.versionRestored, { version })); }} />
+      );
+    }
     return (
       <WritePage key={visit} t={t} locale={locale} member={member} newLevel={publicSettings.newArticleLevel} tags={tags} onTagsChanged={reloadTags} id={view.id} maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar} onHome={openHome}
         // The page stays, now with the article's address, unless the member has left it meanwhile.

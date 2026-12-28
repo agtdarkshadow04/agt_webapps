@@ -42,6 +42,23 @@ export interface Article extends Omit<ArticleListItem, 'excerpt'> {
   version: number;
 }
 
+/** A version of an article, in the list of its history. */
+export interface VersionItem extends Pick<Article, 'version' | 'title' | 'securityLevel' | 'pinned' | 'protected' | 'verified' | 'tags' | 'updatedBy' | 'updatedAt'> {
+  /** The article as it is now. */
+  current: boolean;
+}
+
+export interface VersionPage {
+  /** Newest first, without those above the reader's level. */
+  items: VersionItem[];
+  nextCursor: number | null;
+}
+
+/** With its text. */
+export interface ArticleVersion extends VersionItem {
+  body: string;
+}
+
 export const ARTICLE_LIMITS = { title: { min: 3, max: 180 }, body: { min: 20, max: 250_000 } } as const;
 
 function textError(field: 'title' | 'body', value: string, label: string) {

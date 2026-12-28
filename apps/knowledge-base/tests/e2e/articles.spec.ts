@@ -256,6 +256,53 @@ test.describe.serial('articles', () => {
     await expect(page.locator('.article-list.is-rows')).toBeVisible();
   });
 
+  test('members compare the versions of an article, and a Moderator restores one', async ({ page, browser }) => {
+    await signIn(page, EDITOR);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Bases' }).click();
+    await page.getByRole('link', { name: 'Edit the article' }).click();
+    await page.getByRole('textbox', { name: 'Text' }).fill('Build a base with two teleporters.\n\nThen draw a map of it.');
+    await page.getByLabel('Title').fill('Big bases');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Article saved.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('link', { name: 'History' }).click();
+    await expect(page.getByRole('heading', { name: 'History: Big bases' })).toBeFocused();
+
+    // It opens with the last change.
+    await expect(page.getByRole('heading', { name: 'Compare version 2 with version 3' })).toBeVisible();
+    await expect(page.getByRole('row', { name: 'Title Bases Big bases' })).toBeVisible();
+    const diff = page.locator('.diff-lines');
+    await expect(diff.locator('del')).toContainText('Build a base with a teleporter');
+    await expect(diff.locator('ins').first()).toContainText('two teleporters');
+    await expect(page.getByRole('button', { name: /Restore/ })).toHaveCount(0);
+    await expectGoodPage(page, 'the history');
+
+    await page.getByRole('button', { name: /^Version 2/ }).click();
+    await expect(page.getByRole('row', { name: 'Tags None Teleporters' })).toBeVisible();
+    await expect(diff).toHaveCount(0);
+    await page.getByLabel('Later version').selectOption('1');
+    await expect(page.getByText('There is no difference between them.')).toBeVisible();
+    const address = page.url();
+
+    const context = await browser.newContext();
+    const visitor = await context.newPage();
+    await visitor.goto(address);
+    await expect(visitor.getByText('Sign in to see the versions of an article.')).toBeVisible();
+    await signIn(visitor, MODERATOR);
+    await visitor.goto(address);
+    const restore = visitor.getByRole('button', { name: 'Restore version 2' });
+    await restore.click();
+    await expect(visitor.getByRole('alertdialog')).toContainText('its security level “Public”');
+    await visitor.getByRole('alertdialog').getByRole('button', { name: 'Restore version 2' }).click();
+    await expect(visitor.getByText('Version 2 restored.')).toBeVisible();
+    await expect(visitor.getByRole('heading', { name: 'Bases', exact: true })).toBeVisible();
+    await visitor.getByRole('link', { name: 'History' }).click();
+    await expect(visitor.getByRole('button', { name: /^Version 4/ })).toBeVisible();
+    await expectGoodPage(visitor, 'the history, for a Moderator');
+    await context.close();
+  });
+
   test('a Moderator pins, protects, verifies and deletes', async ({ page, browser }) => {
     await signIn(page, MODERATOR);
     await page.goto('/');

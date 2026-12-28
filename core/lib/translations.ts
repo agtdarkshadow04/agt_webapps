@@ -182,6 +182,10 @@ const english = {
   removeFilter: 'Remove filter {{filter}}',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'Any',
+  diffLegend: 'Removed lines are struck through; added lines are underlined.',
+  diffRemoved: 'Removed:',
+  diffAdded: 'Added:',
+  unchangedLines: 'Unchanged lines: {{count}}',
 };
 
 /** What the core's components read: an app's own table of strings includes these. */
@@ -348,6 +352,10 @@ const french: CoreTranslations = {
   removeFilter: 'Retirer le filtre {{filter}}',
   filterChip: '{{name}} : {{value}}',
   filterAny: 'Indifférent',
+  diffLegend: 'Les lignes supprimées sont barrées ; les lignes ajoutées sont soulignées.',
+  diffRemoved: 'Supprimé :',
+  diffAdded: 'Ajouté :',
+  unchangedLines: 'Lignes inchangées : {{count}}',
 };
 
 const german: CoreTranslations = {
@@ -511,6 +519,10 @@ const german: CoreTranslations = {
   removeFilter: 'Filter {{filter}} entfernen',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'Alle',
+  diffLegend: 'Entfernte Zeilen sind durchgestrichen, hinzugefügte unterstrichen.',
+  diffRemoved: 'Entfernt:',
+  diffAdded: 'Hinzugefügt:',
+  unchangedLines: 'Unveränderte Zeilen: {{count}}',
 };
 
 const spanish: CoreTranslations = {
@@ -674,6 +686,10 @@ const spanish: CoreTranslations = {
   removeFilter: 'Quitar el filtro {{filter}}',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'Cualquiera',
+  diffLegend: 'Las líneas eliminadas aparecen tachadas; las añadidas, subrayadas.',
+  diffRemoved: 'Eliminado:',
+  diffAdded: 'Añadido:',
+  unchangedLines: 'Líneas sin cambios: {{count}}',
 };
 
 const portuguese: CoreTranslations = {
@@ -837,6 +853,10 @@ const portuguese: CoreTranslations = {
   removeFilter: 'Remover o filtro {{filter}}',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'Qualquer',
+  diffLegend: 'Linhas removidas aparecem riscadas; linhas adicionadas, sublinhadas.',
+  diffRemoved: 'Removido:',
+  diffAdded: 'Adicionado:',
+  unchangedLines: 'Linhas sem alterações: {{count}}',
 };
 
 const italian: CoreTranslations = {
@@ -1000,6 +1020,10 @@ const italian: CoreTranslations = {
   removeFilter: 'Rimuovi il filtro {{filter}}',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'Qualsiasi',
+  diffLegend: 'Le righe rimosse sono barrate; quelle aggiunte sono sottolineate.',
+  diffRemoved: 'Rimosso:',
+  diffAdded: 'Aggiunto:',
+  unchangedLines: 'Righe invariate: {{count}}',
 };
 
 const thai: CoreTranslations = {
@@ -1163,6 +1187,10 @@ const thai: CoreTranslations = {
   removeFilter: 'ลบตัวกรอง {{filter}}',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'ทั้งหมด',
+  diffLegend: 'บรรทัดที่ลบมีขีดฆ่า บรรทัดที่เพิ่มมีขีดเส้นใต้',
+  diffRemoved: 'ลบ:',
+  diffAdded: 'เพิ่ม:',
+  unchangedLines: 'บรรทัดที่ไม่เปลี่ยนแปลง: {{count}}',
 };
 
 const chinese: CoreTranslations = {
@@ -1326,6 +1354,10 @@ const chinese: CoreTranslations = {
   removeFilter: '移除筛选 {{filter}}',
   filterChip: '{{name}}：{{value}}',
   filterAny: '任意',
+  diffLegend: '删除的行带删除线；新增的行带下划线。',
+  diffRemoved: '删除：',
+  diffAdded: '新增：',
+  unchangedLines: '未更改的行：{{count}}',
 };
 
 const hindi: CoreTranslations = {
@@ -1489,6 +1521,10 @@ const hindi: CoreTranslations = {
   removeFilter: 'फ़िल्टर {{filter}} हटाएँ',
   filterChip: '{{name}}: {{value}}',
   filterAny: 'कोई भी',
+  diffLegend: 'हटाई गई पंक्तियाँ काटी हुई हैं; जोड़ी गई पंक्तियाँ रेखांकित हैं।',
+  diffRemoved: 'हटाया:',
+  diffAdded: 'जोड़ा:',
+  unchangedLines: 'अपरिवर्तित पंक्तियाँ: {{count}}',
 };
 
 const japanese: CoreTranslations = {
@@ -1652,6 +1688,10 @@ const japanese: CoreTranslations = {
   removeFilter: 'フィルター {{filter}} を解除',
   filterChip: '{{name}}：{{value}}',
   filterAny: 'すべて',
+  diffLegend: '削除された行には取り消し線、追加された行には下線が付きます。',
+  diffRemoved: '削除：',
+  diffAdded: '追加：',
+  unchangedLines: '変更のない行：{{count}}',
 };
 
 export const CORE_TRANSLATIONS: Record<Locale, CoreTranslations> = {

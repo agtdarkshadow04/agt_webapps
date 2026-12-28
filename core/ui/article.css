@@ -334,3 +334,34 @@
     display: none;
   }
 }
+
+/* What changed in a text. */
+.diff-lines {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.diff-lines del {
+  color: #ff8b86;
+  background: rgba(255, 5, 0, 0.12);
+}
+
+.diff-lines ins {
+  color: #9ff0c4;
+  text-decoration: underline;
+  background: rgba(123, 219, 168, 0.12);
+}
+
+.diff-lines summary {
+  color: var(--muted);
+  cursor: pointer;
+}

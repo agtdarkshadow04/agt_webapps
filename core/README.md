@@ -42,6 +42,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 | `SiteFrame`, `SiteHeader`, `SiteFooter`, `HeaderButton`, `NavLink`, `MaintenanceNotice` | The frame of every public page |
 | `useView`, `usePublicSettings`, `useDisplaySettings`, `useMemberSession` | The page that the address names, the settings, and who is signed in |
 | `TitleBar`, `Reader`, `ContentsPane`, `Markdown` | The head of every page, and the page of one article. `Markdown` is the only renderer of what members write |
+| `TextDiff` | What changed between two texts, line by line |
 | `ActionBar`, `QuietButton`, `QuietLink`, `MenuButton`, `useTooltip` | Actions: a row of quiet icons with tooltips, and a menu |
 | `SearchField`, `FiltersButton`, `FiltersDialog`, `ActiveFilters` | Searching and filtering a list, in its action bar |
 | `Dialog`, `ConfirmDialog` | Every dialog |
@@ -57,7 +58,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 Code without React, which the server uses too: the languages and the core's strings (`translations.ts`,
 `adminTranslations.ts`), error codes and their texts (`errors.ts`), calling the API (`client.ts`), display settings,
 members and their roles (`members.ts`; an app names its roles by augmenting `AppMembers`), checks, times, addresses,
-uploads, Markdown, a text's excerpt (`excerpt.ts`), colours that stay readable (`colors.ts`) and a reader's search words (`search.ts`).
+uploads, Markdown, a text's excerpt (`excerpt.ts`), what changed between two texts (`diff.ts`), colours that stay readable (`colors.ts`) and a reader's search words (`search.ts`).
 
 ## `public/`, `build/` and `testing/`
 

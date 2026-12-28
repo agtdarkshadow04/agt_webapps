@@ -15,15 +15,17 @@ import { NoContent } from '@agt/core/server/schemas';
 import { isListSort, sortOf } from '../src/lib/articleList';
 import type { ListSort } from '../src/lib/articleList';
 import { FLAG_ACTIONS, articleErrors, canEdit } from '../src/lib/articles';
-import type { Article, ArticleInput, FlagAction } from '../src/lib/articles';
+import type { Article, ArticleInput, ArticleVersion as EarlierVersion, FlagAction } from '../src/lib/articles';
 import { editor, moderator, readerLevel } from './access';
 import type { AppContext } from './context';
 import * as repo from './repository';
 import {
-  ArticleCreateSchema, ArticleListQuery, ArticlePageSchema, IdParams, ArticleReplaceSchema, ArticleSchema, ArticleVersion, SavedArticleSchema,
+  ArticleCreateSchema, ArticleListQuery, ArticlePageSchema, IdParams, ArticleReplaceSchema, ArticleSchema, ArticleVersion, ArticleVersionSchema,
+  SavedArticleSchema, VersionListQuery, VersionPageSchema, VersionParams,
 } from './schemas';
 
 const PAGE_SIZE = 12;
+const VERSIONS_PAGE_SIZE = 50;
 
 const FLAG_ROUTES: Record<FlagAction, { operationId: string; summary: string }> = {
   pin: { operationId: 'pinArticle', summary: 'Puts an article before the others in the list (Moderators).' },
@@ -40,6 +42,11 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     const article = isUuidV4(id) ? repo.getArticle(context.db, id, level) : null;
     if (!article) throw new HttpError(404, 'not_found', 'Article not found.');
     return article;
+  };
+  const foundVersion = (article: Article, version: number, level: number): EarlierVersion => {
+    const earlier = repo.getVersion(context.db, article.id, version, level);
+    if (!earlier) throw new HttpError(404, 'not_found', 'Version not found.');
+    return earlier;
   };
   const changed = () => new HttpError(409, 'article_changed', 'Somebody else changed this article meanwhile.');
 
@@ -142,6 +149,48 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     }),
 
     ...(Object.keys(FLAG_ACTIONS) as FlagAction[]).map(flagRoute),
+
+    route({
+      method: 'GET', url: '/api/member/articles/:id/versions', auth: 'member', writesData: false,
+      operationId: 'listArticleVersions', tag: 'articles', summary: 'Lists the versions of an article at or below the member\'s level, newest first.',
+      schema: { params: IdParams, querystring: VersionListQuery, response: { 200: VersionPageSchema } },
+      handler: async (request) => {
+        const { securityLevel: level } = editor(request);
+        const { id } = found(request.params.id, level);
+        const { cursor = null, limit = VERSIONS_PAGE_SIZE } = request.query;
+        const versions = repo.listVersions(context.db, id, { level, before: cursor, limit: limit + 1 });
+        const items = versions.slice(0, limit);
+        return { items, nextCursor: versions.length > limit ? items.at(-1)!.version : null };
+      },
+    }),
+
+    route({
+      method: 'GET', url: '/api/member/articles/:id/versions/:version', auth: 'member', writesData: false,
+      operationId: 'getArticleVersion', tag: 'articles', summary: 'Returns a version of an article with its text.',
+      schema: { params: VersionParams, response: { 200: ArticleVersionSchema } },
+      handler: async (request) => {
+        const { securityLevel } = editor(request);
+        return foundVersion(found(request.params.id, securityLevel), request.params.version, securityLevel);
+      },
+    }),
+
+    route({
+      method: 'POST', url: '/api/member/articles/:id/versions/:version/restore', auth: 'member', writesData: true,
+      operationId: 'restoreArticleVersion', tag: 'articles',
+      summary: 'Makes an earlier version of an article the newest one, with its level, tags and marks (Moderators).',
+      schema: { params: VersionParams, body: ArticleVersion, response: { 200: SavedArticleSchema } },
+      handler: async (request) => {
+        const member = moderator(request);
+        const before = found(request.params.id, member.securityLevel);
+        const earlier = foundVersion(before, request.params.version, member.securityLevel);
+        audited(request, before, { restored: earlier.version });
+        if (before.version !== request.body.version) throw changed();
+        // The newest version is there already.
+        const article = earlier.current ? before : repo.restoreVersion(context.db, before.id, before.version, earlier, member);
+        if (!article) throw changed();
+        return { article, notices: [] };
+      },
+    }),
 
     route({
       method: 'DELETE', url: '/api/member/articles/:id', auth: 'member', writesData: true,

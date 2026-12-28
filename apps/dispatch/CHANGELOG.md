@@ -46,6 +46,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 
 ### Changed
 
+- **A proposed edit's comparison folds long unchanged parts**, so the changes in a long article are easier to find.
 - **A new Markdown editor, which every AGT app will use.** The text has a preview beside it that shows the article as readers will
   see it. A bar of icon buttons formats the selected text, and its **More** menu holds the less common ones and the
   Markdown guide. On phones the text and its preview take turns. The bar can stay pinned, and **Close the editor** asks
