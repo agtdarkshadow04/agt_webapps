@@ -6,6 +6,7 @@ import { formatBytes, imageTypeName, UNUSED_UPLOAD_HOURS } from '../lib/uploads'
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** One image as the list shows it, from the Admin's or a member's list (UPL-4, UPL-5). */
 export interface ImageListItem {
@@ -55,8 +56,8 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
   const [items, setItems] = useState<ImageListItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const notices = usePageNotices();
+  const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState<ImageListItem | null>(null);
   // The pending Show more request: a filter change or a reload aborts it, so an old page never joins the new list.
   const moreRef = useRef<AbortController | null>(null);
@@ -64,14 +65,18 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
 
   const fetchPage = useCallback(async (from: string | null, signal?: AbortSignal) => {
     setLoading(true);
-    setError('');
+    setFailed(false);
+    notices.clear();
     try {
       const page = await load(from, unused, signal);
       if (signal?.aborted) return;
       setItems((current) => [...(from ? current : []), ...page.items.map(toItem)]);
       setCursor(page.nextCursor);
     } catch (caught) {
-      if (!signal?.aborted) setError(errorText(caught, t));
+      if (!signal?.aborted) {
+        setFailed(true);
+        notices.show('error', errorText(caught, t));
+      }
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -90,15 +95,14 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
     const item = confirming;
     setConfirming(null);
     if (!item) return;
-    setMessage('');
-    setError('');
+    notices.clear();
     try {
       await remove(item.id);
       setItems((current) => current.filter((entry) => entry.id !== item.id));
-      setMessage(t.imageDeleted);
+      notices.show('success', t.imageDeleted);
       onChanged?.();
     } catch (caught) {
-      setError(errorText(caught, t));
+      notices.show('error', errorText(caught, t));
     }
   }
 
@@ -119,9 +123,7 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
           {t.unusedOnly}
         </label>
       </div>
-      <div role="status">{message && <p className="success-note">{message}</p>}</div>
-      {error && <p className="error-note" role="alert">{error}</p>}
-      {!loading && items.length === 0 && !error && <p className="empty-note">{empty}</p>}
+      {!loading && items.length === 0 && !failed && <p className="empty-note">{empty}</p>}
       {items.length > 0 && (
         <ul className="image-list" aria-labelledby={headingId}>
           {items.map((item) => (

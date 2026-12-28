@@ -19,13 +19,19 @@ interface QuietLook {
 const lookOf = ({ main, danger, flagged, className }: QuietLook) =>
   ['quiet-button', main && 'is-main', danger && 'is-danger', flagged && 'is-flagged', className].filter(Boolean).join(' ');
 
+/** With a count the name is hidden text instead, so that the visible number is part of it (WCAG 2.5.3). */
+const nameOf = ({ label, count }: QuietLook) => (count ? undefined : label);
+
 function Content({ icon, label, count }: QuietLook) {
   return (
     <>
       {icon}
-      {/* The name is this text rather than an aria-label, so that a visible count is part of it (WCAG 2.5.3). */}
-      <span className="sr-only">{label}</span>
-      {count ? <span className="quiet-button-count" aria-hidden="true">{count}</span> : null}
+      {count ? (
+        <>
+          <span className="sr-only">{label}</span>
+          <span className="quiet-button-count" aria-hidden="true">{count}</span>
+        </>
+      ) : null}
     </>
   );
 }
@@ -37,7 +43,7 @@ export function QuietButton({ icon, label, count, main, danger, flagged, classNa
   const look = { icon, label, count, main, danger, flagged, className };
   const { handlers, tooltip, hide } = useTooltip(label, button['aria-expanded'] === true);
   return (
-    <button {...button} {...handlers} type={type} className={lookOf(look)} onClick={(event) => { hide(); onClick?.(event); }}>
+    <button {...button} {...handlers} type={type} aria-label={nameOf(look)} className={lookOf(look)} onClick={(event) => { hide(); onClick?.(event); }}>
       <Content {...look} />
       {tooltip}
     </button>
@@ -48,6 +54,6 @@ export function QuietButton({ icon, label, count, main, danger, flagged, classNa
 export function QuietLink({ href, onNavigate, ...look }: QuietLook & { href: string; onNavigate?: () => void }) {
   const { handlers, tooltip } = useTooltip(look.label);
   const content = <><Content {...look} />{tooltip}</>;
-  if (onNavigate) return <NavLink {...handlers} className={lookOf(look)} href={href} onNavigate={onNavigate}>{content}</NavLink>;
-  return <a {...handlers} className={lookOf(look)} href={href} target="_blank" rel="noopener noreferrer">{content}</a>;
+  if (onNavigate) return <NavLink {...handlers} aria-label={nameOf(look)} className={lookOf(look)} href={href} onNavigate={onNavigate}>{content}</NavLink>;
+  return <a {...handlers} aria-label={nameOf(look)} className={lookOf(look)} href={href} target="_blank" rel="noopener noreferrer">{content}</a>;
 }

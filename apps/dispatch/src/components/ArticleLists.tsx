@@ -17,6 +17,9 @@ import { FormField } from '@agt/core/ui/FormField';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { RevisionDiff } from './RevisionDiff';
 import { TextField } from '@agt/core/ui/TextField';
+import { Chip } from '@agt/core/ui/Chip';
+import type { ChipTone } from '@agt/core/ui/Chip';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** Every action a list offers: a status change, a decision on a proposed edit, approval or discarding a draft. */
 export type ListAction = ArticleTransition | `revision-${RevisionAction}` | 'approve' | 'discard';
@@ -86,20 +89,17 @@ export function ExportArticles({ path, fallbackName, help, translations: t }: {
   translations: Translations;
 }) {
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [problem, setProblem] = useState('');
+  const notices = usePageNotices();
   const helpId = useId();
   const download = async () => {
     setBusy(true);
-    setStatus(t.exportingArticles);
-    setProblem('');
+    notices.show('info', t.exportingArticles);
     try {
       const { blob, fileName } = await apiDownload(path, fallbackName);
       downloadBlob(blob, fileName);
-      setStatus(t.articlesExported);
+      notices.show('success', t.articlesExported);
     } catch (error) {
-      setStatus('');
-      setProblem(errorText(error, t));
+      notices.show('error', errorText(error, t));
     } finally {
       setBusy(false);
     }
@@ -112,8 +112,6 @@ export function ExportArticles({ path, fallbackName, help, translations: t }: {
         </button>
       </p>
       <p className="field-help" id={helpId}>{help}</p>
-      <div role="status">{status && <p className="field-help">{status}</p>}</div>
-      {problem && <p className="error-note" role="alert">{problem}</p>}
     </div>
   );
 }
@@ -135,8 +133,6 @@ export interface ManagedArticlesProps {
   onChanged: () => void;
   /** Each loaded page, for counts that come with it (the Admin's tab). */
   onLoaded?: (page: Awaited<ReturnType<ArticleSource['list']>>) => void;
-  /** A status message from the page that sent the member here, e.g. after a submission. */
-  initialMessage?: string;
   empty: string;
   /** The cards' heading level: 2 under a page's `h1`, 3 under the Admin tab's `h2`. */
   cardHeadingLevel?: 2 | 3;
@@ -150,14 +146,15 @@ export interface ManagedArticlesProps {
  * pages and the Admin's Articles tab (plan §3, §6), which differ only in their `source`.
  */
 export function ManagedArticles({
-  view, source, stays: belongs, maxLevel, translations: t, locale, offsetMinutes, onEdit, onChanged, onLoaded, initialMessage = '', empty,
+  view, source, stays: belongs, maxLevel, translations: t, locale, offsetMinutes, onEdit, onChanged, onLoaded, empty,
   cardHeadingLevel = 2, publicUrl,
 }: ManagedArticlesProps) {
   const [articles, setArticles] = useState<ManagedArticle[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState(initialMessage);
-  const [problem, setProblem] = useState('');
+  const notices = usePageNotices();
+  /** The list could not be loaded, which is not the same as an empty one. */
+  const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState<{ article: ManagedArticle; action: ListAction } | null>(null);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState('');
@@ -173,7 +170,8 @@ export function ManagedArticles({
       setNextCursor(page.nextCursor);
       latest.current.onLoaded?.(page);
     } catch (error) {
-      setProblem(errorText(error, latest.current.t));
+      if (!cursor) setFailed(true);
+      notices.show('error', errorText(error, latest.current.t));
     } finally {
       setLoading(false);
     }
@@ -181,6 +179,7 @@ export function ManagedArticles({
 
   useEffect(() => {
     setLoading(true);
+    setFailed(false);
     setArticles([]);
     setNextCursor(null);
     void load(null);
@@ -195,8 +194,7 @@ export function ManagedArticles({
   const { done, label, confirmText } = actionTexts(t);
 
   const run = async (article: ManagedArticle, action: ListAction, text?: string) => {
-    setProblem('');
-    setMessage('');
+    notices.clear();
     try {
       if (action === 'discard') {
         await source.discard(article);
@@ -207,7 +205,7 @@ export function ManagedArticles({
         replace((await source.transition(article, action as ArticleTransition, text)).article);
       }
       setPending(null);
-      setMessage(done[action]);
+      notices.show('success', done[action]);
       onChanged();
     } catch (error) {
       const field = error instanceof ApiError ? error.fields?.find((candidate) => candidate.field === 'note' || candidate.field === 'reason') : undefined;
@@ -216,7 +214,7 @@ export function ManagedArticles({
         return;
       }
       setPending(null);
-      setProblem(errorText(error, t));
+      notices.show('error', errorText(error, t));
     }
   };
 
@@ -240,10 +238,8 @@ export function ManagedArticles({
   const Heading = cardHeadingLevel === 3 ? 'h3' : 'h2';
   return (
     <div className="managed-articles">
-      <div role="status">{message && <p className="success-note">{message}</p>}</div>
-      {problem && <p className="error-note" role="alert">{problem}</p>}
       {loading ? <p className="loading-note">{t.loadingArticles}</p> : articles.length === 0 ? (
-        <p className="empty-note">{empty}</p>
+        !failed && <p className="empty-note">{empty}</p>
       ) : (
         <ul className="managed-list">
           {articles.map((article) => {
@@ -308,7 +304,7 @@ export function ManagedArticles({
           onApproved={(updated) => {
             setApproving(null);
             replace(updated);
-            setMessage(updated.status === 'scheduled' ? t.articleScheduled : t.articleApproved);
+            notices.show('success', updated.status === 'scheduled' ? t.articleScheduled : t.articleApproved);
             onChanged();
           }} />
       )}
@@ -414,23 +410,28 @@ export function ApproveDialog({ article, maxLevel, source, translations: t, onCa
   );
 }
 
-/** An article's status, proposed edit, deletion request, pin and level, as pills. */
+const STATUS_TONES: Partial<Record<ManagedArticle['status'], ChipTone>> = {
+  published: 'success', scheduled: 'success', submitted: 'warning', changes_requested: 'warning', rejected: 'danger',
+};
+
+/** An article's status, or that it is deleted. */
+export function StatusChip({ article, translations: t }: { article: ManagedArticle; translations: Translations }) {
+  return article.deletedAt ? <Chip tone="danger">{t.statusDeleted}</Chip>
+    : <Chip tone={STATUS_TONES[article.status]}>{t[`status.${article.status}`]}</Chip>;
+}
+
+/** An article's status, proposed edit, deletion request, pin and level, as chips. */
 export function ArticleBadges({ article, translations: t }: { article: ManagedArticle; translations: Translations }) {
-  const status = article.deletedAt ? t.statusDeleted : t[`status.${article.status}` as keyof Translations];
   const level = article.securityLevel === null
     ? formatTranslation(t.suggestedLevelValue, { level: article.suggestedLevel })
     : formatTranslation(t.levelValue, { level: article.securityLevel });
   return (
-    <p className="article-badges">
-      <span className={`status-pill status-${article.deletedAt ? 'deleted' : article.status}`}>{status}</span>
-      {article.revision && (
-        <span className="status-pill status-revision">
-          {article.revision.status === 'submitted' ? t.revisionWaiting : t.revisionChangesRequested}
-        </span>
-      )}
-      {article.deletionRequest?.status === 'open' && <span className="status-pill status-deletion">{t.deletionRequestOpen}</span>}
-      {article.pinned && <span className="status-pill">{t.pinnedLabel}</span>}
-      <span className="article-badge">{level}</span>
+    <p className="chips article-badges">
+      <StatusChip article={article} translations={t} />
+      {article.revision && <Chip tone="warning">{article.revision.status === 'submitted' ? t.revisionWaiting : t.revisionChangesRequested}</Chip>}
+      {article.deletionRequest?.status === 'open' && <Chip tone="warning">{t.deletionRequestOpen}</Chip>}
+      {article.pinned && <Chip>{t.pinnedLabel}</Chip>}
+      <Chip>{level}</Chip>
     </p>
   );
 }

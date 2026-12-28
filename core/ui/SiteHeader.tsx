@@ -5,6 +5,7 @@ import type { CoreTranslations } from '../lib/translations';
 import { HeaderButton } from './HeaderButton';
 import { BugIcon, SettingsIcon, UserIcon } from './Icons';
 import { NavLink } from './NavLink';
+import { NotificationBar } from './NotificationBar';
 import { useTooltip } from './useTooltip';
 
 type SignedIn = { name: string; /** Translated. */ role: string; dialog: { id: string; open: boolean }; onOpen: () => void };
@@ -46,7 +47,7 @@ function AccountButton({ t, account }: { t: CoreTranslations; account: SignedIn 
 
 /**
  * The header of every AGT app: the brand, which links home, then the app's own buttons, and always last Account, Bug
- * report and Settings, in this order.
+ * report and Settings, in this order. The page's messages follow directly below them.
  */
 export function SiteHeader({ t, productName, onHome, buttons, account, supportUrl, settings }: SiteHeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
@@ -85,6 +86,7 @@ export function SiteHeader({ t, productName, onHome, buttons, account, supportUr
         </div>
       </div>
       <div className="header-divider" />
+      <NotificationBar t={t} />
     </header>
   );
 }

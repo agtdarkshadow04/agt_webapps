@@ -5,9 +5,10 @@ import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 import {
-  DetailsJson, DetailsToggle, FilterField, LogExportButtons, LogPager, LogPill, LogTime, TimesShownIn, useLogPage,
+  DetailsJson, DetailsToggle, FilterField, LogExportButtons, LogPager, LogTime, TimesShownIn, useLogPage,
 } from './LogShared';
-import type { LogTone } from './LogShared';
+import { Chip } from '@agt/core/ui/Chip';
+import type { ChipTone } from '@agt/core/ui/Chip';
 
 type Level = 'info' | 'warn' | 'error' | 'fatal';
 
@@ -31,7 +32,7 @@ export function levelLabel(t: AdminTranslations, level: Level): string {
   return { info: t.levelInfo, warn: t.levelWarn, error: t.levelError, fatal: t.levelFatal }[level];
 }
 
-const levelTone = (level: Level): LogTone => (level === 'error' || level === 'fatal' ? 'danger' : level === 'warn' ? 'warning' : 'neutral');
+const levelTone = (level: Level): ChipTone => (level === 'error' || level === 'fatal' ? 'danger' : level === 'warn' ? 'warning' : 'neutral');
 
 /** Server log: events the server recorded by itself. The admin can filter, export and clear it. */
 export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
@@ -124,7 +125,7 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
                   <Fragment key={entry.id}>
                     <tr>
                       <td className="log-time"><LogTime value={entry.at} /></td>
-                      <td><LogPill tone={levelTone(entry.level)} label={levelLabel(t, entry.level)} /></td>
+                      <td><Chip tone={levelTone(entry.level)}>{levelLabel(t, entry.level)}</Chip></td>
                       <td><code>{entry.source}</code></td>
                       <td className="log-message">{entry.message}</td>
                       <td><DetailsToggle open={open} controls={detailsId} onToggle={() => setExpanded(open ? null : entry.id)} /></td>

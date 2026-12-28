@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 import { LogTime, TimesShownIn } from './LogShared';
+import { Chip } from '@agt/core/ui/Chip';
 
 type Notice = { error: boolean; text: string };
 
@@ -262,9 +263,9 @@ export function CivilizationsPanel() {
                   </label>
                   {(item.isNew || !item.listed || item.source === 'manual') && (
                     <span className="civilization-markers">
-                      {item.isNew && <span className="status-pill pending">{t.civNew}</span>}
-                      {!item.listed && <span className="status-pill rejected">{t.civUnlisted}</span>}
-                      {item.source === 'manual' && <span className="status-pill unpublished">{t.civManual}</span>}
+                      {item.isNew && <Chip tone="warning">{t.civNew}</Chip>}
+                      {!item.listed && <Chip tone="danger">{t.civUnlisted}</Chip>}
+                      {item.source === 'manual' && <Chip>{t.civManual}</Chip>}
                     </span>
                   )}
                   {item.source === 'manual' && !item.inUse && (

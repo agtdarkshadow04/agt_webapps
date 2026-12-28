@@ -17,6 +17,7 @@ import { getAdminTranslations } from './i18n';
 import { ServerLogPanel } from './ServerLogPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { MaintenanceNotice } from '@agt/core/ui/MaintenanceNotice';
+import { NotificationBar } from '@agt/core/ui/NotificationBar';
 
 type Phase =
   | { kind: 'loading' }
@@ -259,6 +260,7 @@ export function AdminApp() {
             )}
           </div>
         </header>
+        <NotificationBar t={context.pt} />
         <MaintenanceNotice text={t.maintenanceNotice} />
         <main className="admin-main">
           {phase.kind === 'loading' && <p className="loading-note" role="status">{t.loading}</p>}

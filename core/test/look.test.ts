@@ -22,8 +22,9 @@ const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(
 
 const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
-/** The classes of the frame, the dialogs and the actions; `icon`, `is-open` and `eyebrow` are general names. */
-const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css'))]
+/** The classes of the frame, the dialogs, the actions, the messages and the chips; `icon`, `is-open` and `eyebrow` are general names. */
+const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
+  ...classesIn(read('ui/messages.css'))]
   .filter((name) => !['icon', 'is-open', 'eyebrow'].includes(name)));
 
 const appStyles = readdirSync('../apps').flatMap((app) => {
@@ -60,7 +61,7 @@ describe('the shared look', () => {
     }
   });
 
-  it('is used for every dialog, menu and icon button: an app builds none of its own', () => {
+  it('is used for every dialog, menu, icon button and chip: an app builds none of its own', () => {
     const files = readdirSync('../apps').flatMap((app) => readdirSync(path.join('../apps', app, 'src'), { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.tsx')).map((name) => path.join('../apps', app, 'src', name)));
     assert.ok(files.length > 0);
@@ -69,6 +70,8 @@ describe('the shared look', () => {
         `${file}: use Dialog or ConfirmDialog of @agt/core/ui/Dialog`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /role="menu(item)?"[\s>]|button-icon/,
         `${file}: use MenuButton, QuietButton or QuietLink of @agt/core/ui`);
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /className=[^>\n]*["'` ](chip(?!s)|notification|[\w-]+-(chip|pill))\b/,
+        `${file}: use Chip or RemovableChip of @agt/core/ui/Chip, and usePageNotices for the page's messages`);
     }
   });
 });

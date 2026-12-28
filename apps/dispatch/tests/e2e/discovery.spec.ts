@@ -209,7 +209,7 @@ test.describe('discovery', () => {
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
     await share.getByRole('button', { name: 'Copy link' }).click();
-    await expect(share.getByText('Link copied.')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Link copied.' })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
     await expectNoAxeViolations(page, 'share links');
     await expectNoScroll(page, 'article with share links');

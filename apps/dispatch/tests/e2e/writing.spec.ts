@@ -126,7 +126,7 @@ test.describe('writing and review', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Edit article' })).toBeVisible();
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect(page).toHaveURL(/\?page=search&author=me$/);
-    await expect(row(page, 'E2E expedition report').locator('.status-pill')).toHaveText('Submitted');
+    await expect(row(page, 'E2E expedition report').locator('.chip').first()).toHaveText('Submitted');
     await expectNoAxeViolations(page, 'My articles');
     await expectNoScroll(page, 'My articles');
 
@@ -153,7 +153,7 @@ test.describe('writing and review', () => {
     // The Reporter sees the note, revises and submits again.
     await signInAs(page, 'writing.reporter');
     await page.goto('/?page=my-articles');
-    await expect(row(page, 'E2E expedition report').locator('.status-pill')).toHaveText('Changes requested');
+    await expect(row(page, 'E2E expedition report').locator('.chip').first()).toHaveText('Changes requested');
     const returned = await openDetails(page, 'E2E expedition report');
     await expect(returned).toContainText('Note from Writing Editor: Please add the planet name.');
     await expectNoAxeViolations(page, 'the Details dialog');
@@ -201,7 +201,7 @@ test.describe('writing and review', () => {
     await page.getByRole('textbox', { name: 'Text' }).fill('The route runs through four systems.');
     await page.getByRole('button', { name: 'Submit the edit' }).click();
     await expect(page).toHaveURL(/\?page=search&author=me$/);
-    await expect(row(page, 'E2E trade route').locator('.status-pill.status-proposed')).toHaveText('Proposed edit');
+    await expect(row(page, 'E2E trade route').locator('.chip.is-info')).toHaveText('Proposed edit');
 
     await signInAs(page, 'writing.editor');
     await page.goto('/?page=review');
@@ -235,7 +235,7 @@ test.describe('writing and review', () => {
     const request = page.getByRole('alertdialog', { name: 'Request deletion' });
     await request.getByLabel('Reason (optional)').fill('Out of date.');
     await request.getByRole('button', { name: 'Request deletion' }).click();
-    await expect(row(page, 'E2E retired outpost').locator('.status-pill.status-deletion_requested')).toHaveText('Deletion requested');
+    await expect(row(page, 'E2E retired outpost').locator('.chip').nth(1)).toHaveText('Deletion requested');
 
     await signInAs(page, 'writing.chief');
     await page.goto('/');
@@ -255,13 +255,13 @@ test.describe('writing and review', () => {
 
     // Status: Deleted lists it; Restore brings it back.
     await page.goto('/?page=deleted');
-    await expect(row(page, 'E2E retired outpost').locator('.status-pill')).toHaveText('Deleted');
+    await expect(row(page, 'E2E retired outpost').locator('.chip').first()).toHaveText('Deleted');
     await expectNoAxeViolations(page, 'the deleted articles');
     await expectNoScroll(page, 'the deleted articles');
     await choose(page, 'E2E retired outpost', 'Restore');
     await expect(page.getByRole('status').filter({ hasText: 'Article restored.' })).toBeVisible();
     await page.goto('/');
-    await expect(row(page, 'E2E retired outpost').locator('.status-pill')).toHaveText('Published');
+    await expect(row(page, 'E2E retired outpost').locator('.chip').first()).toHaveText('Published');
   });
 
   test('the visual editor works under the CSP, keeps the text in step, and its popovers return focus', async ({ page, pageProblems }) => {

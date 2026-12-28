@@ -13,6 +13,7 @@ import { createArticle, findSimilarArticles, getCivilizations } from '../lib/wri
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { FormField } from '@agt/core/ui/FormField';
+import { Chip } from '@agt/core/ui/Chip';
 
 interface ImportDialogProps {
   translations: Translations;
@@ -196,10 +197,10 @@ export function ImportDialog({ translations: t, locale, maxLevel, publicUrl, onC
               const category = categories.find((entry) => entry.id === plan.fields?.categoryId)?.name ?? '';
               return (
                 <li key={`${plan.name}-${index}`} className="import-file">
-                  <p className="article-badges">
-                    <span className={`status-pill ${ok ? 'status-draft' : 'status-rejected'}`}>
+                  <p className="chips">
+                    <Chip tone={ok ? 'neutral' : 'danger'}>
                       {outcome ? (outcome.imported ? t.importImported : t.importNotImported) : ok ? t.importWillImport : t.importNotImported}
-                    </span>
+                    </Chip>
                   </p>
                   <p className="import-file-name">{plan.name}</p>
                   {plan.fields && (

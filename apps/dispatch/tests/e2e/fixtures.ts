@@ -47,9 +47,12 @@ export const test = base.extend<{ pageProblems: string[] }>({
 
 export { expect };
 
-/** True if the page scrolls horizontally (UI-12). */
+/** True if the page scrolls horizontally (UI-12), once it has taken up a changed window: a shown tooltip moves in a frame. */
 export function hasHorizontalScroll(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  return page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame += 1) await new Promise((resolve) => { requestAnimationFrame(resolve); });
+    return document.documentElement.scrollWidth > window.innerWidth;
+  });
 }
 
 /** No WCAG 2.2 AA problem that axe can find on the page as it is now. */

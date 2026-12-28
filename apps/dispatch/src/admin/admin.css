@@ -170,29 +170,9 @@
   font-size: 0.58rem;
 }
 
-.status-pill {
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  font-size: 0.6rem;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.status-pill.published { color: #7bdba8; border-color: rgba(123, 219, 168, 0.5); }
-.status-pill.pending { color: #ffcc66; border-color: rgba(255, 204, 102, 0.5); }
-.status-pill.rejected { color: #ff6b5e; }
-.status-pill.unpublished { color: var(--muted); }
-
-/* Log levels and outcomes: colour plus text (AGT web app spec LOG-19). */
-.status-pill.log-danger { color: var(--agt-red); border-color: var(--agt-red); }
-.status-pill.log-warning { color: var(--agt-orange); border-color: var(--agt-orange); }
-.status-pill.log-ok { color: #7bdba8; border-color: rgba(123, 219, 168, 0.5); }
-.status-pill.log-neutral { color: var(--muted); }
-
 .button.danger {
   border-color: var(--agt-red);
-  color: #ff6b5e;
+  color: var(--error-text);
 }
 
 .log-table .log-time {
@@ -332,8 +312,8 @@
   line-height: 1.5;
 }
 
-.diff-add { color: #7bdba8; }
-.diff-remove { color: #ff6b5e; }
+.diff-add { color: var(--success-text); }
+.diff-remove { color: var(--error-text); }
 
 .setting-row {
   padding: 0.85rem 0;

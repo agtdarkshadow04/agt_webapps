@@ -27,6 +27,9 @@
   --line-strong: rgba(255, 5, 0, 0.55); /* emphasized borders, button borders */
   --line-soft: rgba(247, 243, 238, 0.14); /* neutral lines: action bars, menus */
   --error-text: #ff6b5e;      /* errors and dangerous actions as text */
+  --notice-text: #ffcc66;     /* warnings, and what waits for someone */
+  --success-text: #7bdba8;    /* confirmations, and what is published or on */
+  --info-text: #7fc4ff;       /* information */
   --radius-sm: 0.55rem;       /* buttons, inputs */
   --radius: 0.85rem;          /* panels, cards */
   --radius-lg: 1.15rem;       /* modals */
@@ -311,14 +314,14 @@ summary:focus-visible {
 }
 
 .field-error {
-  color: #ff6b5e;
+  color: var(--error-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.62rem;
   line-height: 1.5;
 }
 
 .success-note {
-  color: #7bdba8;
+  color: var(--success-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.75rem;
   line-height: 1.6;
@@ -328,7 +331,7 @@ summary:focus-visible {
   padding: 0.85rem 1rem;
   border: 1px solid rgba(255, 204, 102, 0.55);
   border-radius: var(--radius-sm);
-  color: #ffcc66;
+  color: var(--notice-text);
   background: rgba(255, 204, 102, 0.08);
   font-size: 0.75rem;
   line-height: 1.6;
@@ -336,7 +339,7 @@ summary:focus-visible {
 
 .admin-notice.danger {
   border-color: var(--line-strong);
-  color: #ff6b5e;
+  color: var(--error-text);
   background: rgba(255, 5, 0, 0.08);
 }
 

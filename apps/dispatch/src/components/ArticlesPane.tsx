@@ -24,7 +24,7 @@ import type { ArticleTransition, RevisionAction } from '../lib/writingApi';
 import { exportArticles, getCivilizations, listFilteredArticles, memberSource } from '../lib/writingApi';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
-import { ACTION_OF, ASKS, ApproveDialog, ArticleDetails, actionTexts } from './ArticleLists';
+import { ACTION_OF, ASKS, ApproveDialog, ArticleDetails, StatusChip, actionTexts } from './ArticleLists';
 import type { ListAction } from './ArticleLists';
 import { ActionBar, ActionBarSeparator } from '@agt/core/ui/ActionBar';
 import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
@@ -41,6 +41,8 @@ import { NavLink } from '@agt/core/ui/NavLink';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePagedArticles } from './usePagedArticles';
+import { Chip, RemovableChip } from '@agt/core/ui/Chip';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 interface ArticlesPaneProps extends ArticleListProps {
   /** The filters of the address bar (FE-4), as they are: those the reader's role does not get are dropped here. */
@@ -55,8 +57,6 @@ interface ArticlesPaneProps extends ArticleListProps {
   onFilters: (filters: ListFilters) => void;
   onEdit: (id: string | null) => void;
   onChanged: () => void;
-  /** A status message from the page that sent the member here, e.g. after a submission. */
-  initialMessage?: string;
   /** Whether the toolbar stays below the header while the list scrolls (the toolbar's Pin button; off by default). */
   pinToolbar: boolean;
   onPinToolbar: (pinned: boolean) => void;
@@ -232,18 +232,14 @@ function ListToolbar({
         <QuietButton icon={<ShieldCheckIcon />} label={moderationLabel} count={moderation.count} aria-pressed={moderation.on} onClick={moderation.toggle} />
       )}
       {chips.length > 0 && (
-        <ul className="filter-chips" aria-label={t.activeFilters}>
-          {chips.map((each) => {
-            const remove = formatTranslation(t.removeFilter, { filter: each.text });
-            return (
-              <li key={each.key} className="filter-chip">
-                <span>{each.text}</span>
-                <button type="button" className="chip-remove" aria-label={remove} title={remove} onClick={() => onFilters(withWords(each.without))}>
-                  <XIcon />
-                </button>
-              </li>
-            );
-          })}
+        <ul className="chips" aria-label={t.activeFilters}>
+          {chips.map((each) => (
+            <li key={each.key}>
+              <RemovableChip removeLabel={formatTranslation(t.removeFilter, { filter: each.text })} onRemove={() => onFilters(withWords(each.without))}>
+                {each.text}
+              </RemovableChip>
+            </li>
+          ))}
         </ul>
       )}
       <span className="toolbar-count" role="status">{count === null ? '' : formatTranslation(t.articleCount, { count })}</span>
@@ -355,8 +351,8 @@ function PublishedResults({ filters, toolbar, translations: t, locale, onOpenArt
   const [sort, setSort] = useState<ListSort>(DEFAULT_SORT);
   const filterErrors = searchFilterErrors(filters);
   const key = `${JSON.stringify(filters)}|${sort.sort}:${sort.order}`;
-  const { state, loadingMore, moreError, loadMore } = usePagedArticles(
-    key,
+  const { state, loadingMore, loadMore } = usePagedArticles(
+    t, key,
     filterErrors.length === 0 ? (cursor, signal) => searchArticles(filters, cursor, signal, sort) : null,
   );
   const columnSort: ColumnSort = { current: sort, onSort: (column) => setSort(nextSort(sort, column)) };
@@ -412,7 +408,6 @@ function PublishedResults({ filters, toolbar, translations: t, locale, onOpenArt
           </table>
         )}
         <div role="status">{loadingMore && <p className="loading-note">{t.loadingArticles}</p>}</div>
-        {moreError !== null && <p className="error-note" role="alert">{errorText(moreError, t)}</p>}
         {state.kind === 'ready' && state.cursor && (
           <button className="button button-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>{t.showMoreArticles}</button>
         )}
@@ -476,7 +471,7 @@ const ownTarget = (event: MouseEvent) => (event.target as HTMLElement).closest('
  * actions, each with how many of them it applies to, asked first and sent one request per article with its version.
  */
 function MemberList({
-  filters, member, toolbar, translations: t, locale, offsetMinutes, showLevel, onEdit, onChanged, onOpenArticle, onOpenAuthor, initialMessage = '', publicUrl,
+  filters, member, toolbar, translations: t, locale, offsetMinutes, showLevel, onEdit, onChanged, onOpenArticle, onOpenAuthor, publicUrl,
 }: ArticlesPaneProps & { member: MemberSession; toolbar: Toolbar }) {
   const [sort, setSort] = useState<ListSort>(DEFAULT_SORT);
   const [articles, setArticles] = useState<ManagedArticle[]>([]);
@@ -484,8 +479,7 @@ function MemberList({
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [message, setMessage] = useState(initialMessage);
-  const [problem, setProblem] = useState('');
+  const notices = usePageNotices();
   const { selected, setSelected, selection } = useSelection();
   const [pending, setPending] = useState<{ article: ManagedArticle; action: ListAction } | null>(null);
   const [note, setNote] = useState('');
@@ -494,8 +488,6 @@ function MemberList({
   const [details, setDetails] = useState<ManagedArticle | null>(null);
   const [bulk, setBulk] = useState<{ action: BulkAction; targets: ManagedArticle[] } | null>(null);
   const [working, setWorking] = useState(false);
-  const [exportStatus, setExportStatus] = useState('');
-  const [exportProblem, setExportProblem] = useState('');
   const [generation, setGeneration] = useState(0);
   const { done, label, confirmText } = actionTexts(t);
   const bulkText = bulkTexts(t);
@@ -503,6 +495,8 @@ function MemberList({
   const filterErrors = searchFilterErrors(filters);
   const filterKey = JSON.stringify(filters);
   /** Aborted when the filters or the sort change, so a late page of the last list never lands in the new one. */
+  /** The list could not be loaded, which is not the same as an empty one. */
+  const [failed, setFailed] = useState(false);
   const requests = useRef<AbortController | null>(null);
 
   const latest = useRef(t);
@@ -517,7 +511,8 @@ function MemberList({
       setNextCursor(page.nextCursor);
       if (!cursor) setTotal(page.total ?? page.items.length);
     } catch (error) {
-      if (!controller.signal.aborted) setProblem(errorText(error, latest.current));
+      if (!controller.signal.aborted && !cursor) setFailed(true);
+      if (!controller.signal.aborted) notices.show('error', errorText(error, latest.current));
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
@@ -530,6 +525,7 @@ function MemberList({
     requests.current?.abort();
     requests.current = new AbortController();
     setLoading(true);
+    setFailed(false);
     setArticles([]);
     setNextCursor(null);
     setTotal(null);
@@ -545,10 +541,7 @@ function MemberList({
     const next = `${filterKey}|${sort.sort}:${sort.order}`;
     if (shownList.current === next) return;
     shownList.current = next;
-    setMessage('');
-    setProblem('');
-    setExportStatus('');
-    setExportProblem('');
+    notices.clear();
   }, [filterKey, sort]);
 
   const chosen = articles.filter((article) => selected.has(article.id));
@@ -563,8 +556,7 @@ function MemberList({
   };
 
   const run = async (article: ManagedArticle, action: ListAction, text?: string) => {
-    setProblem('');
-    setMessage('');
+    notices.clear();
     try {
       if (action === 'discard') {
         await source.discard(article);
@@ -579,7 +571,7 @@ function MemberList({
         replace((await source.transition(article, action as ArticleTransition, text)).article);
       }
       setPending(null);
-      setMessage(done[action]);
+      notices.show('success', done[action]);
       onChanged();
     } catch (error) {
       const field = error instanceof ApiError ? error.fields?.find((candidate) => candidate.field === 'note' || candidate.field === 'reason') : undefined;
@@ -588,7 +580,7 @@ function MemberList({
         return;
       }
       setPending(null);
-      setProblem(errorText(error, t));
+      notices.show('error', errorText(error, t));
     }
   };
 
@@ -610,21 +602,20 @@ function MemberList({
   };
 
   const runExport = async (ids: string[]) => {
-    setExportProblem('');
+    notices.clear();
     // The server takes at most `news.pageSize` × 4 IDs; EXPORT_LIMIT is the smallest that can be.
     if (ids.length > EXPORT_LIMIT) {
-      setExportStatus('');
-      setExportProblem(formatTranslation(t.exportTooMany, { count: EXPORT_LIMIT }));
+      notices.clear();
+      notices.show('error', formatTranslation(t.exportTooMany, { count: EXPORT_LIMIT }));
       return;
     }
-    setExportStatus(t.exportingArticles);
+    notices.show('info', t.exportingArticles);
     try {
       const { blob, fileName } = await exportArticles(ids);
       downloadBlob(blob, fileName);
-      setExportStatus(t.articlesExported);
+      notices.show('success', t.articlesExported);
     } catch (error) {
-      setExportStatus('');
-      setExportProblem(errorText(error, t));
+      notices.show('error', errorText(error, t));
     }
   };
 
@@ -633,8 +624,7 @@ function MemberList({
     const { action, targets } = bulk;
     setBulk(null);
     setWorking(true);
-    setProblem('');
-    setMessage('');
+    notices.show('info', t.bulkWorking);
     const outcomes: BulkOutcome[] = [];
     // One request per article, each with its own version, as the per-article routes take them (plan §15.3).
     for (const article of targets) {
@@ -654,8 +644,8 @@ function MemberList({
     setWorking(false);
     setGeneration((current) => current + 1);
     onChanged();
-    if (counted.done === targets.length) setMessage(parts.join(t.listSeparator));
-    else setProblem(parts.join(t.listSeparator));
+    if (counted.done === targets.length) notices.show('success', parts.join(t.listSeparator));
+    else notices.show('error', parts.join(t.listSeparator));
   };
 
   const columnSort: ColumnSort = { current: sort, onSort: (column: ArticleSort) => setSort((current) => nextSort(current, column)) };
@@ -715,18 +705,11 @@ function MemberList({
   return (
     <>
       {toolbar(loading ? null : total, chosen.length > 0 ? actionBar : undefined)}
-      <div role="status">
-        {message && <p className="success-note">{message}</p>}
-        {working && <p className="loading-note">{t.bulkWorking}</p>}
-        {exportStatus && <p className="field-help">{exportStatus}</p>}
-      </div>
-      {problem && <p className="error-note" role="alert">{problem}</p>}
-      {exportProblem && <p className="error-note" role="alert">{exportProblem}</p>}
       {filterErrors.length > 0 && <p className="error-note" role="alert">{t.searchFixFilters}</p>}
       <section className="article-section" aria-labelledby="managed-heading">
         <h2 id="managed-heading" className="sr-only">{t.articlesHeading}</h2>
         {loading ? <p className="loading-note" role="status">{t.loadingArticles}</p> : articles.length === 0 ? (
-          filterErrors.length === 0 && <p className="empty-note">{hasListFilters(filters) ? t.searchNoResults : t.noArticlesYet}</p>
+          filterErrors.length === 0 && !failed && <p className="empty-note">{hasListFilters(filters) ? t.searchNoResults : t.noArticlesYet}</p>
         ) : (
           <table className="article-table list-table" aria-labelledby="managed-heading">
             <thead>
@@ -759,16 +742,10 @@ function MemberList({
                           <span className="pin-mark" title={t.pinnedLabel}><PinIcon /><span className="sr-only">{t.pinnedLabel}</span></span>
                         )}
                         {titleOf(article)}
-                        <span className={`status-pill status-${article.deletedAt ? 'deleted' : article.status}`}>
-                          {article.deletedAt ? t.statusDeleted : t[`status.${article.status}`]}
-                        </span>
-                        {article.revision?.status === 'submitted' && <span className="status-pill status-proposed">{t['listStatus.proposed']}</span>}
-                        {article.revision?.status === 'changes_requested' && (
-                          <span className="status-pill status-changes_requested">{t.revisionChangesRequested}</span>
-                        )}
-                        {article.deletionRequest?.status === 'open' && (
-                          <span className="status-pill status-deletion_requested">{t['listStatus.deletion_requested']}</span>
-                        )}
+                        <StatusChip article={article} translations={t} />
+                        {article.revision?.status === 'submitted' && <Chip tone="info">{t['listStatus.proposed']}</Chip>}
+                        {article.revision?.status === 'changes_requested' && <Chip tone="warning">{t.revisionChangesRequested}</Chip>}
+                        {article.deletionRequest?.status === 'open' && <Chip tone="danger">{t['listStatus.deletion_requested']}</Chip>}
                         {showLevel && (
                           <span className="level-mark" title={formatTranslation(t.levelValue, { level })}>
                             <span aria-hidden="true">{formatTranslation(t.levelShort, { level })}</span>
@@ -807,7 +784,7 @@ function MemberList({
         {nextCursor && (
           <p className="show-more">
             <button className="button button-secondary" type="button" disabled={loadingMore}
-              onClick={() => { setProblem(''); setLoadingMore(true); void load(nextCursor); }}>{t.showMoreArticles}</button>
+              onClick={() => { notices.clear(); setLoadingMore(true); void load(nextCursor); }}>{t.showMoreArticles}</button>
           </p>
         )}
       </section>
@@ -837,7 +814,7 @@ function MemberList({
           onApproved={(updated) => {
             setApproving(null);
             replace(updated);
-            setMessage(updated.status === 'scheduled' ? t.articleScheduled : t.articleApproved);
+            notices.show('success', updated.status === 'scheduled' ? t.articleScheduled : t.articleApproved);
             onChanged();
           }} />
       )}
