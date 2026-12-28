@@ -8,10 +8,9 @@ import { formatTranslation } from '../translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
-import { LogTime, TimesShownIn } from './LogShared';
+import { LogTime, TimesShownIn } from '@agt/core/ui/admin/LogShared';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { Chip } from '@agt/core/ui/Chip';
-
-type Notice = { error: boolean; text: string };
 
 const SHOW_LABELS: Record<CivilizationShow, keyof AdminTranslations> = {
   all: 'civShowAll', selected: 'civShowSelected', unselected: 'civShowUnselected', new: 'civShowNew', unlisted: 'civShowUnlisted',
@@ -40,10 +39,10 @@ export function CivilizationsPanel() {
   const admin = useAdmin();
   const { t } = admin;
   const [overview, setOverview] = useState<CivilizationOverview | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loading = usePageNotices();
   const [syncing, setSyncing] = useState(false);
-  const [syncNotice, setSyncNotice] = useState<Notice | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const notices = usePageNotices();
   const [query, setQuery] = useState('');
   const [show, setShow] = useState<CivilizationShow>('all');
   const [bulk, setBulk] = useState<{ selected: boolean; ids: string[] } | null>(null);
@@ -66,9 +65,11 @@ export function CivilizationsPanel() {
         return;
       }
       setOverview(next);
-      setLoadError('');
+      setLoadFailed(false);
+      loading.clear();
     } catch (caught) {
-      setLoadError(errorMessage(caught, admin));
+      setLoadFailed(true);
+      loading.show('error', errorMessage(caught, admin));
     }
   }, [admin]);
 
@@ -90,14 +91,13 @@ export function CivilizationsPanel() {
 
   async function sync() {
     setSyncing(true);
-    setSyncNotice(null);
+    notices.clear();
     try {
       const result = await syncCivilizations();
-      setSyncNotice(result.ok
-        ? { error: false, text: formatTranslation(t.civSynced, { entries: result.entries, added: result.added, marked: result.marked }) }
-        : { error: true, text: formatTranslation(t.civSyncFailed, { reason: reasonText(t, result.error ?? '') }) });
+      if (result.ok) notices.show('success', formatTranslation(t.civSynced, { entries: result.entries, added: result.added, marked: result.marked }));
+      else notices.show('error', formatTranslation(t.civSyncFailed, { reason: reasonText(t, result.error ?? '') }));
     } catch (caught) {
-      setSyncNotice({ error: true, text: errorMessage(caught, admin) });
+      notices.show('error', errorMessage(caught, admin));
     } finally {
       setSyncing(false);
       void load();
@@ -111,10 +111,10 @@ export function CivilizationsPanel() {
     patch([item.id], selected);
     try {
       await selectCivilizations([item.id], selected);
-      setNotice({ error: false, text: formatTranslation(selected ? t.civOffered : t.civNotOffered, { name: item.name }) });
+      notices.show('success', formatTranslation(selected ? t.civOffered : t.civNotOffered, { name: item.name }));
     } catch (caught) {
       patch([item.id], item.selected);
-      setNotice({ error: true, text: errorMessage(caught, admin) });
+      notices.show('error', errorMessage(caught, admin));
       state.reload = true;
     } finally {
       state.pending -= 1;
@@ -131,9 +131,9 @@ export function CivilizationsPanel() {
     setBusy(true);
     try {
       const { changed } = await selectCivilizations(ids, selected);
-      setNotice({ error: false, text: formatTranslation(selected ? t.civBulkSelected : t.civBulkCleared, { count: changed }) });
+      notices.show('success', formatTranslation(selected ? t.civBulkSelected : t.civBulkCleared, { count: changed }));
     } catch (caught) {
-      setNotice({ error: true, text: errorMessage(caught, admin) });
+      notices.show('error', errorMessage(caught, admin));
     } finally {
       setBusy(false);
       void load();
@@ -146,9 +146,9 @@ export function CivilizationsPanel() {
     setBusy(true);
     try {
       await deleteAdminCivilization(item.id);
-      setNotice({ error: false, text: formatTranslation(t.civDeleted, { name: item.name }) });
+      notices.show('success', formatTranslation(t.civDeleted, { name: item.name }));
     } catch (caught) {
-      setNotice({ error: true, text: errorMessage(caught, admin) });
+      notices.show('error', errorMessage(caught, admin));
     } finally {
       setBusy(false);
       listHeadingRef.current?.focus();
@@ -160,9 +160,9 @@ export function CivilizationsPanel() {
     setBusy(true);
     try {
       const { changed } = await markCivilizationsSeen();
-      setNotice({ error: false, text: formatTranslation(t.civMarkedSeen, { count: changed }) });
+      notices.show('success', formatTranslation(t.civMarkedSeen, { count: changed }));
     } catch (caught) {
-      setNotice({ error: true, text: errorMessage(caught, admin) });
+      notices.show('error', errorMessage(caught, admin));
     } finally {
       setBusy(false);
       void load();
@@ -178,8 +178,7 @@ export function CivilizationsPanel() {
       <section className="admin-panel" aria-labelledby="civilizations-title">
         <h2 id="civilizations-title">{t.tabCivilizations}</h2>
         <p>{t.civIntro}</p>
-        {loadError && <p className="error-note" role="alert">{loadError}</p>}
-        {!overview && !loadError && <p className="loading-note" role="status">{t.loading}</p>}
+        {!overview && !loadFailed && <p className="loading-note" role="status">{t.loading}</p>}
         {fetch && (
           <>
             {fetch.available ? (
@@ -215,8 +214,6 @@ export function CivilizationsPanel() {
           </button>
           <button className="button button-secondary" type="button" onClick={() => void load()}>{t.civRefresh}</button>
         </div>
-        <div role="status">{syncNotice && !syncNotice.error && <p className="success-note">{syncNotice.text}</p>}</div>
-        {syncNotice?.error && <p className="error-note" role="alert">{syncNotice.text}</p>}
       </section>
 
       {overview && (
@@ -250,13 +247,11 @@ export function CivilizationsPanel() {
               {t.civMarkSeen}
             </button>
           </div>
-          <div role="status">{notice && !notice.error && <p className="success-note">{notice.text}</p>}</div>
-          {notice?.error && <p className="error-note" role="alert">{notice.text}</p>}
           {shown.length === 0 ? <p className="empty-note">{t.civEmpty}</p> : (
             <ul className="civilization-list">
               {shown.map((item) => (
                 <li key={item.id} className="civilization-row">
-                  <label className="admin-checkbox">
+                  <label className="check-field">
                     <input type="checkbox" checked={item.selected} disabled={busy}
                       onChange={(change) => void toggle(item, change.target.checked)} />
                     <span className="civilization-name">{item.name}</span>

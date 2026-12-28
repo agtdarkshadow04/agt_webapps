@@ -225,7 +225,8 @@ This is enforced on the server. No API path, migration, backup restore or bulk u
 
 ## Admin dashboard
 
-Open `/admin` and sign in. The dashboard has these tabs:
+Open `/admin` and sign in. The header has the site's look, with **View site**, **Sign out** and the display settings (text
+size, language and time zone), which the site and the dashboard share. The dashboard has these tabs:
 
 - **Articles** (the tab it opens on): every article but drafts, at every level, with a **Show** filter and its
   counts; approve, send back, reject, schedule, publish, unpublish, pin, delete and restore, and decide deletion
@@ -241,7 +242,7 @@ Open `/admin` and sign in. The dashboard has these tabs:
   [Discord](#discord).
 - **Settings**: the dashboard-editable keys above. Keys defined in `config.yaml` are read-only. Under `iam.enabled`, it
   shows whether AGT sign-in works and, if not, what is missing.
-- **Server log**: warnings, errors and other entries the server recorded by itself. A badge on the tab (red when there are errors) and a link in the header show new warnings and errors; opening the tab marks them as seen. See [Logs](#logs).
+- **Server log**: warnings, errors and other entries the server recorded by itself. A badge on the tab (red when there are errors) and a button in the header show new warnings and errors; opening the tab marks them as seen. See [Logs](#logs).
 - **Audit log**: what users did, read-only. See [Logs](#logs).
 - **Backup & restore**: see below.
 - **Account**: change the admin password (other sessions are signed out).
@@ -722,7 +723,7 @@ Project layout:
 | `docs/agt-webapp-spec.md` | Pinned copy of the AGT Web Application Specification (don't edit; changes go to the spec repository) |
 | `server/test/` | Server tests |
 | `src/` | Public pages (React) |
-| `src/admin/` | Admin dashboard (separate Vite entry, `admin.html`) |
+| `src/admin/` | Dispatch's own tabs of the Admin dashboard (separate Vite entry, `admin.html`); the rest is `core/ui/admin/` |
 | `src/lib/validation.ts` | Validation rules shared by the server and the browser |
 | `src/translations.ts`, `src/admin/i18n.ts` | UI strings for all 10 locales |
 

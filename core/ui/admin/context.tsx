@@ -1,0 +1,67 @@
+import { createContext, useContext } from 'react';
+import type { ComponentType } from 'react';
+import type { CoreAdminTranslations } from '../../lib/adminTranslations';
+import type { DisplaySettings, SettingsStore } from '../../lib/displaySettings';
+import { errorText, fieldErrorText } from '../../lib/errors';
+import type { FieldError } from '../../lib/errors';
+import type { CoreTranslations, Locale } from '../../lib/translations';
+
+/** One of an app's own tabs. */
+export interface AdminTab<T extends CoreAdminTranslations> {
+  /** Unlike the standard ones: `settings`, `serverLog`, `auditLog`, `backup`, `account`. */
+  id: string;
+  label: (t: T) => string;
+  Panel: ComponentType;
+}
+
+/** What an app tells the dashboard about itself; the rest is the same in every app. */
+export interface AdminDefinition<T extends CoreAdminTranslations = CoreAdminTranslations, P extends CoreTranslations = CoreTranslations,
+  S extends DisplaySettings = DisplaySettings> {
+  /** The start of a downloaded file's name when the server sends none, such as `agt-example`. */
+  slug: string;
+  productName: (pt: P) => string;
+  /** The environment variable of the setup password (AUTH-5). */
+  setupPasswordVariable: string;
+  /** The display settings, which the public pages share. */
+  settingsStore: SettingsStore<S>;
+  /** The dashboard's strings: the core's with the app's own. */
+  strings: (locale: Locale) => T;
+  /** The public pages' strings: names, field labels and error texts. */
+  publicStrings: (locale: Locale) => P;
+  /** The app's tabs in their order; the standard ones follow. */
+  tabs: AdminTab<T>[];
+  /** What a backup counts, by its key in the manifest's `counts`. */
+  backupCounts: { key: string; label: (t: T) => string }[];
+  /** Where the app's own server log entries come from, beside the core's sources (LOG-7). */
+  logSources: string[];
+  /** Notes below a setting, by its key, such as what it still needs. `revision` changes after each save. */
+  settingNotes?: Record<string, ComponentType<{ revision: number }>>;
+}
+
+export interface AdminContextValue<T extends CoreAdminTranslations = CoreAdminTranslations, P extends CoreTranslations = CoreTranslations> {
+  /** The dashboard's strings. */
+  t: T;
+  /** The public pages' strings: names, field labels and error texts. */
+  pt: P;
+  locale: Locale;
+  timeZone: string;
+  timeZoneOffset: number;
+  definition: AdminDefinition;
+}
+
+export const AdminContext = createContext<AdminContextValue | null>(null);
+
+/** The dashboard's language, time zone and strings. An app wraps it to get the types of its own strings. */
+export function useAdmin<T extends CoreAdminTranslations = CoreAdminTranslations, P extends CoreTranslations = CoreTranslations>(): AdminContextValue<T, P> {
+  const value = useContext(AdminContext);
+  if (!value) throw new Error('AdminContext is missing');
+  return value as AdminContextValue<T, P>;
+}
+
+type Strings = Pick<AdminContextValue, 't' | 'pt'>;
+
+/** An error in the dashboard's language (I18N-6): the dashboard's own codes from `t`, every other one from `pt`. */
+export const errorMessage = (error: unknown, { t, pt }: Strings): string => errorText(error, { ...pt, ...t });
+
+/** A field error in the dashboard's language, with the translated field label. */
+export const fieldMessage = (error: FieldError, label: string, { t, pt }: Strings): string => fieldErrorText(error, label, { ...pt, ...t });

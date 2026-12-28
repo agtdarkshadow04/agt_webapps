@@ -4,7 +4,8 @@ import type { DiscordEvent, DiscordOverview, DiscordWebhookName } from '../lib/d
 import { formatTranslation } from '../translations';
 import { errorMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
-import { LogTime, TimesShownIn } from './LogShared';
+import { LogTime, TimesShownIn } from '@agt/core/ui/admin/LogShared';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** Where the operator sets what a webhook is missing: its environment variable, or `site.publicUrl` in config.yaml. */
 const MISSING_NAMES: Record<DiscordWebhookName, Record<'webhookUrl' | 'publicUrl', string>> = {
@@ -43,16 +44,19 @@ export function DiscordPanel() {
   const admin = useAdmin();
   const { t } = admin;
   const [overview, setOverview] = useState<DiscordOverview | null>(null);
-  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loading = usePageNotices();
+  const notices = usePageNotices();
   const [testing, setTesting] = useState<DiscordWebhookName | null>(null);
-  const [result, setResult] = useState<{ webhook: DiscordWebhookName; error: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
       setOverview(await discordOverview());
-      setError('');
+      setLoadFailed(false);
+      loading.clear();
     } catch (caught) {
-      setError(errorMessage(caught, admin));
+      setLoadFailed(true);
+      loading.show('error', errorMessage(caught, admin));
     }
   }, [admin]);
 
@@ -60,14 +64,13 @@ export function DiscordPanel() {
 
   async function test(webhook: DiscordWebhookName) {
     setTesting(webhook);
-    setResult(null);
+    notices.clear();
     try {
       const answer = await sendDiscordTest(webhook);
-      setResult(answer.sent
-        ? { webhook, error: false, text: formatTranslation(t.discordTestSent, { webhook: webhookLabel(t, webhook) }) }
-        : { webhook, error: true, text: formatTranslation(t.discordTestFailed, { reason: reasonText(t, answer.error ?? '') }) });
+      if (answer.sent) notices.show('success', formatTranslation(t.discordTestSent, { webhook: webhookLabel(t, webhook) }));
+      else notices.show('error', formatTranslation(t.discordTestFailed, { reason: reasonText(t, answer.error ?? '') }));
     } catch (caught) {
-      setResult({ webhook, error: true, text: errorMessage(caught, admin) });
+      notices.show('error', errorMessage(caught, admin));
     } finally {
       setTesting(null);
       void load();
@@ -79,8 +82,7 @@ export function DiscordPanel() {
       <section className="admin-panel" aria-labelledby="discord-title">
         <h2 id="discord-title">{t.tabDiscord}</h2>
         <p>{t.discordIntro}</p>
-        {error && <p className="error-note" role="alert">{error}</p>}
-        {!overview && !error && <p className="loading-note" role="status">{t.loading}</p>}
+        {!overview && !loadFailed && <p className="loading-note" role="status">{t.loading}</p>}
         <div className="form-actions">
           <button className="button button-secondary" type="button" onClick={() => void load()}>{t.discordRefresh}</button>
         </div>
@@ -103,10 +105,6 @@ export function DiscordPanel() {
                 {t.discordSendTest}
               </button>
             </div>
-            <div role="status">
-              {result?.webhook === webhook.name && !result.error && <p className="success-note">{result.text}</p>}
-            </div>
-            {result?.webhook === webhook.name && result.error && <p className="error-note" role="alert">{result.text}</p>}
           </section>
         );
       })}

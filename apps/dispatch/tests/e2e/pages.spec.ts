@@ -210,6 +210,44 @@ test.describe('admin dashboard', () => {
       }
     });
 
+    test('has the header of the site, its own actions, and tabs for the arrow keys', async ({ page }) => {
+      await page.goto('/admin');
+      const banner = page.getByRole('banner');
+      await expect(page.getByRole('heading', { level: 1, name: 'Admin dashboard' })).toBeFocused();
+      await expect(page).toHaveTitle('Admin dashboard · AGT Dispatch');
+
+      // One stop for Tab; the arrows, Home and End move between the tabs and wrap around.
+      const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+      await tab('Articles').focus();
+      for (const [key, name] of [['ArrowRight', 'Images'], ['ArrowLeft', 'Articles'], ['ArrowLeft', 'Account'], ['Home', 'Articles'], ['End', 'Account'], ['ArrowRight', 'Articles']]) {
+        await page.keyboard.press(key);
+        await expect(tab(name)).toBeFocused();
+        await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
+      }
+      await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+
+      // The display settings are the site's: a change here shows there.
+      await banner.getByRole('button', { name: 'Display preferences' }).click();
+      const dialog = page.getByRole('dialog');
+      await expectNoAxeViolations(page, 'the dashboard\'s settings dialog');
+      await dialog.locator('.locale-select').selectOption('fr');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('tab', { name: 'Membres' })).toBeVisible();
+      await banner.locator('.brand-lockup').click();
+      await expect(page).toHaveURL('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    });
+
+    test('keeps the error of the short password form in the form', async ({ page }) => {
+      await page.goto('/admin');
+      await page.getByRole('tab', { name: 'Account' }).click();
+      await page.getByLabel('Current password').fill('not the password');
+      await page.getByLabel('New password', { exact: true }).fill('a new password 123');
+      await page.getByLabel('Confirm password').fill('a different password');
+      await page.getByRole('button', { name: 'Change password' }).click();
+      await expect(page.getByRole('tabpanel').getByRole('alert')).toBeVisible();
+    });
+
     test('the site title and the support link follow the dashboard settings', async ({ page }) => {
       const headers = { 'x-agt-request': '1' };
       const set = (values: Record<string, unknown>) => page.request.put('/api/admin/settings', { headers, data: { values } });

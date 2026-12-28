@@ -1,5 +1,5 @@
 /**
- * Helpers for the admin dashboard's Server log and Audit log tabs.
+ * Helpers for the Admin dashboard's Server log and Audit log tabs.
  */
 import { localInputToUtcIso } from './datetime';
 

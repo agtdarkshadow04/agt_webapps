@@ -214,6 +214,12 @@ test('the Admin\'s Images tab shows the summary, previews from …/file, deletes
   await expect(used.getByRole('link', { name: `E2E images ${RUN}` })).toHaveAttribute('href', /^\/\?article=/);
   await expectNoAxeViolations(admin, 'the Images tab');
   await expectNoScroll(admin, 'the Images tab');
+  // At the 2× text size a thumbnail is wider than a narrow phone, unless it shrinks.
+  await admin.setViewportSize({ width: 300, height: 900 });
+  await admin.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect(await hasHorizontalScroll(admin), 'the Images tab at 300px and 2×').toBe(false);
+  await admin.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await admin.setViewportSize({ width: 1280, height: 900 });
 
   await used.getByRole('button', { name: /^Delete/ }).click();
   await expect(admin.getByRole('alertdialog')).toContainText('Uses of this image: 1.');

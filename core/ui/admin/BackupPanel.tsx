@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { apiDownload, apiRequest } from '@agt/core/lib/client';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
-import { formatTranslation } from '../translations';
-import { downloadBlob, errorMessage, useAdmin } from './context';
+import { apiDownload, apiRequest } from '../../lib/client';
+import { ConfirmDialog } from '../Dialog';
+import { formatTranslation } from '../../lib/translations';
+import { downloadBlob } from '../../lib/download';
+import { usePageNotices } from '../usePageNotices';
+import { errorMessage, useAdmin } from './context';
 
 interface RestoreReport {
   createdAt: string;
@@ -19,27 +21,26 @@ interface RestoreReport {
 
 export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: string) => void }) {
   const admin = useAdmin();
-  const { t, locale } = admin;
+  const { t, locale, definition } = admin;
+  const notices = usePageNotices();
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<RestoreReport | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState('');
 
   // Fetched rather than followed as a link, so the request carries the app's
   // client header and the audit log attributes it to the dashboard (LOG-13).
   const download = async () => {
     setAsking(false);
     setDownloading(true);
-    setDownloadError('');
+    notices.clear();
     try {
-      const { blob, fileName } = await apiDownload('/api/admin/backup', 'agt-dispatch-backup.zip');
+      const { blob, fileName } = await apiDownload('/api/admin/backup', `${definition.slug}-backup.zip`);
       downloadBlob(blob, fileName);
     } catch (error) {
-      setDownloadError(errorMessage(error, admin));
+      notices.show('error', errorMessage(error, admin));
     } finally {
       setDownloading(false);
     }
@@ -51,7 +52,7 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
     body.set('action', action);
     body.set('backup', file, file.name);
     setBusy(true);
-    setMessage('');
+    notices.clear();
     try {
       const result = await apiRequest<RestoreReport>('/api/admin/restore', { method: 'POST', body });
       if (action === 'restore') {
@@ -66,7 +67,7 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
       setReport(result);
     } catch (error) {
       setReport(null);
-      setMessage(errorMessage(error, admin));
+      notices.show('error', errorMessage(error, admin));
     } finally {
       setBusy(false);
     }
@@ -84,7 +85,6 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
           </button>
           {downloading && <span className="loading-note" role="status">{t.preparingBackup}</span>}
         </div>
-        {downloadError && <p className="error-note" role="alert">{downloadError}</p>}
         {asking && (
           <ConfirmDialog title={t.downloadBackup} text={t.backupWarning} confirmLabel={t.downloadBackup} cancelLabel={t.cancel} tone="primary"
             onConfirm={() => void download()} onCancel={() => setAsking(false)} />
@@ -98,18 +98,18 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
           <label className="field">
             <span>{t.chooseBackup}</span>
             <input type="file" accept=".zip,application/zip"
-              onChange={(change) => { setFile(change.target.files?.[0] ?? null); setReport(null); setConfirmed(false); setMessage(''); }} />
+              onChange={(change) => { setFile(change.target.files?.[0] ?? null); setReport(null); setConfirmed(false); notices.clear(); }} />
           </label>
           <button className="button button-secondary" type="button" disabled={!file || busy} onClick={() => void send('preview')}>{t.preview}</button>
         </div>
-        {message && <p className="error-note" role="alert">{message}</p>}
         {report && (
           <>
             <h3>{t.backupContents}</h3>
             <p>{new Date(report.createdAt).toLocaleString(locale)} · v{report.appVersion}</p>
             <div className="admin-stats">
-              <div><strong>{report.counts.members ?? 0}</strong><span>{t.backupMembers}</span></div>
-              <div><strong>{report.counts.articles ?? 0}</strong><span>{t.backupArticles}</span></div>
+              {definition.backupCounts.map(({ key, label }) => (
+                <div key={key}><strong>{report.counts[key] ?? 0}</strong><span>{label(t)}</span></div>
+              ))}
               <div><strong>{report.adminUsername ?? '—'}</strong><span>{t.adminAccount}</span></div>
             </div>
             {report.ignoredSettings.length > 0 && (
@@ -138,7 +138,7 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
               </div>
             )}
             <p className="admin-notice danger">{t.restoreWarning}</p>
-            <label className="admin-checkbox">
+            <label className="check-field">
               <input type="checkbox" checked={confirmed} onChange={(change) => setConfirmed(change.target.checked)} />
               {t.confirmRestore}
             </label>

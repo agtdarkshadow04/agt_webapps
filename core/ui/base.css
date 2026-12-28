@@ -204,6 +204,7 @@ summary:focus-visible {
   font-size: 0.58rem;
   font-weight: 900;
   letter-spacing: 0.14em;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
 }
 
@@ -336,12 +337,19 @@ summary:focus-visible {
   background: rgba(255, 204, 102, 0.08);
   font-size: 0.75rem;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .admin-notice.danger {
   border-color: var(--line-strong);
   color: var(--error-text);
   background: rgba(255, 5, 0, 0.08);
+}
+
+/* A destructive action: a red border and red text. */
+.button.danger {
+  border-color: var(--agt-red);
+  color: var(--error-text);
 }
 
 /* Forms: a control with its label, help and error, and a form's buttons. */
@@ -356,6 +364,11 @@ summary:focus-visible {
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
+}
+
+.check-field > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .check-field input {

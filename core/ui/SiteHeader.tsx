@@ -45,11 +45,17 @@ function AccountButton({ t, account }: { t: CoreTranslations; account: SignedIn 
   );
 }
 
-/**
- * The header of every AGT app: the brand, which links home, then the app's own buttons, and always last Account, Bug
- * report and Settings, in this order. The page's messages follow directly below them.
- */
-export function SiteHeader({ t, productName, onHome, buttons, account, supportUrl, settings }: SiteHeaderProps) {
+interface HeaderFrameProps {
+  t: CoreTranslations;
+  productName: string;
+  /** Opens the front page. */
+  onHome: () => void;
+  /** The row of buttons on the right. */
+  children: ReactNode;
+}
+
+/** The header with the brand, which links home, a row of buttons, and the page's messages directly below. */
+export function HeaderFrame({ t, productName, onHome, children }: HeaderFrameProps) {
   const headerRef = useRef<HTMLElement>(null);
   // `--header-height` places what stays below the header while the page scrolls: it wraps and grows with the text size.
   useEffect(() => {
@@ -72,21 +78,30 @@ export function SiteHeader({ t, productName, onHome, buttons, account, supportUr
             <span className="sr-only">{t.homeLink}</span>
           </span>
         </NavLink>
-
-        <div className="header-actions">
-          {buttons}
-          {account && ('name' in account ? (
-            <AccountButton t={t} account={account} />
-          ) : (
-            <HeaderButton className="account-button" icon={<UserIcon />} label={t.signIn} href={account.signInHref}
-              onNavigate={account.onSignIn} current={account.current} />
-          ))}
-          <HeaderButton className="bug-link" icon={<BugIcon />} label={t.reportBug} href={supportUrl} />
-          <HeaderButton className="settings-button" icon={<SettingsIcon />} label={t.settings} dialog={settings.dialog} onClick={settings.onOpen} />
-        </div>
+        <div className="header-actions">{children}</div>
       </div>
       <div className="header-divider" />
       <NotificationBar t={t} />
     </header>
+  );
+}
+
+/**
+ * The header of every public page: the app's own buttons first, and always last Account, Bug report and Settings, in
+ * this order.
+ */
+export function SiteHeader({ t, productName, onHome, buttons, account, supportUrl, settings }: SiteHeaderProps) {
+  return (
+    <HeaderFrame t={t} productName={productName} onHome={onHome}>
+      {buttons}
+      {account && ('name' in account ? (
+        <AccountButton t={t} account={account} />
+      ) : (
+        <HeaderButton className="account-button" icon={<UserIcon />} label={t.signIn} href={account.signInHref}
+          onNavigate={account.onSignIn} current={account.current} />
+      ))}
+      <HeaderButton className="bug-link" icon={<BugIcon />} label={t.reportBug} href={supportUrl} />
+      <HeaderButton className="settings-button" icon={<SettingsIcon />} label={t.settings} dialog={settings.dialog} onClick={settings.onOpen} />
+    </HeaderFrame>
   );
 }

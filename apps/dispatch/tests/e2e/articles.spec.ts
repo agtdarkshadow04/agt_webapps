@@ -328,7 +328,7 @@ test.describe('categories', () => {
     const adminConfirm = adminPage.getByRole('alertdialog', { name: 'Delete E2E Lone Wanderers?' });
     await expectNoAxeViolations(adminPage, 'the Admin\'s delete civilization dialog');
     await adminConfirm.getByRole('button', { name: 'Delete' }).click();
-    await expect(entries.getByRole('status')).toHaveText('E2E Lone Wanderers was deleted.');
+    await expect(adminPage.getByRole('banner').getByRole('status')).toContainText('E2E Lone Wanderers was deleted.');
     await expect(entries.getByRole('heading', { name: 'Entries' })).toBeFocused();
     await expect(entries.getByText('No entry matches.')).toBeVisible();
     await adminContext.close();

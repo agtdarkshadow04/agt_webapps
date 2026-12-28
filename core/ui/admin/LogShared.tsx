@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { apiDownload, apiRequest } from '@agt/core/lib/client';
-import { formatLogTime, logQuery } from '../lib/logs';
-import { formatTranslation } from '../translations';
-import { downloadBlob, errorMessage, useAdmin } from './context';
+import { apiDownload, apiRequest } from '../../lib/client';
+import { formatLogTime, logQuery } from '../../lib/logs';
+import { formatTranslation } from '../../lib/translations';
+import { downloadBlob } from '../../lib/download';
+import { usePageNotices } from '../usePageNotices';
+import { errorMessage, useAdmin } from './context';
 
 /** Shared parts of the Server log and Audit log tabs. */
 
@@ -23,7 +25,7 @@ export function useLogPage<T>(endpoint: string, filters: Record<string, string>,
   const { timeZoneOffset } = admin;
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [page, setPage] = useState<LogPage<T>>({ items: [], nextCursor: null });
-  const [error, setError] = useState('');
+  const notices = usePageNotices();
   const [loading, setLoading] = useState(true);
   const filterKey = JSON.stringify(filters);
   const cursor = cursors[cursors.length - 1];
@@ -39,10 +41,10 @@ export function useLogPage<T>(endpoint: string, filters: Record<string, string>,
       .then((result) => {
         if (cancelled) return;
         setPage(result);
-        setError('');
+        notices.clear();
       })
       .catch((failure: unknown) => {
-        if (!cancelled) setError(errorMessage(failure, admin));
+        if (!cancelled) notices.show('error', errorMessage(failure, admin));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -55,7 +57,6 @@ export function useLogPage<T>(endpoint: string, filters: Record<string, string>,
 
   return {
     page,
-    error,
     loading,
     hasNewer: cursors.length > 1,
     newer: () => setCursors((current) => (current.length > 1 ? current.slice(0, -1) : current)),
@@ -79,20 +80,20 @@ export function LogPager({ hasNewer, hasOlder, onNewer, onOlder }: { hasNewer: b
 /** Downloads the current filter as JSON Lines or CSV, generated and streamed by the server. */
 export function LogExportButtons({ endpoint, filters, kind }: { endpoint: string; filters: Record<string, string>; kind: 'server' | 'audit' }) {
   const admin = useAdmin();
-  const { t, timeZoneOffset } = admin;
-  const [message, setMessage] = useState('');
+  const { t, timeZoneOffset, definition } = admin;
+  const notices = usePageNotices();
   const [busy, setBusy] = useState(false);
   const download = async (format: 'jsonl' | 'csv') => {
     setBusy(true);
+    notices.clear();
     try {
       const { blob, fileName } = await apiDownload(
         `${endpoint}/export${logQuery(filters, timeZoneOffset, { format })}`,
-        `agt-dispatch-${kind}-log.${format}`,
+        `${definition.slug}-${kind}-log.${format}`,
       );
       downloadBlob(blob, fileName);
-      setMessage('');
     } catch (failure) {
-      setMessage(errorMessage(failure, admin));
+      notices.show('error', errorMessage(failure, admin));
     } finally {
       setBusy(false);
     }
@@ -101,7 +102,6 @@ export function LogExportButtons({ endpoint, filters, kind }: { endpoint: string
     <>
       <button className="button button-secondary" type="button" disabled={busy} onClick={() => void download('jsonl')}>{t.exportJsonl}</button>
       <button className="button button-secondary" type="button" disabled={busy} onClick={() => void download('csv')}>{t.exportCsv}</button>
-      {message && <p className="error-note" role="alert">{message}</p>}
     </>
   );
 }
