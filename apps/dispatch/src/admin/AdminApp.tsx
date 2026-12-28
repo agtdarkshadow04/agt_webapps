@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError, apiRequest } from '../lib/client';
-import { loadSettings, resolveTimeZone } from '../lib/settings';
+import { ApiError, apiRequest } from '@agt/core/lib/client';
+import { resolveTimeZone } from '@agt/core/lib/displaySettings';
+import { settingsStore } from '../lib/settings';
 import { formatTranslation, getTranslations } from '../translations';
 import { AccountPanel } from './AccountPanel';
 import { ArticlesPanel } from './ArticlesPanel';
@@ -15,7 +16,7 @@ import { AdminContext, errorMessage, useAdmin } from './context';
 import { getAdminTranslations } from './i18n';
 import { ServerLogPanel } from './ServerLogPanel';
 import { SettingsPanel } from './SettingsPanel';
-import { MaintenanceNotice } from '../components/MaintenanceNotice';
+import { MaintenanceNotice } from '@agt/core/ui/MaintenanceNotice';
 
 type Phase =
   | { kind: 'loading' }
@@ -123,7 +124,7 @@ function LoginScreen({ onDone, notice }: { onDone: () => void; notice: string })
 export function AdminApp() {
   const settings = useMemo(() => {
     try {
-      return loadSettings();
+      return settingsStore.load();
     } catch {
       return null;
     }
@@ -258,7 +259,7 @@ export function AdminApp() {
             )}
           </div>
         </header>
-        <MaintenanceNotice className="admin-notice maintenance-notice" text={t.maintenanceNotice} />
+        <MaintenanceNotice text={t.maintenanceNotice} />
         <main className="admin-main">
           {phase.kind === 'loading' && <p className="loading-note" role="status">{t.loading}</p>}
           {phase.kind === 'error' && <p className="error-note" role="alert">{formatError(t.requestFailed, phase.message)}</p>}

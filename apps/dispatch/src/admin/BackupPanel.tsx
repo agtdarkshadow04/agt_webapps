@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { apiDownload, apiRequest } from '../lib/client';
+import { apiDownload, apiRequest } from '@agt/core/lib/client';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { formatTranslation } from '../translations';
 import { downloadBlob, errorMessage, useAdmin } from './context';
 
@@ -24,13 +25,14 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
   const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
 
   // Fetched rather than followed as a link, so the request carries the app's
   // client header and the audit log attributes it to the dashboard (LOG-13).
   const download = async () => {
-    if (!window.confirm(t.backupWarning)) return;
+    setAsking(false);
     setDownloading(true);
     setDownloadError('');
     try {
@@ -77,12 +79,16 @@ export function BackupPanel({ onSessionEnded }: { onSessionEnded: (notice: strin
         <p>{t.backupIntro}</p>
         <p className="admin-notice">{t.backupWarning}</p>
         <div className="admin-toolbar">
-          <button className="button button-primary" type="button" disabled={downloading} onClick={() => void download()}>
+          <button className="button button-primary" type="button" disabled={downloading} onClick={() => setAsking(true)}>
             {t.downloadBackup}
           </button>
           {downloading && <span className="loading-note" role="status">{t.preparingBackup}</span>}
         </div>
         {downloadError && <p className="error-note" role="alert">{downloadError}</p>}
+        {asking && (
+          <ConfirmDialog title={t.downloadBackup} text={t.backupWarning} confirmLabel={t.downloadBackup} cancelLabel={t.cancel} tone="primary"
+            onConfirm={() => void download()} onCancel={() => setAsking(false)} />
+        )}
       </section>
 
       <section className="admin-panel" aria-labelledby="restore-title">

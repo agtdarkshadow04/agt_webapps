@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 import { daysAgo, seedArticles } from './seed';
 
 // Discovery (#10, docs/PLAN.md §6): search, author pages, statistics and share links, for visitors and members, each
@@ -9,14 +8,6 @@ import { daysAgo, seedArticles } from './seed';
 
 const CSRF = { 'x-agt-request': '1' };
 const PASSWORD = 'discovery e2e password 1';
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function expectNoScroll(page: Page, label: string) {
   for (const width of WIDTHS) {
@@ -173,7 +164,7 @@ test.describe('discovery', () => {
     // Statistics is a header button and a dialog (#55); its close button takes focus.
     await page.getByRole('banner').getByRole('button', { name: 'Statistics' }).click();
     const dialog = page.getByRole('dialog', { name: 'Statistics' });
-    await expect(dialog.getByRole('button', { name: 'Close statistics' })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Close dialog' })).toBeFocused();
     const months = dialog.getByRole('table', { name: 'By month' });
     await expect(months.getByRole('row', { name: /January 3001/ })).toBeVisible();
     const authors = dialog.getByRole('table', { name: 'By author' });

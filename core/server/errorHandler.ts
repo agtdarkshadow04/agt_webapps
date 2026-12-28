@@ -2,14 +2,12 @@
 import type { FastifyInstance } from 'fastify';
 import { auditFailure } from './audit';
 import { HttpError } from './http';
+import type { CoreFieldCode } from '../lib/errors';
 import type { FieldError } from './http';
 import { ZipRejectedError } from './zip';
 
 /** JSON request bodies are limited to 2 MiB (AUTH-5); multipart uploads have their own limits. */
 export const BODY_LIMIT_BYTES = 2 * 1024 * 1024;
-
-/** The field codes the core itself sends. An app has a text for each. */
-export type CoreFieldCode = 'required' | 'too_long' | 'too_short' | 'out_of_range' | 'too_many' | 'invalid_format' | 'not_allowed' | 'same_as_setup_password';
 
 /** Builds a field error with the app's English text (API-6). */
 export type FieldErrorBuilder = (field: string, code: CoreFieldCode, label: string, params?: Record<string, number>) => FieldError;

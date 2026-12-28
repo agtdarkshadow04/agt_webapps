@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { attachmentFileName } from './client';
+import { attachmentFileName } from '@agt/core/lib/client';
 import { formatLogTime, logQuery } from './logs';
 
 describe('log helpers', () => {

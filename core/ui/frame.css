@@ -423,3 +423,17 @@ a.brand-lockup {
     font-size: 0.8rem;
   }
 }
+
+/* "Maintenance in progress", between the header and the page. */
+.maintenance-notice {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 0.65rem clamp(0.75rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--agt-orange);
+  background: var(--surface-raised);
+  font-size: 0.85rem;
+  text-align: center;
+}

@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError } from '../lib/client';
-import { errorText, fieldErrorText } from '../lib/errors';
+import { Dialog } from '@agt/core/ui/Dialog';
+import { ApiError } from '@agt/core/lib/client';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { uploadImage } from '../lib/imageApi';
 import type { Upload } from '../lib/imageApi';
 import { formatBytes, imageFileProblem, UPLOAD_ACCEPT } from '../lib/uploads';
 import { ARTICLE_LIMITS } from '../lib/validation';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
-import { FormField } from './FormField';
-import { TextField } from './TextField';
-import { useDialog } from '@agt/core/ui/useDialog';
+import { FormField } from '@agt/core/ui/FormField';
+import { TextField } from '@agt/core/ui/TextField';
 
 interface ImageDialogProps {
   translations: Translations;
@@ -36,7 +36,6 @@ interface ImageDialogProps {
  * browser first (type and size); the server reads its bytes and stays the authority (`415 image_rejected`).
  */
 export function ImageDialog({ translations: t, locale, title, confirmLabel, maxBytes, initialAlt = '', onDone, onAltOnly, onCancel }: ImageDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const altRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -44,10 +43,6 @@ export function ImageDialog({ translations: t, locale, title, confirmLabel, maxB
   const [fields, setFields] = useState<{ file?: string; alt?: string }>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
-  // While the image uploads, nothing closes the dialog (Escape included): the upload's answer would otherwise still
-  // insert the image after the member cancelled.
-  const close = () => { if (!busy) onCancel(); };
-  useDialog(dialogRef, onAltOnly ? altRef : fileRef, close);
   const max = formatBytes(maxBytes, locale);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -80,31 +75,27 @@ export function ImageDialog({ translations: t, locale, title, confirmLabel, maxB
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div className="settings-modal image-modal" role="dialog" aria-modal="true" aria-labelledby="image-dialog-title" ref={dialogRef}>
-        <header className="settings-modal-header">
-          <h2 id="image-dialog-title">{title}</h2>
-        </header>
-        <form className="settings-scroll-region image-form" noValidate onSubmit={(event) => void submit(event)}>
-          {!onAltOnly && <p className="field-help">{t.imageUnusedNote}</p>}
-          {formError && <p className="error-note" role="alert">{formError}</p>}
-          {!onAltOnly && (
-            <FormField label={t.imageFile} error={fields.file} help={formatTranslation(t.imageFileHelp, { max })}>
-              {(control) => (
-                <input {...control} ref={fileRef} type="file" accept={UPLOAD_ACCEPT} required
-                  onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-              )}
-            </FormField>
-          )}
-          <TextField ref={altRef} label={t.imageAlt} value={alt} maxLength={ARTICLE_LIMITS.coverAlt.max} required error={fields.alt}
-            help={t.imageAltHelp} onChange={(event) => setAlt(event.target.value)} />
-          <div role="status">{busy && <p className="loading-note">{t.uploadingImage}</p>}</div>
-          <div className="form-actions">
-            <button className="button button-secondary" type="button" disabled={busy} onClick={onCancel}>{t.cancel}</button>
-            <button className="button button-primary" type="submit" disabled={busy}>{confirmLabel}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    // Nothing closes it while the image uploads: the answer would still insert the image after the member cancelled.
+    <Dialog t={t} id="image-dialog" title={title} size="small" onClose={onCancel} initialFocus={onAltOnly ? altRef : fileRef} busy={busy}>
+      <form className="form-stack" noValidate onSubmit={(event) => void submit(event)}>
+        {!onAltOnly && <p className="field-help">{t.imageUnusedNote}</p>}
+        {formError && <p className="error-note" role="alert">{formError}</p>}
+        {!onAltOnly && (
+          <FormField label={t.imageFile} error={fields.file} help={formatTranslation(t.imageFileHelp, { max })}>
+            {(control) => (
+              <input {...control} ref={fileRef} type="file" accept={UPLOAD_ACCEPT} required
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+            )}
+          </FormField>
+        )}
+        <TextField ref={altRef} label={t.imageAlt} value={alt} maxLength={ARTICLE_LIMITS.coverAlt.max} required error={fields.alt}
+          help={t.imageAltHelp} onChange={(event) => setAlt(event.target.value)} />
+        <div role="status">{busy && <p className="loading-note">{t.uploadingImage}</p>}</div>
+        <div className="form-actions">
+          <button className="button button-secondary" type="button" disabled={busy} onClick={onCancel}>{t.cancel}</button>
+          <button className="button button-primary" type="submit" disabled={busy}>{confirmLabel}</button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

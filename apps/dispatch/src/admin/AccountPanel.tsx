@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiRequest } from '../lib/client';
+import { apiRequest } from '@agt/core/lib/client';
 import { errorMessage, useAdmin } from './context';
 
 export function AccountPanel() {

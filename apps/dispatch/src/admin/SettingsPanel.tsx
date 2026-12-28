@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IamStatus } from '../lib/api';
-import { apiRequest } from '../lib/client';
+import { apiRequest } from '@agt/core/lib/client';
 import { formatTranslation } from '../translations';
 import { errorMessage, useAdmin } from './context';
 
@@ -120,7 +120,7 @@ export function SettingsPanel() {
         <button className="button button-primary" type="button" disabled={Object.keys(draft).length === 0} onClick={() => void save(draft)}>
           {t.saveSettings}
         </button>
-        {message.text && <p className={message.error ? 'error-note' : 'settings-import-status'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+        {message.text && <p className={message.error ? 'error-note' : 'success-note'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
       </div>
     </section>
   );

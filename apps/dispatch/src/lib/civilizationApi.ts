@@ -3,7 +3,7 @@
  * filtering, which needs no DOM: every entry with the sync's markers and status, Sync now, selecting and clearing
  * entries, and Mark all seen.
  */
-import { apiRequest } from './client';
+import { apiRequest } from '@agt/core/lib/client';
 import { nameKey } from './validation';
 
 export interface AdminCivilization {

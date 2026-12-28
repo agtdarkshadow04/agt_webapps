@@ -1,6 +1,6 @@
 /** The member UI's API calls (#6, MEM-6, IAM-6, MEM-11), all through `apiRequest()` (FE-2). */
 import type { MemberSession } from './api';
-import { ApiError, apiRequest } from './client';
+import { ApiError, apiRequest } from '@agt/core/lib/client';
 
 /** The signed-in member, or null when no member session is valid. */
 export async function getMemberSession(signal?: AbortSignal): Promise<MemberSession | null> {

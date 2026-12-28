@@ -5,9 +5,9 @@ import { roleAtLeast } from '../lib/api';
 import { getCategories } from '../lib/articleApi';
 import type { Category, ManagedArticle, RevisionContent } from '../lib/articles';
 import { formatReleaseDate, utcToday } from '../lib/articles';
-import { ApiError } from '../lib/client';
-import type { FieldError } from '../lib/errors';
-import { errorText, fieldErrorText } from '../lib/errors';
+import { ApiError } from '@agt/core/lib/client';
+import type { FieldError } from '@agt/core/lib/errors';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { ARTICLE_LIMITS, validateArticleInput } from '../lib/validation';
 import type { ArticleFields } from '../lib/writingApi';
 import { createArticle, decideRevision, getCivilizations, getManagedArticle, proposeRevision, transitionArticle, updateArticle } from '../lib/writingApi';
@@ -17,13 +17,13 @@ import { insertInline } from '../lib/buttons';
 import { imageMarkdown, insertBlock } from '../lib/uploads';
 import { ButtonDialog } from './ButtonDialog';
 import { ArticleHistory, latestNote } from './ArticleHistory';
-import { FormField } from './FormField';
+import { FormField } from '@agt/core/ui/FormField';
 import { EditorPanelDialog } from './EditorPanelDialog';
 import { ButtonShapeIcon, CoverImageIcon, EyeIcon, EyeOffIcon, GuideIcon, ImagePlusIcon, SaveIcon, SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from './ImageDialog';
 import { Markdown, SafeImage } from './Markdown';
 import type { RichImageSettings } from './RichMarkdownEditor';
-import { TextField } from './TextField';
+import { TextField } from '@agt/core/ui/TextField';
 
 /** The Markdown guide the editor bar links to (#48), as the AGT Knowledge Base's does. */
 const MARKDOWN_GUIDE_URL = 'https://www.markdownguide.org/basic-syntax/';
@@ -513,7 +513,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
         </fieldset>
       </form>
       {panel === 'cover' && (
-        <EditorPanelDialog id="cover-dialog" title={t.coverImage} doneLabel={t.editorDone} disabled={locked}
+        <EditorPanelDialog translations={t} id="cover-dialog" title={t.coverImage} icon={<CoverImageIcon />} disabled={locked}
           onClose={() => setPanel(null)}>
           <div className="write-cover">
             <p className="field-help">{t.coverHelp}</p>
@@ -547,7 +547,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
         </EditorPanelDialog>
       )}
       {panel === 'details' && (
-        <EditorPanelDialog id="details-dialog" title={t.articleDetails} doneLabel={t.editorDone} disabled={locked}
+        <EditorPanelDialog translations={t} id="details-dialog" title={t.articleDetails} icon={<SlidersIcon />} disabled={locked}
           onClose={() => setPanel(null)}>
           <div className="write-row">
             <TextField label={t.fieldReleaseDate} type="date" value={form.releaseDate} required error={fields.releaseDate}

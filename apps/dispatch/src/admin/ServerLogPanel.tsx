@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiRequest } from '../lib/client';
+import { apiRequest } from '@agt/core/lib/client';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 import {
@@ -40,6 +41,7 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [reloadKey, setReloadKey] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<{ error: boolean; text: string }>({ error: false, text: '' });
   const { page, error, loading, hasNewer, newer, older } = useLogPage<ServerLogEntry>(ENDPOINT, filters, reloadKey);
 
@@ -52,7 +54,7 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
     setFilters(EMPTY_FILTERS);
   };
   const clear = async () => {
-    if (!window.confirm(t.confirmClearLog)) return;
+    setAsking(false);
     try {
       await apiRequest(ENDPOINT, { method: 'DELETE' });
       setNotice({ error: false, text: t.logCleared });
@@ -95,7 +97,7 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
       </form>
       <div className="admin-toolbar">
         <LogExportButtons endpoint={ENDPOINT} filters={filters} kind="server" />
-        <button className="button button-secondary danger" type="button" onClick={() => void clear()}>{t.clearLog}</button>
+        <button className="button button-secondary danger" type="button" onClick={() => setAsking(true)}>{t.clearLog}</button>
       </div>
       {notice.text && <p className={notice.error ? 'error-note' : 'success-note'} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
       {error && <p className="error-note" role="alert">{error}</p>}
@@ -143,6 +145,10 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
         </div>
       )}
       <LogPager hasNewer={hasNewer} hasOlder={page.nextCursor !== null} onNewer={newer} onOlder={older} />
+      {asking && (
+        <ConfirmDialog title={t.clearLog} text={t.confirmClearLog} confirmLabel={t.clearLog} cancelLabel={t.cancel}
+          onConfirm={() => void clear()} onCancel={() => setAsking(false)} />
+      )}
     </section>
   );
 }

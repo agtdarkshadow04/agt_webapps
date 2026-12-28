@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AdminMember, MemberRole, Page, SecurityLevel } from '../lib/api';
 import { MEMBER_ROLES, SECURITY_LEVELS } from '../lib/api';
-import { ApiError, apiRequest } from '../lib/client';
-import type { FieldError } from '../lib/errors';
+import { ApiError, apiRequest } from '@agt/core/lib/client';
+import type { FieldError } from '@agt/core/lib/errors';
 import { displayNameError, errorsOf, memberUsernameError, newPasswordError } from '../lib/validation';
 import { formatTranslation } from '../translations';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, fieldMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 

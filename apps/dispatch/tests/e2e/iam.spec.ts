@@ -1,14 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { ADMIN_STATE, expect, test } from './fixtures';
+import { ADMIN_STATE, expect, expectNoAxeViolations, test } from './fixtures';
 
 // AGT sign-in (#6, spec IAM-10, IAM-11) against the fake AGT IAM that playwright.config.ts starts. The Admin turns
 // iam.enabled on for these tests and off again at the end.
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(results.violations.map((violation) => violation.id), `axe violations on ${label}`).toEqual([]);
-}
 
 async function agtSignIn(page: Page, name: string, password: string) {
   await page.goto('/?page=login');

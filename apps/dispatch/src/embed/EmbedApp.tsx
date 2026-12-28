@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { agtDate, formatReleaseDate } from '../lib/articles';
-import { isAbortError } from '../lib/client';
+import { isAbortError } from '@agt/core/lib/client';
 import { getEmbedHeadlines } from '../lib/embed';
 import type { EmbedHeadlines, EmbedOptions } from '../lib/embed';
 import { articleHref } from '../lib/pages';

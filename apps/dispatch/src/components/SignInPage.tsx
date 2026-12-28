@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { MemberSession } from '../lib/api';
-import { ApiError } from '../lib/client';
-import { errorText, fieldErrorText } from '../lib/errors';
+import { ApiError } from '@agt/core/lib/client';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { memberIamSignIn, memberSignIn } from '../lib/memberApi';
 import { errorsOf, iamCredentialError } from '../lib/validation';
 import type { FieldError } from '../lib/validation';
 import type { Translations } from '../translations';
-import { TextField } from './TextField';
+import { TextField } from '@agt/core/ui/TextField';
 import { UserIcon } from '@agt/core/ui/Icons';
 
 interface SignInPageProps {

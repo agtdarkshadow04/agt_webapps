@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import {
   DEFAULT_RETRY_AFTER_SECONDS, isMaintenanceActive, retryAfterSeconds, setMaintenanceActive, subscribeMaintenance, timing,
   withMaintenanceRetry,
-} from './maintenance';
+} from '../lib/maintenance';
 
 const maintenance = () => new Response(JSON.stringify({
   error: 'maintenance', message: 'Maintenance in progress. Try again in a moment.', params: { retryAfterSeconds: 10 },

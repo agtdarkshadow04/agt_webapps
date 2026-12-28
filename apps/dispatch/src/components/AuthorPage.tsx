@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getAuthorPage } from '../lib/articleApi';
-import { ApiError } from '../lib/client';
-import { errorText } from '../lib/errors';
+import { ApiError } from '@agt/core/lib/client';
+import { errorText } from '@agt/core/lib/errors';
 import { formatTranslation } from '../translations';
 import { ArticleTable } from './ArticleTable';
 import type { ArticleListProps } from './ArticleTable';
