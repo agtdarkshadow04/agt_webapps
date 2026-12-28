@@ -1,4 +1,5 @@
 // Admin dashboard strings for all 10 locales. Every locale has every key; src/lib/adminTranslations.test.ts enforces it.
+import { AGT_SIGN_IN_ADMIN_TRANSLATIONS } from '@agt/agt-sign-in/lib/adminTranslations';
 import { CORE_ADMIN_TRANSLATIONS } from '@agt/core/lib/adminTranslations';
 import type { Locale } from '../translations';
 
@@ -105,18 +106,13 @@ const en = {
   articleFilterAll: 'All except drafts',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'No articles here.',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'AGT traveller ID {{id}} · tier {{tier}}',
-  iamStatusAvailable: 'AGT sign-in is on: members can sign in with their AGT account.',
-  iamStatusOff: 'AGT sign-in is off.',
-  iamStatusMissing: 'AGT sign-in is on but not available. Missing: {{missing}}.',
   backupArticles: 'Articles',
   membersIntro: 'Members sign in on the public site. Reporters write articles, Editors also approve and publish them, and Chief Editors manage the newsroom. A member reads articles at or below their security level. You create local members here, with a username and password. AGT members are created by their first AGT sign-in, and AGT IAM sets their name, role and security level.',
   memberDisplayNameHelp: 'The byline of this member\'s articles. 1–42 characters, unique ignoring case.',
   memberSecurityLevelHelp: 'The member reads articles at or below this level.',
   confirmDeleteMember: 'Delete {{name}}? Their sessions end. Their articles stay, with their name as the byline. This cannot be undone.',
-  memberManagedByIam: 'AGT IAM sets this member\'s name, role, security level and password: you can only activate, deactivate or delete them.',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.en,
   ...CORE_ADMIN_TRANSLATIONS.en,
 } as const;
 
@@ -225,18 +221,13 @@ const fr: AdminTranslations = {
   articleFilterAll: 'Tous sauf les brouillons',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'Aucun article ici.',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'ID de voyageur AGT {{id}} · niveau {{tier}}',
-  iamStatusAvailable: 'La connexion AGT est activée : les membres peuvent se connecter avec leur compte AGT.',
-  iamStatusOff: 'La connexion AGT est désactivée.',
-  iamStatusMissing: 'La connexion AGT est activée mais indisponible. Manquant : {{missing}}.',
   backupArticles: 'Articles',
   membersIntro: 'Les membres se connectent sur le site public. Les reporters écrivent des articles, les éditeurs les approuvent et les publient aussi, et les rédacteurs en chef gèrent la rédaction. Un membre lit les articles de son niveau de sécurité ou en dessous. Vous créez ici les membres locaux, avec un nom d’utilisateur et un mot de passe. Les membres AGT sont créés à leur première connexion AGT, et AGT IAM définit leur nom, leur rôle et leur niveau de sécurité.',
   memberDisplayNameHelp: 'La signature des articles de ce membre. 1 à 42 caractères, unique sans tenir compte de la casse.',
   memberSecurityLevelHelp: 'Le membre lit les articles de ce niveau ou en dessous.',
   confirmDeleteMember: 'Supprimer {{name}} ? Ses sessions se terminent. Ses articles restent, avec son nom comme signature. Cette action est irréversible.',
-  memberManagedByIam: 'AGT IAM définit le nom, le rôle, le niveau de sécurité et le mot de passe de ce membre : vous pouvez seulement l’activer, le désactiver ou le supprimer.',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.fr,
   ...CORE_ADMIN_TRANSLATIONS.fr,
 };
 
@@ -343,18 +334,13 @@ const de: AdminTranslations = {
   articleFilterAll: 'Alle außer Entwürfen',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'Hier gibt es keine Artikel.',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'AGT-Traveller-ID {{id}} · Stufe {{tier}}',
-  iamStatusAvailable: 'Die AGT-Anmeldung ist an: Mitglieder können sich mit ihrem AGT-Konto anmelden.',
-  iamStatusOff: 'Die AGT-Anmeldung ist aus.',
-  iamStatusMissing: 'Die AGT-Anmeldung ist an, aber nicht verfügbar. Es fehlt: {{missing}}.',
   backupArticles: 'Artikel',
   membersIntro: 'Mitglieder melden sich auf der öffentlichen Seite an. Reporter schreiben Artikel, Redakteure genehmigen und veröffentlichen sie außerdem, und Chefredakteure leiten die Redaktion. Ein Mitglied liest Artikel bis zu seiner Sicherheitsstufe. Lokale Mitglieder legen Sie hier an, mit Benutzername und Passwort. AGT-Mitglieder entstehen bei ihrer ersten AGT-Anmeldung, und AGT IAM legt ihren Namen, ihre Rolle und ihre Sicherheitsstufe fest.',
   memberDisplayNameHelp: 'Die Autorenzeile der Artikel dieses Mitglieds. 1–42 Zeichen, eindeutig ohne Rücksicht auf Groß- und Kleinschreibung.',
   memberSecurityLevelHelp: 'Das Mitglied liest Artikel bis zu dieser Stufe.',
   confirmDeleteMember: '{{name}} löschen? Die Sitzungen enden. Die Artikel bleiben, mit dem Namen als Autorenzeile. Das lässt sich nicht rückgängig machen.',
-  memberManagedByIam: 'AGT IAM legt Namen, Rolle, Sicherheitsstufe und Passwort dieses Mitglieds fest: Sie können es nur aktivieren, deaktivieren oder löschen.',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.de,
   ...CORE_ADMIN_TRANSLATIONS.de,
 };
 
@@ -461,18 +447,13 @@ const es: AdminTranslations = {
   articleFilterAll: 'Todos salvo borradores',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'No hay artículos aquí.',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'ID de viajero AGT {{id}} · nivel {{tier}}',
-  iamStatusAvailable: 'El inicio de sesión AGT está activado: los miembros pueden iniciar sesión con su cuenta AGT.',
-  iamStatusOff: 'El inicio de sesión AGT está desactivado.',
-  iamStatusMissing: 'El inicio de sesión AGT está activado pero no disponible. Falta: {{missing}}.',
   backupArticles: 'Artículos',
   membersIntro: 'Los miembros inician sesión en el sitio público. Los reporteros escriben artículos, los editores además los aprueban y publican, y los redactores jefe dirigen la redacción. Un miembro lee los artículos de su nivel de seguridad o inferiores. Aquí creas los miembros locales, con usuario y contraseña. Los miembros AGT se crean en su primer inicio de sesión AGT, y AGT IAM fija su nombre, su rol y su nivel de seguridad.',
   memberDisplayNameHelp: 'La firma de los artículos de este miembro. De 1 a 42 caracteres, único sin distinguir mayúsculas.',
   memberSecurityLevelHelp: 'El miembro lee los artículos de este nivel o inferiores.',
   confirmDeleteMember: '¿Eliminar a {{name}}? Sus sesiones terminan. Sus artículos se quedan, con su nombre como firma. Esto no se puede deshacer.',
-  memberManagedByIam: 'AGT IAM fija el nombre, el rol, el nivel de seguridad y la contraseña de este miembro: solo puedes activarlo, desactivarlo o eliminarlo.',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.es,
   ...CORE_ADMIN_TRANSLATIONS.es,
 };
 
@@ -579,18 +560,13 @@ const pt: AdminTranslations = {
   articleFilterAll: 'Todos, exceto rascunhos',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'Nenhum artigo aqui.',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'ID de viajante AGT {{id}} · nível {{tier}}',
-  iamStatusAvailable: 'O login AGT está ativado: os membros podem entrar com a conta AGT.',
-  iamStatusOff: 'O login AGT está desativado.',
-  iamStatusMissing: 'O login AGT está ativado, mas indisponível. Falta: {{missing}}.',
   backupArticles: 'Artigos',
   membersIntro: 'Os membros entram no site público. Repórteres escrevem artigos, editores também os aprovam e publicam, e editores-chefes gerem a redação. Um membro lê os artigos do seu nível de segurança ou abaixo. Aqui você cria os membros locais, com nome de usuário e senha. Os membros AGT são criados no primeiro login AGT, e o AGT IAM define o nome, o papel e o nível de segurança deles.',
   memberDisplayNameHelp: 'A assinatura dos artigos deste membro. De 1 a 42 caracteres, único sem diferenciar maiúsculas.',
   memberSecurityLevelHelp: 'O membro lê os artigos deste nível ou abaixo.',
   confirmDeleteMember: 'Excluir {{name}}? As sessões terminam. Os artigos permanecem, com o nome como assinatura. Isto não pode ser desfeito.',
-  memberManagedByIam: 'O AGT IAM define o nome, o papel, o nível de segurança e a senha deste membro: você só pode ativá-lo, desativá-lo ou excluí-lo.',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.pt,
   ...CORE_ADMIN_TRANSLATIONS.pt,
 };
 
@@ -697,18 +673,13 @@ const it: AdminTranslations = {
   articleFilterAll: 'Tutti tranne le bozze',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'Nessun articolo qui.',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'ID viaggiatore AGT {{id}} · livello {{tier}}',
-  iamStatusAvailable: 'L’accesso AGT è attivo: i membri possono accedere con il loro account AGT.',
-  iamStatusOff: 'L’accesso AGT è disattivato.',
-  iamStatusMissing: 'L’accesso AGT è attivo ma non disponibile. Manca: {{missing}}.',
   backupArticles: 'Articoli',
   membersIntro: 'I membri accedono al sito pubblico. I reporter scrivono articoli, gli editor li approvano e li pubblicano, e i caporedattori guidano la redazione. Un membro legge gli articoli del suo livello di sicurezza o inferiori. Qui crei i membri locali, con nome utente e password. I membri AGT vengono creati al primo accesso AGT, e AGT IAM ne stabilisce nome, ruolo e livello di sicurezza.',
   memberDisplayNameHelp: 'La firma degli articoli di questo membro. Da 1 a 42 caratteri, unico senza distinguere maiuscole e minuscole.',
   memberSecurityLevelHelp: 'Il membro legge gli articoli di questo livello o inferiori.',
   confirmDeleteMember: 'Eliminare {{name}}? Le sessioni terminano. Gli articoli restano, con il nome come firma. Questa operazione è irreversibile.',
-  memberManagedByIam: 'AGT IAM stabilisce nome, ruolo, livello di sicurezza e password di questo membro: puoi solo attivarlo, disattivarlo o eliminarlo.',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.it,
   ...CORE_ADMIN_TRANSLATIONS.it,
 };
 
@@ -815,18 +786,13 @@ const th: AdminTranslations = {
   articleFilterAll: 'ทั้งหมดยกเว้นฉบับร่าง',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'ไม่มีบทความที่นี่',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'รหัสนักเดินทาง AGT {{id}} · ระดับ {{tier}}',
-  iamStatusAvailable: 'การเข้าสู่ระบบด้วย AGT เปิดอยู่: สมาชิกเข้าสู่ระบบด้วยบัญชี AGT ได้',
-  iamStatusOff: 'การเข้าสู่ระบบด้วย AGT ปิดอยู่',
-  iamStatusMissing: 'การเข้าสู่ระบบด้วย AGT เปิดอยู่แต่ใช้งานไม่ได้ ยังขาด: {{missing}}',
   backupArticles: 'บทความ',
   membersIntro: 'สมาชิกลงชื่อเข้าใช้ในเว็บไซต์สาธารณะ ผู้สื่อข่าวเขียนบทความ บรรณาธิการอนุมัติและเผยแพร่บทความด้วย และบรรณาธิการบริหารดูแลกองบรรณาธิการ สมาชิกอ่านบทความที่อยู่ในระดับความปลอดภัยของตนหรือต่ำกว่า คุณสร้างสมาชิกในเครื่องได้ที่นี่ ด้วยชื่อผู้ใช้และรหัสผ่าน สมาชิก AGT จะถูกสร้างเมื่อลงชื่อเข้าใช้ AGT ครั้งแรก และ AGT IAM กำหนดชื่อ บทบาท และระดับความปลอดภัยของพวกเขา',
   memberDisplayNameHelp: 'ชื่อผู้เขียนในบทความของสมาชิกนี้ 1–42 อักขระ ห้ามซ้ำโดยไม่คำนึงถึงตัวพิมพ์',
   memberSecurityLevelHelp: 'สมาชิกอ่านบทความในระดับนี้หรือต่ำกว่า',
   confirmDeleteMember: 'ลบ {{name}} หรือไม่ เซสชันจะสิ้นสุด บทความยังคงอยู่โดยใช้ชื่อนี้เป็นผู้เขียน การดำเนินการนี้ย้อนกลับไม่ได้',
-  memberManagedByIam: 'AGT IAM กำหนดชื่อ บทบาท ระดับความปลอดภัย และรหัสผ่านของสมาชิกนี้ คุณทำได้เพียงเปิดใช้งาน ปิดใช้งาน หรือลบ',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.th,
   ...CORE_ADMIN_TRANSLATIONS.th,
 };
 
@@ -933,18 +899,13 @@ const zh: AdminTranslations = {
   articleFilterAll: '除草稿外全部',
   articleFilterCount: '{{label}}（{{count}}）',
   noAdminArticles: '这里没有文章。',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'AGT 旅行者 ID {{id}} · 级别 {{tier}}',
-  iamStatusAvailable: 'AGT 登录已开启：成员可以使用 AGT 账户登录。',
-  iamStatusOff: 'AGT 登录已关闭。',
-  iamStatusMissing: 'AGT 登录已开启但不可用。缺少：{{missing}}。',
   backupArticles: '文章',
   membersIntro: '成员在公共网站上登录。记者撰写文章，编辑还会审核并发布文章，主编负责管理编辑部。成员可以阅读不高于其安全级别的文章。你可以在这里用用户名和密码创建本地成员。AGT 成员在首次 AGT 登录时创建，其名称、角色和安全级别由 AGT IAM 设定。',
   memberDisplayNameHelp: '此成员文章的署名。1–42 个字符，不区分大小写且不能重复。',
   memberSecurityLevelHelp: '成员可以阅读不高于此级别的文章。',
   confirmDeleteMember: '删除 {{name}}？其会话将结束。其文章会保留，并以其名称署名。此操作无法撤销。',
-  memberManagedByIam: '此成员的名称、角色、安全级别和密码由 AGT IAM 设定：你只能启用、停用或删除该成员。',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.zh,
   ...CORE_ADMIN_TRANSLATIONS.zh,
 };
 
@@ -1051,18 +1012,13 @@ const hi: AdminTranslations = {
   articleFilterAll: 'ड्राफ़्ट को छोड़कर सभी',
   articleFilterCount: '{{label}} ({{count}})',
   noAdminArticles: 'यहाँ कोई लेख नहीं है।',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'AGT ट्रैवलर ID {{id}} · स्तर {{tier}}',
-  iamStatusAvailable: 'AGT साइन इन चालू है: सदस्य अपने AGT खाते से साइन इन कर सकते हैं।',
-  iamStatusOff: 'AGT साइन इन बंद है।',
-  iamStatusMissing: 'AGT साइन इन चालू है पर उपलब्ध नहीं है। कमी: {{missing}}।',
   backupArticles: 'लेख',
   membersIntro: 'सदस्य सार्वजनिक साइट पर साइन इन करते हैं। रिपोर्टर लेख लिखते हैं, संपादक उन्हें स्वीकृत और प्रकाशित भी करते हैं, और मुख्य संपादक न्यूज़रूम संभालते हैं। सदस्य अपने सुरक्षा स्तर या उससे नीचे के लेख पढ़ता है। यहाँ आप उपयोगकर्ता नाम और पासवर्ड के साथ स्थानीय सदस्य बनाते हैं। AGT सदस्य अपने पहले AGT साइन-इन पर बनते हैं, और AGT IAM उनका नाम, भूमिका और सुरक्षा स्तर तय करता है।',
   memberDisplayNameHelp: 'इस सदस्य के लेखों का लेखक नाम। 1–42 वर्ण, बड़े-छोटे अक्षरों को अनदेखा करते हुए अद्वितीय।',
   memberSecurityLevelHelp: 'सदस्य इस स्तर या उससे नीचे के लेख पढ़ता है।',
   confirmDeleteMember: '{{name}} को हटाएँ? उनके सत्र समाप्त हो जाएँगे। उनके लेख उनके नाम के साथ बने रहेंगे। इसे पूर्ववत नहीं किया जा सकता।',
-  memberManagedByIam: 'AGT IAM इस सदस्य का नाम, भूमिका, सुरक्षा स्तर और पासवर्ड तय करता है: आप केवल इसे सक्रिय, निष्क्रिय या हटा सकते हैं।',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.hi,
   ...CORE_ADMIN_TRANSLATIONS.hi,
 };
 
@@ -1169,18 +1125,13 @@ const ja: AdminTranslations = {
   articleFilterAll: '下書き以外すべて',
   articleFilterCount: '{{label}}（{{count}}）',
   noAdminArticles: 'ここに記事はありません。',
-  memberAgt: 'AGT',
-  memberAgtDetails: 'AGT トラベラー ID {{id}} · ティア {{tier}}',
-  iamStatusAvailable: 'AGT サインインはオンです。メンバーは AGT アカウントでサインインできます。',
-  iamStatusOff: 'AGT サインインはオフです。',
-  iamStatusMissing: 'AGT サインインはオンですが利用できません。不足: {{missing}}。',
   backupArticles: '記事',
   membersIntro: 'メンバーは公開サイトでサインインします。記者が記事を書き、編集者は記事の承認と公開も行い、編集長は編集部を管理します。メンバーは自分のセキュリティレベル以下の記事を読めます。ここでは、ユーザー名とパスワードでローカルメンバーを作成します。AGT メンバーは最初の AGT サインイン時に作成され、名前、役割、セキュリティレベルは AGT IAM が設定します。',
   memberDisplayNameHelp: 'このメンバーの記事の署名です。1～42 文字で、大文字と小文字を区別せずに一意である必要があります。',
   memberSecurityLevelHelp: 'メンバーはこのレベル以下の記事を読めます。',
   confirmDeleteMember: '{{name}} を削除しますか？セッションは終了します。記事はその名前を署名として残ります。元に戻せません。',
-  memberManagedByIam: 'このメンバーの名前、役割、セキュリティレベル、パスワードは AGT IAM が設定します。有効化、無効化、削除のみ行えます。',
   // Last, so that TypeScript refuses a string here that would replace one of the core's.
+  ...AGT_SIGN_IN_ADMIN_TRANSLATIONS.ja,
   ...CORE_ADMIN_TRANSLATIONS.ja,
 };
 

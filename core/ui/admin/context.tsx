@@ -52,7 +52,7 @@ export interface ImagesAdmin<P extends CoreTranslations> {
 /** What an app tells the dashboard about itself; the rest is the same in every app. */
 export interface AdminDefinition<T extends CoreAdminTranslations = CoreAdminTranslations, P extends CoreTranslations = CoreTranslations,
   S extends DisplaySettings = DisplaySettings> {
-  /** The start of a downloaded file's name when the server sends none, such as `agt-example`. */
+  /** The app's package name, such as `agt-example`: its variables and downloaded files are named after it. */
   slug: string;
   productName: (pt: P) => string;
   /** The environment variable of the setup password (AUTH-5). */

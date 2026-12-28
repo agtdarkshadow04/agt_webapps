@@ -1,20 +1,20 @@
-/** AGT sign-in as a way to sign in (IAM-6 to IAM-8): its route, its status, and what it keeps about its members. */
-import { setAudit } from '@agt/core/server/audit';
-import { HttpError } from '@agt/core/server/http';
-import { answerSignIn } from '@agt/core/server/memberSession';
-import { memberSchemas } from '@agt/core/server/memberSchemas';
-import { MemberAuthService } from '@agt/core/server/members';
-import type { MembersApp, SignInMethod } from '@agt/core/server/members';
-import { route } from '@agt/core/server/route';
-import type { RouteDefinition } from '@agt/core/server/route';
+/** AGT sign-in as a way to sign in (IAM-6 to IAM-8): its routes, its status, and what the Admin sees of its members. */
 import { Type } from '@sinclair/typebox';
 import { errorsOf } from '@agt/core/lib/validation';
-import { iamCredentialError } from '../src/lib/validation';
-import type { AppContext } from './context';
-import { IamClient, iamDisabled, iamStatus, iamUnavailable } from './iam';
-import type { IamTraveller, IamVerifier } from './iam';
-import { agtAccount, agtMemberId, saveAgtAccount } from './repository';
-import { IamLoginSchema, IamStatusSchema } from './schemas';
+import { setAudit } from '@agt/core/server/audit';
+import { HttpError } from '@agt/core/server/http';
+import { RememberMeSchema, memberSchemas } from '@agt/core/server/memberSchemas';
+import { answerSignIn } from '@agt/core/server/memberSession';
+import { MemberAuthService } from '@agt/core/server/members';
+import type { SignInApp, SignInMethod } from '@agt/core/server/members';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
+import { AGT_ACCOUNT, iamCredentialError } from '../lib/agtSignIn';
+import { agtAccount, agtMemberId, saveAgtAccount } from './accounts';
+import { IamClient, iamDisabled, iamUnavailable } from './client';
+import type { IamTraveller, IamVerifier } from './client';
+import type { AgtSignInContext } from './config';
+import { IamStatusSchema, iamMissingName, iamStatus } from './status';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -23,8 +23,16 @@ declare module 'fastify' {
   }
 }
 
-export const AGT_SIGN_IN: SignInMethod<AppContext> = {
-  source: 'agt_iam',
+const IamLoginSchema = Type.Object({
+  travellerName: Type.String({ minLength: 1, maxLength: 42, description: 'Sent to AGT IAM unchanged, never trimmed (IAM-6).' }),
+  password: Type.String({ minLength: 1, maxLength: 42 }),
+  rememberMe: RememberMeSchema,
+}, { additionalProperties: false });
+
+/** AGT sign-in for the `signInMethods` of an app with members. */
+export const agtSignInMethod = <Context extends AgtSignInContext>(): SignInMethod<Context> => ({
+  source: AGT_ACCOUNT,
+  enabledBy: 'iam.enabled',
   available: (context) => iamStatus(context).available,
   managedElsewhere: () => new HttpError(409, 'managed_by_iam', 'AGT IAM manages this member\'s name, password, role and security level.'),
   adminFields: {
@@ -37,10 +45,18 @@ export const AGT_SIGN_IN: SignInMethod<AppContext> = {
       return account ? { agtTravellerId: account.travellerId, iamPermission: account.permission } : {};
     },
   },
-};
+  routes,
+  logWarnings: (log, context) => {
+    const { enabled, available, missing } = iamStatus(context);
+    if (!enabled || available) return;
+    // Names what is missing, never a value.
+    const names = missing.map((item) => iamMissingName(context.config.app, item));
+    log.warn({ source: 'config', missing: names }, `AGT sign-in is on but not available: set ${names.join(', ')}.`);
+  },
+});
 
 /** IAM-6 steps 1 and 2: the shared rules first, then AGT IAM's word. */
-export async function verifyTraveller(context: AppContext, travellerName: string, password: string, iam: IamVerifier): Promise<IamTraveller> {
+async function verifyTraveller(context: AgtSignInContext, travellerName: string, password: string, iam: IamVerifier): Promise<IamTraveller> {
   // The shared rule (FE-6): 1–42 code points, no control characters; never trimmed.
   const problems = errorsOf(iamCredentialError(travellerName, 'travellerName'), iamCredentialError(password, 'password'));
   if (problems.length > 0) throw new HttpError(400, 'validation_failed', problems[0].message, problems);
@@ -50,7 +66,7 @@ export async function verifyTraveller(context: AppContext, travellerName: string
   return iam.verify(travellerName, password);
 }
 
-export function iamRoutes(app: MembersApp<AppContext>, context: AppContext): RouteDefinition[] {
+function routes<Context extends AgtSignInContext>(app: SignInApp<Context>, context: Context): RouteDefinition[] {
   const members = new MemberAuthService(app, context);
   return [
     route({
@@ -67,7 +83,7 @@ export function iamRoutes(app: MembersApp<AppContext>, context: AppContext): Rou
           error: (message: string) => request.log.error({ source: 'auth' }, message),
           warn: (message: string) => request.log.warn({ source: 'auth' }, message),
         };
-        request.iamTraveller = await verifyTraveller(context, body.travellerName, body.password, new IamClient(context, log));
+        request.iamTraveller = await verifyTraveller(context, body.travellerName, body.password, new IamClient(context, app.title, log));
       },
       schema: { body: IamLoginSchema, response: { 200: memberSchemas(app.members).Session } },
       handler: async (request, reply) => {
@@ -75,7 +91,7 @@ export function iamRoutes(app: MembersApp<AppContext>, context: AppContext): Rou
         // The Admin may have turned it off while AGT IAM was answering.
         if (!iamStatus(context).available) throw iamUnavailable();
         const signedIn = members.completeSignIn({
-          source: AGT_SIGN_IN.source, memberId: agtMemberId(context.db, traveller.travellerId), displayName: traveller.travellerName,
+          source: AGT_ACCOUNT, memberId: agtMemberId(context.db, traveller.travellerId), displayName: traveller.travellerName,
           role: traveller.role, securityLevel: traveller.securityLevel, maxSeconds: traveller.expiresInSeconds,
         }, (memberId) => saveAgtAccount(context.db, memberId, traveller.travellerId, traveller.permission), request.body.rememberMe);
         // LOG-14: "AGT sign-in" and nothing more (IAM-6), plus Remember me when chosen (MEM-11).

@@ -35,7 +35,7 @@ import { clearNotices } from '@agt/core/lib/notices';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { SignInPage } from '@agt/core/ui/SignInPage';
 import { useMemberSession } from '@agt/core/ui/useMemberSession';
-import { agtAccounts, agtSignIn } from './components/agtAccount';
+import { agtAccounts, agtSignIn } from '@agt/agt-sign-in/ui/agtAccount';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** Used until `GET /api/settings/public` answers, and if it fails: the defaults of `EDITABLE_SETTINGS`. */

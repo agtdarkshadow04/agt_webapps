@@ -67,7 +67,7 @@ export default defineConfig({
   webServer: [
     // The fake AGT IAM the app's AGT sign-in calls (iam.spec.ts, IAM-11).
     {
-      command: 'node tests/e2e/fake-iam.ts',
+      command: 'node ../../libraries/agt-sign-in/testing/fake-iam.ts',
       url: `http://127.0.0.1:${E2E_IAM_PORT}/health`,
       reuseExistingServer: false,
       env: { FAKE_IAM_PORT: String(E2E_IAM_PORT), FAKE_IAM_API_KEY: E2E_IAM_API_KEY, PATH: process.env.PATH ?? '' },

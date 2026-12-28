@@ -32,29 +32,6 @@ export function cancelPendingDiscordMessages(db: Db, reason: string): void {
   db.prepare("UPDATE discord_outbox SET status = 'failed', last_error = ?, updated_at = ? WHERE status = 'pending'").run(reason, now());
 }
 
-// ---------------------------------------------------------------- AGT accounts (spec §9.5); their members are the core's
-
-/** The member an AGT traveller ID belongs to (IAM-7), or null before their first sign-in. */
-export function agtMemberId(db: Db, travellerId: string): string | null {
-  const row = db.prepare('SELECT member_id FROM agt_accounts WHERE traveller_id = ?').get(travellerId) as { member_id: string } | undefined;
-  return row?.member_id ?? null;
-}
-
-export function agtAccount(db: Db, memberId: string): { travellerId: string; permission: string } | null {
-  const row = db.prepare('SELECT traveller_id, permission FROM agt_accounts WHERE member_id = ?').get(memberId) as
-    { traveller_id: string; permission: string } | undefined;
-  return row ? { travellerId: row.traveller_id, permission: row.permission } : null;
-}
-
-/** Records a sign-in: the member's AGT traveller ID, and their tier, which may have changed. */
-export function saveAgtAccount(db: Db, memberId: string, travellerId: string, permission: string): void {
-  assertDataWrite('saveAgtAccount()');
-  const at = now();
-  db.prepare(`INSERT INTO agt_accounts (member_id, traveller_id, permission, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT (member_id) DO UPDATE SET permission = excluded.permission, updated_at = excluded.updated_at`)
-    .run(memberId, travellerId, permission, at, at);
-}
-
 // ---------------------------------------------------------------- categories (#7, plan §5.3)
 
 interface CategoryRow { id: string; name: string; position: number; active: number; version: number; articles?: number }

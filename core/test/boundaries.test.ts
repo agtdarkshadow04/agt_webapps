@@ -1,31 +1,42 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
-// The core never depends on an app and never names one: apps are built on the core, not the other way round.
+// Apps are built on the libraries and the core, and the libraries on the core, never the other way round. Neither names
+// an app.
 
-const CORE = path.resolve('.');
-const files = ['lib', 'server', 'ui'].flatMap((folder) => readdirSync(folder, { recursive: true, encoding: 'utf8' })
-  .map((name) => path.join(folder, name))).filter((name) => /\.(ts|tsx|sql|css)$/.test(name));
-const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
-const apps = readdirSync('../apps', { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+const foldersIn = (folder: string) => (existsSync(folder) ? readdirSync(folder, { withFileTypes: true }) : [])
+  .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+const apps = foldersIn('../apps');
+const parts = ['.', ...foldersIn('../libraries').map((name) => path.join('../libraries', name))];
+
+const filesOf = (part: string) => ['lib', 'server', 'ui'].map((folder) => path.join(part, folder)).filter((folder) => existsSync(folder))
+  .flatMap((folder) => readdirSync(folder, { recursive: true, encoding: 'utf8' }).map((name) => path.join(folder, name)))
+  .filter((name) => /\.(ts|tsx|sql|css)$/.test(name));
 
 const importsOf = (text: string) =>
   [...text.matchAll(/(?:\bfrom\s+|\bimport\s*\(?\s*)'([^']+)'/g)].map((match) => match[1]);
 
-describe('core boundaries', () => {
-  it('imports only its own files, Node.js and its declared packages', () => {
-    assert.ok(files.length > 0);
-    for (const file of files) {
-      for (const source of importsOf(readFileSync(file, 'utf8'))) {
-        if (source.startsWith('.')) {
-          const target = path.resolve(path.dirname(file), source);
-          assert.ok(target.startsWith(`${CORE}${path.sep}`), `${file} imports ${source}, outside the core`);
-        } else if (!isBuiltin(source)) {
-          const name = source.split('/').slice(0, source.startsWith('@') ? 2 : 1).join('/');
-          assert.ok(name in dependencies, `${file} imports ${name}, which core/package.json does not list`);
+describe('the boundaries of the core and the libraries', () => {
+  it('imports only its own files, Node.js and its declared packages; of the suite, a library only the core', () => {
+    for (const part of parts) {
+      const root = path.resolve(part);
+      const files = filesOf(part);
+      assert.ok(files.length > 0, part);
+      const { dependencies } = JSON.parse(readFileSync(path.join(part, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
+      const suite = Object.keys(dependencies).filter((name) => name.startsWith('@agt/'));
+      assert.deepEqual(suite, part === '.' ? [] : ['@agt/core'], part);
+      for (const file of files) {
+        for (const source of importsOf(readFileSync(file, 'utf8'))) {
+          if (source.startsWith('.')) {
+            const target = path.resolve(path.dirname(file), source);
+            assert.ok(target.startsWith(`${root}${path.sep}`), `${file} imports ${source}, outside its package`);
+          } else if (!isBuiltin(source)) {
+            const name = source.split('/').slice(0, source.startsWith('@') ? 2 : 1).join('/');
+            assert.ok(name in dependencies, `${file} imports ${name}, which its package.json does not list`);
+          }
         }
       }
     }
@@ -33,7 +44,7 @@ describe('core boundaries', () => {
 
   it('names no app', () => {
     assert.ok(apps.length > 0);
-    for (const file of files) {
+    for (const file of parts.flatMap(filesOf)) {
       const text = readFileSync(file, 'utf8');
       for (const app of apps) {
         const words = app.split('-').join('[-_ ]');

@@ -4,14 +4,13 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { ConfigError } from '@agt/core/server/config';
-import { parseConfigText, resolveConfig } from '../config';
-import { IamClient, parseExpiresIn } from '../iam';
 import { logStartup } from '@agt/core/server/startup';
-import { DISPATCH } from '../app';
-import { CSRF, MEMBER_SESSION_COOKIE, cookieFrom, createTestServer, setupAdmin } from './helpers';
-import type { TestServer } from './helpers';
+import { IamClient, parseExpiresIn } from '../server/client';
+import { publicAgtSignIn } from '../server/status';
+import { CSRF, EXAMPLE, MEMBER_SESSION_COOKIE, cookieFrom, createTestServer, readConfig, setupAdmin } from './fixtures/exampleApp';
+import type { TestServer } from './fixtures/exampleApp';
 
-// AGT sign-in (#6, spec §9.5: IAM-1..IAM-11) against a fake AGT IAM on a loopback port. Never a real AGT IAM.
+// AGT sign-in (spec §9.5: IAM-1..IAM-11) against a fake AGT IAM on a loopback port. Never a real AGT IAM.
 
 const API_KEY = 'fake-iam-api-key-0123';
 /** Quotes, commas, `+` and `\` are allowed and sent unchanged (IAM-6). */
@@ -81,7 +80,7 @@ beforeEach(() => {
 const servers: TestServer[] = [];
 after(async () => { for (const server of servers) await server.close(); });
 
-const iamConfig = (extra = '') => `iam:\n  enabled: true\n  baseUrl: ${iamUrl}\n  appId: app07\n  timeoutSeconds: 1\n  roleMap:\n    WRITE: Reporter\n    SUBADMIN1: Editor\n    SUBADMIN2: Editor\n    ADMIN: Chief Editor\n${extra}`;
+const iamConfig = (extra = '') => `iam:\n  enabled: true\n  baseUrl: ${iamUrl}\n  appId: app07\n  timeoutSeconds: 1\n  roleMap:\n    WRITE: Writer\n    SUBADMIN1: Editor\n    ADMIN: Editor\n${extra}`;
 
 async function server(options: { config?: string; apiKey?: string | null } = {}) {
   const created = await createTestServer({ config: options.config ?? iamConfig(), iamApiKey: options.apiKey === undefined ? API_KEY : options.apiKey });
@@ -135,7 +134,7 @@ describe('AGT sign-in through the app (IAM-6, IAM-7)', () => {
     travellers[0].permission = 'ADMIN';
     travellers[0].name = 'Atlas Renamed';
     const second = await signIn(test, 'atlas renamed');
-    assert.equal(second.json().role, 'Chief Editor');
+    assert.equal(second.json().role, 'Editor');
     assert.equal(second.json().username, 'Atlas Renamed');
     assert.equal(second.json().id, first.json().id, 'found again by traveller ID');
     assert.equal((await session(test, keep)).statusCode, 401, 'a changed role ends the other sessions');
@@ -234,7 +233,7 @@ describe('AGT sign-in through the app (IAM-6, IAM-7)', () => {
     const disabled = await signIn(off, 'Atlas Walker');
     assert.equal(disabled.statusCode, 403);
     assert.equal(disabled.json().error, 'iam_disabled');
-    assert.deepEqual((await off.app.inject({ method: 'GET', url: '/api/settings/public' })).json().iam, { signIn: false });
+    assert.deepEqual(publicAgtSignIn(off.context), { signIn: false });
 
     const noKey = await server({ apiKey: null });
     const unavailable = await signIn(noKey, 'Atlas Walker');
@@ -246,7 +245,7 @@ describe('AGT sign-in through the app (IAM-6, IAM-7)', () => {
     assert.equal(calls.length, 0);
 
     const on = await server();
-    assert.deepEqual((await on.app.inject({ method: 'GET', url: '/api/settings/public' })).json().iam, { signIn: true, url: iamUrl }, 'IAM-10');
+    assert.deepEqual(publicAgtSignIn(on.context), { signIn: true, url: iamUrl }, 'IAM-10');
   });
 
   it('switching iam.enabled off ends every AGT member\'s session, and refuses them while unavailable (IAM-8)', async () => {
@@ -343,6 +342,7 @@ describe('AGT IAM\'s answers (IAM-4, IAM-5)', () => {
       assert.equal(response.statusCode, status, response.body);
       assert.equal(response.json().error, code);
       assert.equal((test.context.db.prepare('SELECT count(*) AS n FROM members').get() as { n: number }).n, 0);
+      if (code === 'app_access_denied') assert.deepEqual(response.json().params, { app: 'AGT Example' }, 'names the app for the translated text');
       if (status >= 502 || status === 503) assert.ok(serverErrors(test).length > 0, 'a server-log error');
     });
   }
@@ -394,7 +394,7 @@ describe('the IAM client and its configuration (IAM-1, IAM-2, IAM-4)', () => {
   });
 
   it('accepts only https:// base URLs, or http:// to a loopback host, without credentials, query or fragment', () => {
-    const resolve = (baseUrl: string) => resolveConfig(parseConfigText(`iam:\n  baseUrl: "${baseUrl}"\n`), null, 'config.yaml', '/tmp');
+    const resolve = (baseUrl: string) => readConfig(`iam:\n  baseUrl: "${baseUrl}"\n`);
     for (const good of ['https://iam.example.org', 'https://iam.example.org/base/', 'http://127.0.0.1:4182', 'http://localhost:1', 'http://[::1]:8080']) {
       assert.equal(resolve(good).iam.baseUrl, good);
     }
@@ -404,14 +404,14 @@ describe('the IAM client and its configuration (IAM-1, IAM-2, IAM-4)', () => {
   });
 
   it('refuses unknown roles in roleMap and defaultRole', () => {
-    assert.throws(() => parseConfigText('iam:\n  defaultRole: Admin\n'), ConfigError);
-    assert.throws(() => parseConfigText('iam:\n  roleMap:\n    ADMIN: Admin\n'), ConfigError);
+    assert.throws(() => readConfig('iam:\n  defaultRole: Admin\n'), ConfigError);
+    assert.throws(() => readConfig('iam:\n  roleMap:\n    ADMIN: Admin\n'), ConfigError);
   });
 
   it('logs only the status and IAM\'s code of a refusal', async () => {
     const errors: string[] = [];
-    const config = resolveConfig(parseConfigText(iamConfig()), null, 'config.yaml', '/tmp');
-    const client = new IamClient({ config, iamApiKey: API_KEY }, { error: (message) => errors.push(message), warn: (message) => errors.push(message) });
+    const config = readConfig(iamConfig());
+    const client = new IamClient({ config, iamApiKey: API_KEY }, 'AGT Example', { error: (message) => errors.push(message), warn: (message) => errors.push(message) });
     canned = (response) => response.writeHead(401, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'INVALID_API_KEY', message: 'secret detail', travellerFound: 'Atlas Walker' }));
     await assert.rejects(client.verify('Atlas Walker', PASSWORD));
     assert.equal(errors.length, 1);
@@ -425,9 +425,9 @@ describe('the startup warning (IAM-1)', () => {
     const test = await server({ config: 'iam:\n  enabled: true\n  appId: app07\n', apiKey: null });
     const warnings: { data: Record<string, unknown>; message: string }[] = [];
     const log = { info: () => {}, warn: (data: Record<string, unknown>, message: string) => warnings.push({ data, message }) };
-    logStartup(log as never, DISPATCH, test.context, { migrations: [], logMigrations: [], address: 'http://127.0.0.1:8084' });
+    logStartup(log as never, EXAMPLE, test.context, { migrations: [], logMigrations: [], address: 'http://127.0.0.1:8084' });
     const warning = warnings.find((entry) => entry.message.startsWith('AGT sign-in'))!;
-    assert.equal(warning.message, 'AGT sign-in is on but not available: set iam.baseUrl, AGT_DISPATCH_IAM_API_KEY.');
+    assert.equal(warning.message, 'AGT sign-in is on but not available: set iam.baseUrl, AGT_EXAMPLE_IAM_API_KEY.');
     assert.equal(warning.data.source, 'config');
   });
 });

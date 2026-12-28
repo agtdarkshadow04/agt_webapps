@@ -21,7 +21,7 @@ import { defineSettings } from '../server/settings';
 import { LOG_SETTINGS, siteSettings } from '../server/config';
 import { EXAMPLE } from './fixtures/exampleApp';
 import type { ExampleContext } from './fixtures/exampleApp';
-import { NOTES, closeNotes, openNotes, settings } from './fixtures/notesApp';
+import { NOTES, closeNotes, openNotes } from './fixtures/notesApp';
 
 const PASSWORD = 'member password 1234';
 const CSRF = { 'x-agt-request': '1' };
@@ -78,6 +78,27 @@ const MEMBERS: MembersDefinition<ExampleContext> = {
     available: () => badge.on,
     managedElsewhere: () => new HttpError(409, 'managed_by_badge', 'The badge office manages this member.'),
     adminFields: { schema: { badge: Type.String() }, read: (_db, id) => ({ badge: badge.ids.get(id) }) },
+    // Any switch will do.
+    enabledBy: 'uploads.membersManage',
+    routes: (app, context) => [
+      route({
+        method: 'POST', url: '/api/member/badge', auth: 'none', csrf: true, writesData: true,
+        operationId: 'badgeSignIn', tag: 'auth', summary: 'Signs in with a badge.',
+        schema: { body: Type.Object({ badge: Type.String(), role: Type.String() }), response: { 200: Type.Object({ id: Type.String() }) } },
+        handler: async (request, reply) => {
+          const { badge: number, role } = request.body;
+          const id = [...badge.ids].find(([, value]) => value === number)?.[0] ?? null;
+          const signedIn = new MemberAuthService(app, context).completeSignIn(
+            { source: 'badge', memberId: id, displayName: `Badge ${number}`, role, securityLevel: 4, maxSeconds: 60 },
+            (memberId) => {
+              if (number === 'unreadable') throw new Error('The badge cannot be saved');
+              badge.ids.set(memberId, number);
+            },
+          );
+          return answerSignIn(context, request, reply, signedIn);
+        },
+      }),
+    ],
   }],
 };
 
@@ -85,24 +106,7 @@ const PEOPLE: AppDefinition<ExampleContext> = {
   ...EXAMPLE,
   members: MEMBERS,
   onSettingsChange: undefined,
-  routes: (context) => [
-    route({
-      method: 'POST', url: '/api/member/badge', auth: 'none', csrf: true, writesData: true,
-      operationId: 'badgeSignIn', tag: 'auth', summary: 'Signs in with a badge.',
-      schema: { body: Type.Object({ badge: Type.String(), role: Type.String() }), response: { 200: Type.Object({ id: Type.String() }) } },
-      handler: async (request, reply) => {
-        const { badge: number, role } = request.body;
-        const id = [...badge.ids].find(([, value]) => value === number)?.[0] ?? null;
-        const signedIn = new MemberAuthService({ members: MEMBERS, settings }, context).completeSignIn(
-          { source: 'badge', memberId: id, displayName: `Badge ${number}`, role, securityLevel: 4, maxSeconds: 60 },
-          (memberId) => {
-            if (number === 'unreadable') throw new Error('The badge cannot be saved');
-            badge.ids.set(memberId, number);
-          },
-        );
-        return answerSignIn(context, request, reply, signedIn);
-      },
-    }),
+  routes: () => [
     route({
       method: 'GET', url: '/api/greeting', auth: 'viewer', writesData: false,
       operationId: 'greet', tag: 'example', summary: 'Greets the reader.',
@@ -265,6 +269,19 @@ describe('another way to sign in', () => {
     assert.equal((await send('PUT', url, admin, { ...same, isActive: false })).statusCode, 200);
     assert.equal(await status(cookieOf(response)), 401);
     assert.equal((await useBadge('9', 'Writer')).json().error, 'invalid_credentials');
+  });
+
+  it('end their sessions when the setting that switches it on is turned off', async () => {
+    const { send, admin, create, signIn, status, useBadge, cookieOf } = await people();
+    await create('Ana');
+    const local = (await signIn('ana')).cookie;
+    const cookie = cookieOf(await useBadge('off', 'Writer'));
+    const set = (key: string, value: unknown) => send('PUT', '/api/admin/settings', admin, { values: { [key]: value } });
+    await set('site.title', 'Another title');
+    assert.equal(await status(cookie), 200, 'another setting changes nothing');
+    assert.equal((await set('uploads.membersManage', false)).statusCode, 200);
+    assert.equal(await status(cookie), 401);
+    assert.equal(await status(local), 200, 'a local account stays signed in');
   });
 
   it('counts for nothing while it is not available', async () => {

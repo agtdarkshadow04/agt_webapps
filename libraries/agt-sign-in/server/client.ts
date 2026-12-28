@@ -1,33 +1,17 @@
 /**
- * AGT sign-in through AGT IAM (spec §9.5, #6), ported from the HTF Operations Log, with security levels (MEM-2). `IamClient` is the only code in the app
- * that makes an outbound request (IAM-2, the SEC-14 exception), and only to `iam.baseUrl` while `iam.enabled` is on.
- * It sends the traveller's name and password once (IAM-3), never stores, logs or returns them or AGT IAM's token
- * (IAM-9), and never retries.
+ * Asking AGT IAM who a traveller is (spec §9.5). `IamClient` is the only code of AGT sign-in that makes an outbound
+ * request (IAM-2, the SEC-14 exception), and only to `iam.baseUrl` while `iam.enabled` is on. It sends the
+ * traveller's name and password once (IAM-3), never stores, logs or returns them or AGT IAM's token (IAM-9), and never
+ * retries.
  */
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
-import type { IamStatus } from '../src/lib/api';
-import { fieldError } from '../src/lib/errors';
-import type { AppContext } from './context';
-import { setting } from './context';
+import { fieldErrorText } from '@agt/core/lib/errors';
 import { HttpError } from '@agt/core/server/http';
 import { invalidCredentials } from '@agt/core/server/members';
-
-/** Whether AGT sign-in is on and configured (IAM-1). */
-export function iamStatus(context: Pick<AppContext, 'config' | 'iamApiKey' | 'db'>, enabled?: boolean): IamStatus {
-  const { iam } = context.config;
-  const missing: IamStatus['missing'] = [];
-  if (!iam.baseUrl) missing.push('baseUrl');
-  if (!iam.appId) missing.push('appId');
-  if (!context.iamApiKey) missing.push('apiKey');
-  const on = enabled ?? setting(context as AppContext, 'iam.enabled');
-  return { enabled: on, available: on && missing.length === 0, missing };
-}
-
-/** Where the operator sets a missing item (IAM-1). */
-export const iamMissingName = (missing: IamStatus['missing'][number]): string =>
-  missing === 'apiKey' ? 'AGT_DISPATCH_IAM_API_KEY' : `iam.${missing}`;
+import { AGT_SIGN_IN_TRANSLATIONS } from '../lib/translations';
+import type { IamConfig } from './config';
 
 /** A traveller AGT IAM authenticated and authorized for this app (IAM-4). */
 export interface IamTraveller {
@@ -86,7 +70,7 @@ export function iamDisabled(): HttpError {
 
 const badGateway = () => new HttpError(502, 'iam_bad_gateway', 'The AGT sign-in service answered unexpectedly. Try again later.');
 const timedOut = () => new HttpError(504, 'iam_timeout', 'The AGT sign-in service did not answer in time. Try again later.');
-const accessDenied = () => new HttpError(403, 'app_access_denied', 'Your AGT account is not authorized for AGT Dispatch.');
+const accessDenied = (app: string) => new HttpError(403, 'app_access_denied', `Your AGT account is not authorized for ${app}.`, undefined, { app });
 
 /**
  * IAM-4: the leading integer of `metadata.expiresIn` and its unit (`s`, `m`, `h`, `d`; none means seconds), so
@@ -153,7 +137,9 @@ const isTimeout = (error: unknown) => error instanceof Error && (error.name === 
 /** Calls `POST <iam.baseUrl>/api/v1/auth/verify` (IAM-3) and maps the answer to a traveller or an `HttpError` (IAM-5). */
 export class IamClient implements IamVerifier {
   constructor(
-    private readonly context: Pick<AppContext, 'config' | 'iamApiKey'>,
+    private readonly context: { config: { iam: IamConfig }; iamApiKey: string | null },
+    /** The app's name, for a traveller who may not use it. */
+    private readonly title: string,
     private readonly log: IamLog,
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
@@ -199,8 +185,9 @@ export class IamClient implements IamVerifier {
     }
     if (status === 401 && (code === undefined || CREDENTIAL_CODES.has(code))) throw invalidCredentials();
     if (status === 400 && code === 'INVALID_IDENTIFIER_FORMAT') {
-      const error = fieldError('travellerName', 'email_not_allowed', 'The Traveller Name');
-      throw new HttpError(400, 'validation_failed', error.message, [error]);
+      const code = 'email_not_allowed';
+      const message = fieldErrorText({ code, message: '' }, 'The Traveller Name', AGT_SIGN_IN_TRANSLATIONS.en);
+      throw new HttpError(400, 'validation_failed', message, [{ field: 'travellerName', code, message }]);
     }
     if (status === 400 && code === 'MISSING_APP_ID') {
       this.log.error('AGT IAM refused this app (400 MISSING_APP_ID): check iam.appId.');
@@ -232,7 +219,7 @@ export class IamClient implements IamVerifier {
       throw badGateway();
     }
     const permission = typeof authorization?.permissionAssigned === 'string' ? authorization.permissionAssigned.trim() : '';
-    if (authorization?.isAuthorized !== true || !permission || permission.toUpperCase() === 'NOACCESS') throw accessDenied();
+    if (authorization?.isAuthorized !== true || !permission || permission.toUpperCase() === 'NOACCESS') throw accessDenied(this.title);
     const id = body.traveller?.agtTravellerId;
     const rawName = body.traveller?.travellerName;
     const name = typeof rawName === 'string' ? [...rawName.trim()].slice(0, 42).join('') : '';

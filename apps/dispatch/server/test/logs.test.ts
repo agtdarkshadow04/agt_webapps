@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Writable } from 'node:stream';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
+import { AGT_SIGN_IN_SCHEMA } from '@agt/agt-sign-in/server/accounts';
 import { outcomeFor } from '@agt/core/server/audit';
 import { parseConfigText, resolveConfig } from '../config';
 import { SETTINGS } from '../context';
@@ -269,7 +270,7 @@ describe('server log', () => {
       logStartup(logger, DISPATCH, context, { migrations, logMigrations, address: 'http://127.0.0.1:8084' });
       logger.debug('only on stdout');
       const entries = logs.listServer({}, 200).items;
-      assert.equal(entries.filter((entry) => entry.source === 'migrations').length, CORE_MIGRATIONS.length + MIGRATIONS.length + LOG_MIGRATIONS.length);
+      assert.equal(entries.filter((entry) => entry.source === 'migrations').length, CORE_MIGRATIONS.length + AGT_SIGN_IN_SCHEMA.migrations.length + MIGRATIONS.length + LOG_MIGRATIONS.length);
       const startup = entries.find((entry) => entry.source === 'startup')!;
       assert.equal(startup.level, 'info');
       assert.equal(startup.details.version, '9.9.9');

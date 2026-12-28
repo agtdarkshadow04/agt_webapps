@@ -143,8 +143,7 @@ export interface CoreConfig<File extends CoreConfigFile = CoreConfigFile> {
 
 export class ConfigError extends Error {}
 
-/** An environment variable of the app (CFG-2), e.g. `AGT_EXAMPLE_SETUP_PASSWORD`. */
-export const envName = (app: string, name: string): string => `${app.replaceAll('-', '_').toUpperCase()}_${name}`;
+export { envName } from '../lib/names';
 
 /** A cookie of the app (NAME-2), e.g. `agt_example_session`. */
 export const cookieName = (app: string, name: string): string => `${app.replaceAll('-', '_')}_${name}`;

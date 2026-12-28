@@ -29,21 +29,6 @@ export function civilizationNameError(name: string, field = 'name'): FieldError 
   return null;
 }
 
-/** AGT IAM's longest Traveller Name and password (IAM-6). */
-const IAM_CREDENTIAL_MAX = 42;
-
-/**
- * AGT sign-in's Traveller Name or password (IAM-6): 1–42 code points, no control characters (so no CR or LF). Never
- * trimmed: the values go to AGT IAM unchanged.
- */
-export function iamCredentialError(value: string, field: 'travellerName' | 'password'): FieldError | null {
-  const label = field === 'travellerName' ? 'The Traveller Name' : 'The password';
-  if (!value) return fieldError(field, 'required', label);
-  if (lengthOf(value) > IAM_CREDENTIAL_MAX) return fieldError(field, 'too_long', label, { max: IAM_CREDENTIAL_MAX });
-  if (/\p{Cc}/u.test(value)) return fieldError(field, 'invalid_format', label);
-  return null;
-}
-
 // ------------------------------------------------------------------ articles (docs/PLAN.md §5.1; #7)
 
 export const ARTICLE_LIMITS = {

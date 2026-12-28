@@ -1,7 +1,8 @@
 /**
- * Dispatch's error codes and field codes, added to the core's (API-6, I18N-6). The core turns them into text:
+ * Dispatch's error codes and field codes, added to the core's and AGT sign-in's (API-6, I18N-6). The core turns them into text:
  * `errorText()` and `fieldErrorText()` in `@agt/core/lib/errors`.
  */
+import { AGT_SIGN_IN_ERROR_CODES, AGT_SIGN_IN_FIELD_CODES } from '@agt/agt-sign-in/lib/errors';
 import { CORE_ERROR_CODES, CORE_FIELD_CODES, fieldErrorText } from '@agt/core/lib/errors';
 import type { ErrorParams, ErrorTranslations, FieldError as CoreFieldError } from '@agt/core/lib/errors';
 import { getTranslations } from '../translations';
@@ -9,8 +10,7 @@ import { getTranslations } from '../translations';
 /** Every `error` code the public pages can get. */
 export const ERROR_CODES = [
   ...CORE_ERROR_CODES, 'setup_password_missing',
-  // AGT sign-in (spec §9.5).
-  'managed_by_iam', 'iam_disabled', 'iam_unavailable', 'iam_bad_gateway', 'iam_timeout', 'app_access_denied',
+  ...AGT_SIGN_IN_ERROR_CODES,
   // App-specific.
   'revision_open',
   // Civilizations added by hand (#11).
@@ -25,8 +25,7 @@ export const FIELD_CODES = [
   ...CORE_FIELD_CODES,
   // A civilization added by hand that the list has but does not offer (#11).
   'not_offered',
-  // AGT sign-in (IAM-5).
-  'email_not_allowed',
+  ...AGT_SIGN_IN_FIELD_CODES,
 ] as const;
 
 export type FieldCode = (typeof FIELD_CODES)[number];
