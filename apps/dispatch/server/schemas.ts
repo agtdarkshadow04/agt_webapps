@@ -9,7 +9,7 @@
  * still produce the per-field messages.
  */
 import { Type } from '@sinclair/typebox';
-import { RememberMeSchema } from '@agt/core/server/memberSchemas';
+import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { Nullable, Timestamp, Uuid } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 
@@ -34,7 +34,7 @@ export const ErrorBodySchema = Type.Object({
   fields: Type.Optional(Type.Array(FieldErrorSchema, { description: 'Per-field errors, for `validation_failed`.' })),
   params: Type.Optional(Type.Record(Type.String(), Type.Union([Type.String(), Type.Number(), Type.Boolean()]), {
     description: 'Values the translated text needs: `{ retryAfterSeconds }` for `rate_limited` and `maintenance` (with a '
-      + '`Retry-After` header), `{ maxBytes }` for `file_too_large` and `field_too_large`, `{ key }` for `defined_in_config`.',
+      + '`Retry-After` header), `{ maxBytes }` for `file_too_large` and `field_too_large`, `{ key }` for `defined_in_config`, `{ app }` for `app_access_denied`.',
   })),
 }, { description: 'Error response.' });
 
@@ -45,10 +45,7 @@ export const PublicSettingsSchema = Type.Object({
   siteTitle: Type.String(),
   supportUrl: Type.String(),
   publicUrl: Type.Union([Type.String(), Type.Null()], { description: 'The address visitors use (`site.publicUrl`, config file only), or null when unset (CFG-10).' }),
-  iam: Type.Object({
-    signIn: Type.Boolean({ description: 'True while AGT sign-in is on and configured (IAM-1).' }),
-    url: Type.Optional(Type.String({ description: 'AGT IAM\'s address (`iam.baseUrl`), only while `signIn` is true (IAM-10).' })),
-  }),
+  iam: PublicAgtSignInSchema,
   rememberMe: Type.Object({
     enabled: Type.Boolean({ description: 'Whether the sign-in page offers Keep me signed in on this device (MEM-11).' }),
     days: Type.Integer({ description: '`session.rememberMeDays`.' }),
@@ -59,20 +56,6 @@ export const PublicSettingsSchema = Type.Object({
   }),
   embedOrigins: Type.Array(Type.String(), { description: 'The sites that may frame the embed (`embed.allowedOrigins`, config file only, EMB-2): `["*"]` for any site, `[]` for none (#36).' }),
 });
-
-// ------------------------------------------------------------------ AGT sign-in (spec §9.5)
-
-export const IamLoginSchema = Type.Object({
-  travellerName: Type.String({ minLength: 1, maxLength: 42, description: 'Sent to AGT IAM unchanged, never trimmed (IAM-6).' }),
-  password: Type.String({ minLength: 1, maxLength: 42 }),
-  rememberMe: RememberMeSchema,
-}, { additionalProperties: false });
-
-export const IamStatusSchema = Type.Object({
-  enabled: Type.Boolean({ description: 'The effective `iam.enabled` setting.' }),
-  available: Type.Boolean({ description: 'Enabled and configured: members can sign in with their AGT account.' }),
-  missing: Type.Array(Type.Union([Type.Literal('baseUrl'), Type.Literal('appId'), Type.Literal('apiKey')])),
-}, { description: 'AGT sign-in\'s status (IAM-1).' });
 
 // ------------------------------------------------------------------ Discord (#11, plan §7, DSC-5)
 

@@ -25,7 +25,8 @@ describe('the server process (SRV-8)', () => {
   before(async () => {
     await build({
       entryPoints: ['server/index.ts'], bundle: true, platform: 'node', target: 'node26', format: 'esm',
-      alias: { '@agt/core': '../../core' }, packages: 'external', loader: { '.sql': 'text' }, outfile: entry, logLevel: 'silent',
+      alias: { '@agt/core': '../../core', '@agt/agt-sign-in': '../../libraries/agt-sign-in' },
+      packages: 'external', loader: { '.sql': 'text' }, outfile: entry, logLevel: 'silent',
     });
   });
 

@@ -1,9 +1,9 @@
 /**
- * The schema of an app's database (DATA-3, MIG-1). The core and the app each have their own numbered list of
- * migrations, so a new one in either never takes a number of the other. The table `schema_owners` records how far each
- * list has run. The core's list always runs first.
+ * The schema of an app's database (DATA-3, MIG-1). The core, each library with tables and the app have their own
+ * numbered list of migrations, so a new one in either never takes a number of the other. The table `schema_owners`
+ * records how far each list has run. The core's list always runs first, then the libraries', then the app's.
  *
- * A list changes only its own tables, so the order in which the core and an app were updated never matters. Two lists
+ * A list changes only its own tables, so the order in which they were updated never matters. Two lists
  * that create a table of the same name fail on a new database, and so in every test.
  */
 import coreTables from './migrations/core/0001_initial.sql';
@@ -12,11 +12,22 @@ import imageTables from './migrations/core/0003_images.sql';
 import { openSqlite, runMigrations, schemaVersion } from './sqlite';
 import type { Db, Migration } from './sqlite';
 
+/** The tables of a library, such as AGT sign-in, that an app uses. */
+export interface LibrarySchema {
+  /** The library's folder name, by which `schema_owners` knows its list. Never `core` or `app`. */
+  owner: string;
+  /** Its own list. Never edit or renumber a released migration; add a new one. */
+  migrations: Migration[];
+  tables: string[];
+}
+
 export interface AppSchema {
   /** The app's own list. Never edit or renumber a released migration; add a new one. */
   migrations: Migration[];
   /** Every table of the app in a complete database. */
   tables: string[];
+  /** The libraries with tables that the app uses. */
+  libraries?: LibrarySchema[];
   /** For an app that had one list for everything, from before the core. */
   earlier?: {
     /** That list, unchanged: an older database runs the rest of it before it gets separate lists. */
@@ -50,9 +61,14 @@ const CORE_TABLES = ['schema_owners', 'settings', 'admin', 'sessions', 'app_secr
 const SEPARATE_LISTS = 1_000_000;
 
 const last = (migrations: Migration[]): number => migrations[migrations.length - 1]?.version ?? 0;
-const lists = (app: AppSchema, core: Migration[]): [string, Migration[]][] => [['core', core], ['app', app.migrations]];
+const lists = (app: AppSchema, core: Migration[]): [string, Migration[]][] => [
+  ['core', core],
+  ...(app.libraries ?? []).map(({ owner, migrations }): [string, Migration[]] => [owner, migrations]),
+  ['app', app.migrations],
+];
 
-export const expectedTables = (app: AppSchema): string[] => [...CORE_TABLES, ...app.tables];
+export const expectedTables = (app: AppSchema): string[] =>
+  [...CORE_TABLES, ...(app.libraries ?? []).flatMap(({ tables }) => tables), ...app.tables];
 
 export const latestVersions = (app: AppSchema): SchemaVersions =>
   Object.fromEntries(lists(app, CORE_MIGRATIONS).map(([owner, migrations]) => [owner, last(migrations)]));

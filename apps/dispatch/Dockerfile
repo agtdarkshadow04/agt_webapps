@@ -9,9 +9,11 @@ RUN apt-get update \
 WORKDIR /suite
 COPY package.json package-lock.json .npmrc ./
 COPY core/package.json core/
+COPY libraries/agt-sign-in/package.json libraries/agt-sign-in/
 COPY apps/dispatch/package.json apps/dispatch/
 RUN npm ci
 COPY core core
+COPY libraries libraries
 COPY apps/dispatch apps/dispatch
 RUN npm run build --workspace apps/dispatch && npm prune --omit=dev
 

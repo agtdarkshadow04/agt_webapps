@@ -9,7 +9,7 @@ export const E2E_ADMIN = { username: 'e2e-admin', password: 'correct horse batte
 /** Signed-in browser state saved by the setup project. */
 export const ADMIN_STATE = 'tests/e2e/.auth/admin.json';
 export const WIDTHS = [300, 520, 640, 760, 1180];
-/** The fake AGT IAM (tests/e2e/fake-iam.ts) and the API key the app sends it (IAM-11). */
+/** The fake AGT IAM (libraries/agt-sign-in/testing/fake-iam.ts) and the API key the app sends it (IAM-11). */
 export const E2E_IAM_PORT = 4182;
 export const E2E_IAM_API_KEY = 'e2e-iam-api-key-0123';
 /** The fake Discord webhook (tests/e2e/fake-discord.ts) that the staff webhook posts to (DSC-7); announce stays unset. */

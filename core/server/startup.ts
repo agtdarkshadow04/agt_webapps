@@ -107,6 +107,7 @@ export function logStartup<Context extends CoreContext>(
   } else {
     log.warn({ source: 'config' }, `No admin account exists and ${setupVariable} is not set. Set it in .env and restart to create the admin account.`);
   }
+  for (const method of app.members?.signInMethods ?? []) method.logWarnings?.(log, context);
   app.logWarnings?.(log, context);
 
   log.info({

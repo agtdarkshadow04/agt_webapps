@@ -1,8 +1,6 @@
 import type { AdminDefinition } from '@agt/core/ui/admin/context';
-import type { AdminMember } from '@agt/core/lib/members';
-import { formatTranslation } from '@agt/core/lib/translations';
+import { agtAccountsAdmin, agtSignInSettingNotes } from '@agt/agt-sign-in/ui/agtSignInAdmin';
 import { MEMBER_ROLES } from '../lib/api';
-import type { AgtMemberFields } from '../lib/api';
 import { imageUseLabel } from '../lib/imageUses';
 import { settingsStore } from '../lib/settings';
 import type { AppSettings } from '../lib/settings';
@@ -11,7 +9,6 @@ import type { Translations } from '../translations';
 import { ArticlesPanel } from './ArticlesPanel';
 import { CivilizationsPanel } from './CivilizationsPanel';
 import { DiscordPanel } from './DiscordPanel';
-import { IamStatusNote } from './IamStatusNote';
 import { getAdminTranslations } from './i18n';
 import type { AdminTranslations } from './i18n';
 
@@ -36,21 +33,12 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
     texts: (t) => ({
       intro: t.membersIntro, displayNameHelp: t.memberDisplayNameHelp, securityLevelHelp: t.memberSecurityLevelHelp, confirmDelete: t.confirmDeleteMember,
     }),
-    otherAccounts: {
-      agt_iam: {
-        label: (t) => t.memberAgt,
-        managedNote: (t) => t.memberManagedByIam,
-        details: (member, t) => {
-          const { agtTravellerId, iamPermission } = member as AdminMember & AgtMemberFields;
-          return formatTranslation(t.memberAgtDetails, { id: agtTravellerId ?? '', tier: iamPermission ?? '' });
-        },
-      },
-    },
+    otherAccounts: agtAccountsAdmin,
   },
   backupCounts: [
     { key: 'members', label: (t) => t.tabMembers },
     { key: 'articles', label: (t) => t.backupArticles },
   ],
   logSources: ['articles', 'discord', 'fetch'],
-  settingNotes: { 'iam.enabled': IamStatusNote },
+  settingNotes: agtSignInSettingNotes,
 };

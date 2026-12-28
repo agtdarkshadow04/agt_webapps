@@ -76,6 +76,8 @@ describe('the shared look', () => {
         `${file}: use Reader, TitleBar or Markdown of @agt/core/ui`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member\/(session|login|logout|password)|admin\/members)\b/,
         `${file}: members sign in, manage their account and are managed with the core's SignInPage, MemberAccount and Members tab`);
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member|admin)\/iam\b/,
+        `${file}: AGT accounts sign in with the library @agt/agt-sign-in`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /'\/api\/(member\/(uploads|images)|admin\/images)\b/,
         `${file}: images are uploaded and listed with the core's ImageDialog, MyImagesPage and Images tab`);
     }

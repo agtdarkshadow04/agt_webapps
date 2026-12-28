@@ -5,15 +5,18 @@ import {
 } from '@agt/core/server/config';
 import type { CoreConfig } from '@agt/core/server/config';
 import type { SettingDefinition } from '@agt/core/server/settings';
+import { iamSection, iamSettings, resolveIam } from '@agt/agt-sign-in/server/config';
+import type { IamConfig } from '@agt/agt-sign-in/server/config';
 import { MEMBER_ROLES } from '../src/lib/api';
-import type { MemberRole } from '@agt/core/lib/members';
+
+/** The app's package name: its variables, cookies and files are named after it (NAME-2). */
+export const APP_NAME = 'agt-dispatch';
 
 /** The news settings (plan §10). */
 const NEWS_LIMITS = {
   frontPageDays: Type.Integer({ minimum: 1, maximum: 365 }),
   pageSize: Type.Integer({ minimum: 10, maximum: 100 }),
 };
-const MemberRoleSchema = Type.Union([Type.Literal('Reader'), Type.Literal('Reporter'), Type.Literal('Editor'), Type.Literal('Chief Editor')]) satisfies { anyOf: { const: (typeof MEMBER_ROLES)[number] }[] };
 /** `civilizations.syncIntervalHours` (FET-1): 0 means only when the Admin asks. */
 const SYNC_INTERVAL_HOURS = Type.Integer({ minimum: 0, maximum: 168 });
 /**
@@ -27,14 +30,7 @@ export const ConfigFileSchema = Type.Object({
     frontPageDays: Type.Optional(NEWS_LIMITS.frontPageDays),
     pageSize: Type.Optional(NEWS_LIMITS.pageSize),
   }),
-  iam: section({
-    enabled: Type.Optional(Type.Boolean()),
-    baseUrl: Type.Optional(Type.String({ minLength: 1, maxLength: 2000 })),
-    appId: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
-    timeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 60 })),
-    defaultRole: Type.Optional(MemberRoleSchema),
-    roleMap: Type.Optional(Type.Record(Type.String({ minLength: 1, maxLength: 200 }), MemberRoleSchema)),
-  }),
+  iam: iamSection(MEMBER_ROLES),
   discord: section({
     announce: Type.Optional(Type.Object({ enabled: Type.Optional(Type.Boolean()) }, { additionalProperties: false })),
     staff: Type.Optional(Type.Object({ enabled: Type.Optional(Type.Boolean()) }, { additionalProperties: false })),
@@ -63,7 +59,7 @@ export const EDITABLE_SETTINGS = {
   ...IMAGE_SETTINGS,
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,
-  'iam.enabled': { schema: Type.Boolean(), default: false, description: 'AGT sign-in: members sign in with their AGT account through AGT IAM. Needs iam.baseUrl, iam.appId and AGT_DISPATCH_IAM_API_KEY.' },
+  ...iamSettings(APP_NAME),
   'discord.announce.enabled': { schema: Type.Boolean(), default: false, description: 'Discord announcements of level-0 articles an Editor chose to announce (DSC-1). Needs AGT_DISPATCH_DISCORD_ANNOUNCE_WEBHOOK_URL and site.publicUrl.' },
   'discord.staff.enabled': { schema: Type.Boolean(), default: false, description: 'Discord notifications to Editors: submissions, proposed edits and deletion requests (DSC-1). Needs AGT_DISPATCH_DISCORD_STAFF_WEBHOOK_URL and site.publicUrl.' },
   'civilizations.syncIntervalHours': { schema: SYNC_INTERVAL_HOURS, default: 0, description: 'Hours between automatic syncs of the civilization list from civilizations.sourceUrl (0 = only when the Admin asks, else 1–168).' },
@@ -73,14 +69,7 @@ export const EDITABLE_SETTINGS = {
 export type SettingKey = keyof typeof EDITABLE_SETTINGS;
 
 export interface ResolvedConfig extends CoreConfig<ConfigFile> {
-  /** AGT sign-in (IAM-1); `iam.enabled` is a dashboard setting. */
-  iam: {
-    baseUrl: string | null;
-    appId: string | null;
-    timeoutSeconds: number;
-    defaultRole: MemberRole;
-    roleMap: Record<string, MemberRole>;
-  };
+  iam: IamConfig;
   /** Discord (DSC-1); the switches are dashboard settings, the webhook URLs secrets in the environment. */
   discord: { timeoutSeconds: number };
   /** The civilization list's fetch (FET-1): `sourceUrl` is null when fetching is off. */
@@ -151,27 +140,7 @@ export function checkListSourceUrl(key: string, value: string): string | null {
   return value;
 }
 
-/** `iam.baseUrl` (IAM-2, CFG-3): `https://`, or `http://` to a loopback host; no credentials, query or fragment. */
-export function checkIamBaseUrl(value: string): string {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new ConfigError('Invalid config.yaml: iam.baseUrl is not a URL.');
-  }
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopbackHost(url.hostname))) {
-    throw new ConfigError('Invalid config.yaml: iam.baseUrl must use https:// (http:// only for a loopback host).');
-  }
-  if (url.username || url.password || url.search || url.hash || value.includes('?') || value.includes('#')) {
-    throw new ConfigError('Invalid config.yaml: iam.baseUrl must not contain credentials, a query or a fragment.');
-  }
-  return value;
-}
-
 export const parseConfigText = (text: string): ConfigFile => parseConfig(ConfigFileSchema, text);
-
-/** The app's package name: its variables, cookies and files are named after it (NAME-2). */
-export const APP_NAME = 'agt-dispatch';
 
 /** The app's port in the spec's app registry (§2.1). */
 export const DEFAULT_PORT = 8084;
@@ -185,13 +154,7 @@ export function resolveConfig(
 ): ResolvedConfig {
   return {
     ...resolveCoreConfig(file, rawText, filePath, { app: APP_NAME, port: DEFAULT_PORT, envHost: env.AGT_DISPATCH_SERVER_HOST, baseDir }),
-    iam: {
-      baseUrl: file.iam?.baseUrl === undefined ? null : checkIamBaseUrl(file.iam.baseUrl),
-      appId: file.iam?.appId ?? null,
-      timeoutSeconds: file.iam?.timeoutSeconds ?? 10,
-      defaultRole: file.iam?.defaultRole ?? 'Reader',
-      roleMap: file.iam?.roleMap ?? {},
-    },
+    iam: resolveIam(file.iam, 'Reader'),
     discord: { timeoutSeconds: file.discord?.timeoutSeconds ?? 10 },
     civilizations: {
       sourceUrl: checkListSourceUrl('civilizations.sourceUrl', file.civilizations?.sourceUrl ?? DEFAULT_CIVILIZATIONS_URL),

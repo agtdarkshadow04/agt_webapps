@@ -46,6 +46,22 @@ describe('separate lists of migrations (MIG-1)', () => {
     }
   });
 
+  it('has one for each library with tables, which an app may start using later', () => {
+    const library = { owner: 'badges', migrations: [step(1, 'CREATE TABLE badges (id TEXT) STRICT')], tables: ['badges'] };
+    const withLibrary: AppSchema = { ...APP, libraries: [library] };
+    const applied: string[] = [];
+    const fresh = memory();
+    migrate(fresh, withLibrary, ({ owner, version }) => applied.push(`${owner} ${version}`));
+    assert.deepEqual(applied.slice(-3), ['badges 1', 'app 1', 'app 2']);
+    assert.deepEqual(missingTables(fresh, expectedTables(withLibrary)), []);
+    const later = memory();
+    migrate(later, APP);
+    migrate(later, withLibrary);
+    assert.deepEqual(objects(later), objects(fresh));
+    assert.deepEqual(schemaVersions(later), latestVersions(withLibrary));
+    assert.throws(() => migrate(later, APP), /does not know \(badges\)/);
+  });
+
   it('undo a migration that fails and keep the version before it', () => {
     const db = memory();
     const broken = { ...APP, migrations: [APP.migrations[0], step(2, 'CREATE TABLE b (id TEXT); SELECT nonsense;')] };

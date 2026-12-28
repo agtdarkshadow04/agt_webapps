@@ -31,7 +31,7 @@ import type { ImagesDefinition } from './images';
 import { logRoutes } from './logRoutes';
 import { memberRoutes } from './memberRoutes';
 import { memberAuthentication } from './memberSession';
-import { applyRememberMeLimits } from './members';
+import { applyRememberMeLimits, endSwitchedOffSessions } from './members';
 import type { MembersDefinition } from './members';
 import { createLogger, scheduleRetention } from './logs';
 import { registerOpenApi } from './openapi';
@@ -77,7 +77,7 @@ export interface BuildOptions {
 
 /** The routes every app has. */
 function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Context>, context: Context): RouteDefinition[] {
-  const { members, images, settings } = definition;
+  const { members, images, settings, title } = definition;
   return [
     route({
       method: 'GET', url: '/api/openapi.json', auth: 'none', writesData: false, hide: true,
@@ -109,11 +109,15 @@ function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Conte
       settings,
       onSettingsChange: (changed, before) => {
         // MEM-11: turning Remember me off or lowering its days limits the remembered sessions in the same write.
-        if (members) applyRememberMeLimits(changed, settings, before);
+        if (members) {
+          applyRememberMeLimits(changed, settings, before);
+          endSwitchedOffSessions({ members, settings }, changed, before);
+        }
         definition.onSettingsChange?.(changed, before);
       },
     }),
     ...(members ? memberRoutes({ members, settings }, context) : []),
+    ...(members?.signInMethods ?? []).flatMap((method) => method.routes?.({ members: members!, settings, title }, context) ?? []),
     ...(members && images ? imageRoutes({ images, roles: members.roles, settings }, context) : []),
     ...logRoutes(context),
     ...backupRoutes(context, definition),

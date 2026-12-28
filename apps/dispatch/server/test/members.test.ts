@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { insertMember } from '@agt/core/server/repository/members';
-import { saveAgtAccount } from '../repository';
+import { saveAgtAccount } from '@agt/agt-sign-in/server/accounts';
 import {
   ADMIN, CSRF, MEMBER_PASSWORD, MEMBER_SESSION_COOKIE, cookieFrom, createMember, createTestServer, memberCookie, multipart, setupAdmin,
 } from './helpers';

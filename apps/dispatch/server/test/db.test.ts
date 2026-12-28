@@ -16,8 +16,8 @@ const EARLIER = SCHEMA.earlier!.migrations;
 const objects = (db: Db) => db.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY type, name').all();
 
 describe('database migrations', () => {
-  it('numbers migrations consecutively, after the one that became the core\'s', () => {
-    assert.deepEqual(MIGRATIONS.map((migration) => migration.version), MIGRATIONS.map((_, index) => index + 2));
+  it('numbers migrations consecutively, after the two whose tables the core and AGT sign-in have now', () => {
+    assert.deepEqual(MIGRATIONS.map((migration) => migration.version), MIGRATIONS.map((_, index) => index + 3));
     assert.deepEqual(EARLIER.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7]);
   });
 

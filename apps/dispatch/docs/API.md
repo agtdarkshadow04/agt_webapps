@@ -131,7 +131,7 @@ Every error has the body of API-6:
 ```
 
 `error` is a stable code; `message` is English and only for people reading the raw response. The UI translates the
-code. `params` holds values the message needs (`retryAfterSeconds`, `maxBytes`, `key`).
+code. `params` holds values the message needs (`retryAfterSeconds`, `maxBytes`, `key`, `app`).
 
 | Code | Status | Meaning |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ code. `params` holds values the message needs (`retryAfterSeconds`, `maxBytes`, 
 | `forbidden` | 403 | The member's role is too low for the route (MEM-1) |
 | `managed_by_iam` | 409 | AGT IAM owns this AGT member's name, role, level and password (IAM-8, MEM-6) |
 | `iam_disabled` | 403 | AGT sign-in is turned off (`iam.enabled`, IAM-6) |
-| `app_access_denied` | 403 | The AGT account is not authorized for AGT Dispatch (IAM-5) |
+| `app_access_denied` | 403 | The AGT account is not authorized for AGT Dispatch (`params.app`) (IAM-5) |
 | `iam_bad_gateway` | 502 | AGT IAM answered unexpectedly (IAM-5) |
 | `iam_unavailable` | 503 | AGT sign-in is on but not configured, or AGT IAM refused this app (IAM-5, IAM-6) |
 | `iam_timeout` | 504 | AGT IAM did not answer within `iam.timeoutSeconds` (IAM-5) |

@@ -19,6 +19,7 @@ import { decodeCursor, encodeCursor } from './cursor';
 import { HttpError } from './http';
 import { checkMemberPassword, hashPassword } from './passwords';
 import * as repo from './repository/members';
+import type { RouteDefinition } from './route';
 import { tokenHash } from './session';
 import type { AppSettings, SettingValues } from './settings';
 import type { Db } from './sqlite';
@@ -27,12 +28,18 @@ import type { Db } from './sqlite';
 export interface SignInMethod<Context extends CoreContext = CoreContext> {
   /** What `members.auth_source` holds for its members. */
   source: string;
+  /** The setting that switches it on. Turning it off ends its members' sessions in the same write. */
+  enabledBy?: string;
   /** Its members' sessions count only while it is available. */
   available: (context: Context) => boolean;
   /** The refusal when someone changes here what the other service manages: a name, a role, a level or a password. */
   managedElsewhere: () => HttpError;
   /** Fields of its own that the Admin sees with a member, null for every other member; read from its own table. */
   adminFields?: { schema: Record<string, TSchema>; read: (db: Db, memberId: string) => Record<string, unknown> };
+  /** Its own routes, such as the one that signs in. They join the core's in one table (SRV-12). */
+  routes?: (app: SignInApp<Context>, context: Context) => RouteDefinition[];
+  /** Logs what it is missing while it is switched on, at every start (LOG-8). */
+  logWarnings?: (log: FastifyBaseLogger, context: Context) => void;
 }
 
 /** What an app with members tells the core about them (MEM-1, MEM-2). */
@@ -52,6 +59,22 @@ export interface MembersApp<Context extends CoreContext = CoreContext> {
   members: MembersDefinition<Context>;
   /** With `SESSION_SETTINGS` among them. */
   settings: AppSettings;
+}
+
+/** What a `SignInMethod`'s routes need of the app. */
+export interface SignInApp<Context extends CoreContext = CoreContext> extends MembersApp<Context> {
+  /** The app's name, such as `AGT Example`. */
+  title: string;
+}
+
+/**
+ * Ends the sessions of the members whose way to sign in was just switched off. `before` holds the settings until now.
+ */
+export function endSwitchedOffSessions<Context extends CoreContext>({ members, settings }: MembersApp<Context>, context: Context, before: SettingValues): void {
+  const now = new Map<string, unknown>(settings.settingStates(context).map(({ key, value }) => [key, value]));
+  for (const { source, enabledBy } of members.signInMethods ?? []) {
+    if (enabledBy && before[enabledBy] === true && now.get(enabledBy) !== true) repo.deleteSessionsOfSource(context.db, source);
+  }
 }
 
 const HOUR_MS = 3_600_000;

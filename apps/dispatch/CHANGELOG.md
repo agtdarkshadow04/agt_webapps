@@ -81,6 +81,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 - **The Images tab of the Admin dashboard also comes after Dispatch's own tabs**, just before Members. Uploading images, **My
   images** and the Images tab are now part of the shared core, so their texts speak of content rather than articles. An
   upgrade keeps every image and every cover.
+- AGT sign-in is now a library every AGT app can use. It works as before, and an upgrade keeps every AGT account.
 - The titles of the author, sign-in, writing and **My images** pages have the same look, no longer in capitals.
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.
