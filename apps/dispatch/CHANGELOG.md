@@ -34,6 +34,10 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 
 - **The repository** is [`agt_webapps`](https://github.com/agtdarkshadow04/agt_webapps), with Dispatch in `apps/dispatch`. Its release
   tags are `dispatch-vX.Y.Z`.
+- **Every write under `/api/` is checked for the `x-agt-request: 1` header first.** Without it, first-run setup and the
+  Admin's sign-in now answer `403 csrf` before they look at the request, as the members' sign-in did, and such a request
+  no longer counts towards their limit. An address without a route needs the header too.
+- An address under `/api/admin/` or `/api/member/` that has no route answers `401` to anyone who is not signed in.
 
 ### Removed
 

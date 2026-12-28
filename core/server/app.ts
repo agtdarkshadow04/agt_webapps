@@ -1,6 +1,7 @@
 /**
  * The server every app runs (SRV-2): Fastify with the shared hooks, error handling, routes and pages, in the one order
- * that is safe. An app describes itself in an `AppDefinition` and adds its own routes in `register`.
+ * that is safe. An app describes itself in an `AppDefinition` and adds its own entries
+ * to the table of routes.
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -9,17 +10,16 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyMultipart from '@fastify/multipart';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import type { TSchema } from '@sinclair/typebox';
 import Fastify, { LogController } from 'fastify';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
-import { registerAdminAuth } from './adminAuth';
+import { adminAuthRoutes } from './adminAuth';
 import { registerAudit } from './audit';
 import { registerAuthentication } from './authentication';
-import type { AppAuthentication } from './authentication';
+import type { MemberAuthentication } from './authentication';
 import type { BackupDefinition } from './backup';
-import { registerBackupRoutes } from './backupRoutes';
+import { backupRoutes } from './backupRoutes';
 import type { CoreContext } from './context';
 import { registerOperationLock } from './dataWrite';
 import { BODY_LIMIT_BYTES, registerErrorHandler } from './errorHandler';
@@ -27,13 +27,15 @@ import type { FieldErrorBuilder } from './errorHandler';
 import { NO_STORE, registerHeaders } from './headers';
 import type { EmbedPage } from './headers';
 import { HttpError } from './http';
-import { registerLogRoutes } from './logRoutes';
+import { logRoutes } from './logRoutes';
 import { createLogger, scheduleRetention } from './logs';
-import { SECURITY, registerOpenApi } from './openapi';
+import { registerOpenApi } from './openapi';
 import type { ApiDescription } from './openapi';
+import { checkRoutes, guardRoutes, registerRoutes, route } from './route';
+import type { RouteDefinition } from './route';
 import { isRecoveryRequest, signedInAdmin } from './session';
 import type { SettingValues } from './settings';
-import { registerSettingsRoutes } from './settingsRoutes';
+import { settingsRoutes } from './settingsRoutes';
 
 /** Everything the core needs to know about an app: what a backup needs, and what is here. */
 export interface AppDefinition<Context extends CoreContext = CoreContext> extends BackupDefinition {
@@ -42,15 +44,17 @@ export interface AppDefinition<Context extends CoreContext = CoreContext> extend
   /** The error responses every route of the app declares (API-11). */
   errorResponses: { default: TSchema };
   fieldError: FieldErrorBuilder;
-  /** The app's own authentication modes. The Admin's routes are the core's. */
-  authentication: (context: Context) => AppAuthentication<string>;
+  /** Looks up the member of a request. Left out by an app without members. */
+  memberAuthentication?: (context: Context) => MemberAuthentication;
   /**
    * Does what has to follow a settings change, in the same transaction, such as ending sessions. `before` holds the
    * values until now; if it throws, nothing is changed.
    */
   onSettingsChange?: (context: Context, before: SettingValues) => void;
-  /** Adds the app's routes and jobs. */
-  register: (app: FastifyInstance, context: Context) => void | Promise<void>;
+  /** The app's own routes, which join the core's in one table (SRV-12). */
+  routes: (context: Context) => RouteDefinition[];
+  /** Work at startup and the app's jobs. */
+  start?: (app: FastifyInstance, context: Context) => void | Promise<void>;
   /** Pages other sites may show in a frame. Left out by an app without one. */
   embedPages?: (context: Context) => EmbedPage[];
 }
@@ -65,11 +69,49 @@ export interface BuildOptions {
   staticDir?: string;
 }
 
+/** The routes every app has. */
+function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Context>, context: Context): RouteDefinition[] {
+  return [
+    route({
+      method: 'GET', url: '/api/openapi.json', auth: 'none', writesData: false, hide: true,
+      schema: {},
+      handler: async (request) => request.server.swagger(),
+    }),
+
+    route({
+      method: 'GET', url: '/api/health', auth: 'none', writesData: false,
+      operationId: 'getHealth', tag: 'public', summary: 'Checks that the server and database respond.',
+      schema: {
+        response: {
+          200: Type.Object({
+            status: Type.Union([Type.Literal('ok'), Type.Literal('maintenance')], {
+              description: '`maintenance` while a restore runs (SRV-11); the database is not queried then.',
+            }),
+          }),
+        },
+      },
+      handler: async () => {
+        if (context.operation.maintenance) return { status: 'maintenance' as const };
+        context.db.prepare('SELECT 1').get();
+        return { status: 'ok' as const };
+      },
+    }),
+
+    ...adminAuthRoutes(context, definition.fieldError),
+    ...settingsRoutes(context, definition),
+    ...logRoutes(context),
+    ...backupRoutes(context, definition),
+  ];
+}
+
 export async function buildApp<Context extends CoreContext>(
   definition: AppDefinition<Context>, context: Context, options: BuildOptions = {},
 ): Promise<FastifyInstance> {
   const { errorResponses, fieldError } = definition;
   const embedPages = definition.embedPages?.(context) ?? [];
+  const authenticateMember = definition.memberAuthentication?.(context);
+  const table = [...coreRoutes(definition, context), ...definition.routes(context)];
+  checkRoutes(table, { hasMembers: authenticateMember !== undefined });
   const app = Fastify({
     loggerInstance: options.logger ?? createLogger(context.logs, 'silent', null),
     // Access logs describe user activity, which the audit log covers (LOG-6).
@@ -80,13 +122,15 @@ export async function buildApp<Context extends CoreContext>(
     bodyLimit: BODY_LIMIT_BYTES,
     // An undeclared property answers 400 validation_failed instead of being dropped.
     ajv: { customOptions: { removeAdditional: false } },
-  }).withTypeProvider<TypeBoxTypeProvider>();
+  });
 
+  // First of all, so its message is the one seen.
+  const tableIsComplete = guardRoutes(app);
   // Cookies first: the lock's onRequest hook reads the session cookie of a failed restore's recovery session.
   await app.register(fastifyCookie);
   registerOperationLock(app, context.operation, (request) => isRecoveryRequest(context, request));
   // After the lock, so no session is looked up during a restore.
-  registerAuthentication(app, context, definition.authentication(context));
+  registerAuthentication(app, context, table, authenticateMember);
   await registerOpenApi(app, context, definition.api);
   registerAudit(app, {
     logs: context.logs,
@@ -107,31 +151,9 @@ export async function buildApp<Context extends CoreContext>(
   registerHeaders(app, embedPages);
   registerErrorHandler(app, fieldError);
 
-  app.get('/api/health', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getHealth', tags: ['public'], summary: 'Checks that the server and database respond.',
-      security: SECURITY.public,
-      response: {
-        200: Type.Object({
-          status: Type.Union([Type.Literal('ok'), Type.Literal('maintenance')], {
-            description: '`maintenance` while a restore runs (SRV-11); the database is not queried then.',
-          }),
-        }),
-        ...errorResponses,
-      },
-    },
-  }, async () => {
-    if (context.operation.maintenance) return { status: 'maintenance' as const };
-    context.db.prepare('SELECT 1').get();
-    return { status: 'ok' as const };
-  });
-  await registerAdminAuth(app, context, { errorResponses, fieldError });
-  registerSettingsRoutes(app, context, definition);
-  registerLogRoutes(app, context, { errorResponses });
-  registerBackupRoutes(app, context, definition, { errorResponses });
-
-  await definition.register(app, context);
+  await definition.start?.(app, context);
+  registerRoutes(app, context, table, { errorResponses });
+  tableIsComplete();
 
   const { staticDir } = options;
   if (staticDir && existsSync(path.join(staticDir, 'index.html'))) await registerPages(app, staticDir, embedPages);

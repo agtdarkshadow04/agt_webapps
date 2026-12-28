@@ -60,7 +60,7 @@ describe('pages (SRV-9, EMB-1)', () => {
 });
 
 describe('errors (API-6)', () => {
-  const note = (payload: object | string) => app.inject({ method: 'POST', url: '/api/notes', payload, headers: { 'content-type': 'application/json' } });
+  const note = (payload: object | string) => app.inject({ method: 'POST', url: '/api/notes', payload, headers: { 'content-type': 'application/json', 'x-agt-request': '1' } });
   const codes = async (payload: object) => {
     const response = await note(payload);
     assert.equal(response.statusCode, 400);
@@ -93,7 +93,8 @@ describe('errors (API-6)', () => {
   });
 
   it('say when to try again after too many requests (SEC-7)', async () => {
-    assert.equal((await get('/api/limited')).statusCode, 200);
+    const { max } = context.config.rateLimits.login;
+    for (let request = 1; request <= max; request += 1) assert.equal((await get('/api/limited')).statusCode, 200);
     const limited = await get('/api/limited');
     assert.equal(limited.statusCode, 429);
     assert.equal(limited.json().error, 'rate_limited');

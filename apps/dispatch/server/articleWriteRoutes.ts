@@ -3,8 +3,7 @@
  * Admin's Articles tab, `/api/admin/articles*`. The authentication hook requires the member or the Admin session
  * and the CSRF header on writes; `ArticleService` decides who may do what.
  */
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import type { FastifyRequest } from 'fastify';
 import type { TSchema } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
 import { ArticleService } from './articleWorkflow';
@@ -12,8 +11,8 @@ import type { ArticleActor } from './articleWorkflow';
 import { setAudit } from '@agt/core/server/audit';
 import { articleFiltersOf, cursorOf, encodeSearchCursor, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
-import { SECURITY } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import { HttpError } from '@agt/core/server/http';
 import { LIST_STATUS_CONDITIONS, listCivilizations, similarArticles } from './repository';
 import type { ListStatus } from './repository';
@@ -105,221 +104,187 @@ const REVISION_ACTIONS: Action[] = [
     handler: (service, actor, id, body) => service.withdrawRevision(actor, id, (body as RevisionBody).revisionVersion) },
 ];
 
-export function registerArticleWriteRoutes(fastify: FastifyInstance, context: AppContext): void {
-  const app = fastify.withTypeProvider<TypeBoxTypeProvider>();
+export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
   const service = () => new ArticleService(context);
-
-  // ------------------------------------------------------------------ members
-
-  app.get('/api/member/articles', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listManagedArticles', tags: ['writing'], security: SECURITY.memberRead,
-      summary: 'Lists the caller\'s own articles, the review queue, the deletion requests, the Deleted list, all articles or the filtered article list, at or below the caller\'s level, in the scope\'s order or the sort asked for.',
-      querystring: ManagedArticleListQuery,
-      response: { 200: ManagedArticlePageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const { scope = 'mine', statuses, author, q, from, to, category, civilization, ...query } = request.query;
-    const sort = sortOf(query);
-    if (scope !== 'list') {
-      if ([statuses, author, q, from, to, category, civilization].some((value) => value !== undefined)) {
-        throw new HttpError(400, 'invalid_request', 'Only the list scope takes statuses, author and search filters.');
-      }
-      return service().list(memberActor(request), scope, { ...query, sort });
-    }
-    if (query.status !== undefined) throw new HttpError(400, 'invalid_request', 'Only the all scope takes a status.');
-    const listSort = sort ?? DEFAULT_SORT;
-    const after = cursorOf(query.cursor, listSort);
-    const filters = articleFiltersOf({ q, from, to, category, civilization });
-    const names = statuses === undefined ? [] : [...new Set(statuses.split(','))];
-    if (names.some((name) => !Object.hasOwn(LIST_STATUS_CONDITIONS, name))) {
-      throw new HttpError(400, 'invalid_request', 'An unknown status.');
-    }
-    // Words without a single word find nothing rather than everything (as search).
-    if (!filters) return { items: [], nextCursor: null, total: 0 };
-    const page = service().filteredList(memberActor(request), {
-      statuses: names as ListStatus[], mine: author === 'me', filters, sort: listSort, after, limit: query.limit ?? setting(context, 'news.pageSize'),
-    });
-    return { items: page.items, nextCursor: page.next ? encodeSearchCursor(listSort, page.next) : null, total: page.total };
-  });
-
-  app.get('/api/member/articles/counts', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getArticleCounts', tags: ['writing'], security: SECURITY.memberRead,
-      summary: 'Counts what waits for the caller: their articles sent back, and the queues their role handles.',
-      response: { 200: ArticleCountsSchema, ...errorResponses },
-    },
-  }, async (request) => service().counts(request.member!));
-
-  app.get('/api/member/articles/similar', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'findSimilarArticles', tags: ['writing'], security: SECURITY.memberRead,
-      summary: 'Lists the articles the caller can see with a title and release date, so the Markdown import can flag likely duplicates (Reporters and above).',
-      querystring: SimilarArticlesQuery,
-      response: { 200: SimilarArticlesSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const member = request.member!;
-    if (!roleAtLeast(member.role, 'Reporter')) throw new HttpError(403, 'forbidden', 'Only writers import articles.');
-    return { items: similarArticles(context.db, { authorId: member.id, maxLevel: member.securityLevel, ...request.query }) };
-  });
-
-  app.get('/api/member/civilizations', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listSelectedCivilizations', tags: ['writing'], security: SECURITY.memberRead,
-      summary: 'Lists the civilizations the article form offers: the Admin\'s selection, in name order (Reporters and above).',
-      response: { 200: CivilizationListSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    if (!roleAtLeast(request.member!.role, 'Reporter')) throw new HttpError(403, 'forbidden', 'Only writers use the article form.');
-    return { items: listCivilizations(context.db, true).map(({ id, name }) => ({ id, name })) };
-  });
-
-  app.post('/api/member/articles', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'createArticle', tags: ['writing'], security: SECURITY.memberWrite,
-      summary: 'Creates a draft of the caller\'s own (Reporters and above).',
-      body: ArticleCreateSchema,
-      response: { 201: ManagedArticleResultSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const article = service().create(memberActor(request), request.body);
-    audited(request, article);
-    return reply.status(201).send({ article, notices: [] });
-  });
-
-  app.get('/api/member/articles/:id', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getManagedArticle', tags: ['writing'], security: SECURITY.memberRead,
-      summary: 'Returns an article in any status that the caller may see, with its history and the caller\'s allowed actions.',
-      params: IdParams,
-      response: { 200: ManagedArticleSchema, ...errorResponses },
-    },
-  }, async (request) => service().get(memberActor(request), request.params.id));
-
-  app.put('/api/member/articles/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'replaceArticle', tags: ['writing'], security: SECURITY.memberWrite,
-      summary: 'Replaces an article\'s fields at its version: the author until approval, Editors once approved, in place.',
-      params: IdParams,
-      body: ArticleReplaceSchema,
-      response: { 200: ManagedArticleResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const { version: at, ...fields } = request.body;
-    const { article, changed } = service().update(memberActor(request), request.params.id, at, fields);
-    audited(request, article, { changed });
-    return { article, notices: [] };
-  });
-
-  app.delete('/api/member/articles/:id', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'discardArticle', tags: ['writing'], security: SECURITY.memberWrite,
-      summary: 'Deletes one\'s own draft, changes-requested or rejected article for good, with its history (its author).',
-      params: IdParams,
-      querystring: ArticleVersionQuery,
-      response: { 204: NoContent, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const record = service().discard(memberActor(request), request.params.id, request.query.version);
-    setAudit(request, { targetType: 'article', targetId: record.id, details: { status: record.status, discarded: true } });
-    return reply.status(204).send(null);
-  });
-
-  app.put('/api/member/articles/:id/revision', {
-    config: { writesData: true },
-    schema: {
-      operationId: 'proposeArticleRevision', tags: ['writing'], security: SECURITY.memberWrite,
-      summary: 'Proposes an edit of one\'s own published article, or replaces the open one; it waits for an Editor (Reporters).',
-      params: IdParams,
-      body: RevisionProposeSchema,
-      response: { 200: ManagedArticleResultSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const { version: at, revisionVersion, ...fields } = request.body;
-    const { article, changed } = service().propose(memberActor(request), request.params.id, at, revisionVersion, fields);
-    audited(request, article, { revision: true, changed });
-    return { article, notices: [] };
-  });
-
-  for (const action of REVISION_ACTIONS) {
-    app.post(`/api/member/articles/:id/revision/${action.path}`, {
-      config: { writesData: true },
-      schema: {
-        operationId: action.operation, tags: ['writing'], security: SECURITY.memberWrite, summary: action.summary,
-        params: IdParams, body: action.body,
-        response: { 200: ManagedArticleResultSchema, ...errorResponses },
-      },
-    }, async (request) => {
-      const article = action.handler(service(), memberActor(request), (request.params as { id: string }).id, request.body as Record<string, unknown>);
-      audited(request, article, { revision: action.path });
-      return { article, notices: [] };
-    });
-  }
-
-  for (const action of ACTIONS) {
-    app.post(`/api/member/articles/:id/${action.path}`, {
-      config: { writesData: true },
-      schema: {
-        operationId: action.operation, tags: ['writing'], security: SECURITY.memberWrite, summary: action.summary,
-        params: IdParams, body: action.body,
-        response: { 200: ManagedArticleResultSchema, ...errorResponses },
-      },
-    }, async (request) => {
-      const article = action.handler(service(), memberActor(request), (request.params as { id: string }).id, request.body as Record<string, unknown>);
-      audited(request, article, { action: action.path });
-      return { article, notices: [] };
-    });
-  }
-
-  // ------------------------------------------------------------------ the Admin's Articles tab (plan §3)
-
   const adminActor = (): ArticleActor & { kind: 'admin' } => ({ kind: 'admin', username: getAdmin(context.db)?.username ?? 'admin' });
 
-  app.get('/api/admin/articles', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listAdminArticles', tags: ['writing'], security: SECURITY.adminRead,
-      summary: 'Lists every article but drafts, at every level, or one status, the review queue, the deletion requests or the Deleted list.',
-      querystring: AdminArticleListQuery,
-      response: { 200: AdminArticlePageSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const { filter, ...query } = request.query;
-    return service().listForAdmin(adminActor(), filter ?? null, query);
-  });
-
-  app.get('/api/admin/articles/:id', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'getAdminArticle', tags: ['writing'], security: SECURITY.adminRead,
-      summary: 'Returns any article but a draft, with its history and the Admin\'s allowed actions.',
-      params: IdParams,
-      response: { 200: ManagedArticleSchema, ...errorResponses },
-    },
-  }, async (request) => service().get(adminActor(), request.params.id));
-
-  for (const action of ACTIONS.filter((candidate) => !candidate.memberOnly)) {
-    app.post(`/api/admin/articles/:id/${action.path}`, {
-      config: { writesData: true },
-      schema: {
-        operationId: `admin${action.operation[0].toUpperCase()}${action.operation.slice(1)}`, tags: ['writing'],
-        security: SECURITY.adminWrite, summary: action.summary.replace(/\.$/, ' (the Admin).'),
-        params: IdParams, body: action.body,
-        response: { 200: ManagedArticleResultSchema, ...errorResponses },
+  return [
+    // ------------------------------------------------------------------ members
+    route({
+      method: 'GET', url: '/api/member/articles', auth: 'member', writesData: false,
+      operationId: 'listManagedArticles', tag: 'writing',
+      summary: 'Lists the caller\'s own articles, the review queue, the deletion requests, the Deleted list, all articles or the filtered article list, at or below the caller\'s level, in the scope\'s order or the sort asked for.',
+      schema: { querystring: ManagedArticleListQuery, response: { 200: ManagedArticlePageSchema } },
+      handler: async (request) => {
+        const { scope = 'mine', statuses, author, q, from, to, category, civilization, ...query } = request.query;
+        const sort = sortOf(query);
+        if (scope !== 'list') {
+          if ([statuses, author, q, from, to, category, civilization].some((value) => value !== undefined)) {
+            throw new HttpError(400, 'invalid_request', 'Only the list scope takes statuses, author and search filters.');
+          }
+          return service().list(memberActor(request), scope, { ...query, sort });
+        }
+        if (query.status !== undefined) throw new HttpError(400, 'invalid_request', 'Only the all scope takes a status.');
+        const listSort = sort ?? DEFAULT_SORT;
+        const after = cursorOf(query.cursor, listSort);
+        const filters = articleFiltersOf({ q, from, to, category, civilization });
+        const names = statuses === undefined ? [] : [...new Set(statuses.split(','))];
+        if (names.some((name) => !Object.hasOwn(LIST_STATUS_CONDITIONS, name))) {
+          throw new HttpError(400, 'invalid_request', 'An unknown status.');
+        }
+        // Words without a single word find nothing rather than everything (as search).
+        if (!filters) return { items: [], nextCursor: null, total: 0 };
+        const page = service().filteredList(memberActor(request), {
+          statuses: names as ListStatus[], mine: author === 'me', filters, sort: listSort, after, limit: query.limit ?? setting(context, 'news.pageSize'),
+        });
+        return { items: page.items, nextCursor: page.next ? encodeSearchCursor(listSort, page.next) : null, total: page.total };
       },
-    }, async (request) => {
-      const article = action.handler(service(), adminActor(), (request.params as { id: string }).id, request.body as Record<string, unknown>);
-      audited(request, article, { action: action.path });
-      return { article, notices: [] };
-    });
-  }
+    }),
+
+    route({
+      method: 'GET', url: '/api/member/articles/counts', auth: 'member', writesData: false,
+      operationId: 'getArticleCounts', tag: 'writing',
+      summary: 'Counts what waits for the caller: their articles sent back, and the queues their role handles.',
+      schema: { response: { 200: ArticleCountsSchema } },
+      handler: async (request) => service().counts(request.member!),
+    }),
+
+    route({
+      method: 'GET', url: '/api/member/articles/similar', auth: 'member', writesData: false,
+      operationId: 'findSimilarArticles', tag: 'writing',
+      summary: 'Lists the articles the caller can see with a title and release date, so the Markdown import can flag likely duplicates (Reporters and above).',
+      schema: { querystring: SimilarArticlesQuery, response: { 200: SimilarArticlesSchema } },
+      handler: async (request) => {
+        const member = request.member!;
+        if (!roleAtLeast(member.role, 'Reporter')) throw new HttpError(403, 'forbidden', 'Only writers import articles.');
+        return { items: similarArticles(context.db, { authorId: member.id, maxLevel: member.securityLevel, ...request.query }) };
+      },
+    }),
+
+    route({
+      method: 'GET', url: '/api/member/civilizations', auth: 'member', writesData: false,
+      operationId: 'listSelectedCivilizations', tag: 'writing',
+      summary: 'Lists the civilizations the article form offers: the Admin\'s selection, in name order (Reporters and above).',
+      schema: { response: { 200: CivilizationListSchema } },
+      handler: async (request) => {
+        if (!roleAtLeast(request.member!.role, 'Reporter')) throw new HttpError(403, 'forbidden', 'Only writers use the article form.');
+        return { items: listCivilizations(context.db, true).map(({ id, name }) => ({ id, name })) };
+      },
+    }),
+
+    route({
+      method: 'POST', url: '/api/member/articles', auth: 'member', writesData: true,
+      operationId: 'createArticle', tag: 'writing',
+      summary: 'Creates a draft of the caller\'s own (Reporters and above).',
+      schema: { body: ArticleCreateSchema, response: { 201: ManagedArticleResultSchema } },
+      handler: async (request, reply) => {
+        const article = service().create(memberActor(request), request.body);
+        audited(request, article);
+        return reply.status(201).send({ article, notices: [] });
+      },
+    }),
+
+    route({
+      method: 'GET', url: '/api/member/articles/:id', auth: 'member', writesData: false,
+      operationId: 'getManagedArticle', tag: 'writing',
+      summary: 'Returns an article in any status that the caller may see, with its history and the caller\'s allowed actions.',
+      schema: { params: IdParams, response: { 200: ManagedArticleSchema } },
+      handler: async (request) => service().get(memberActor(request), request.params.id),
+    }),
+
+    route({
+      method: 'PUT', url: '/api/member/articles/:id', auth: 'member', writesData: true,
+      operationId: 'replaceArticle', tag: 'writing',
+      summary: 'Replaces an article\'s fields at its version: the author until approval, Editors once approved, in place.',
+      schema: { params: IdParams, body: ArticleReplaceSchema, response: { 200: ManagedArticleResultSchema } },
+      handler: async (request) => {
+        const { version: at, ...fields } = request.body;
+        const { article, changed } = service().update(memberActor(request), request.params.id, at, fields);
+        audited(request, article, { changed });
+        return { article, notices: [] };
+      },
+    }),
+
+    route({
+      method: 'DELETE', url: '/api/member/articles/:id', auth: 'member', writesData: true,
+      operationId: 'discardArticle', tag: 'writing',
+      summary: 'Deletes one\'s own draft, changes-requested or rejected article for good, with its history (its author).',
+      schema: { params: IdParams, querystring: ArticleVersionQuery, response: { 204: NoContent } },
+      handler: async (request, reply) => {
+        const record = service().discard(memberActor(request), request.params.id, request.query.version);
+        setAudit(request, { targetType: 'article', targetId: record.id, details: { status: record.status, discarded: true } });
+        return reply.status(204).send(null);
+      },
+    }),
+
+    route({
+      method: 'PUT', url: '/api/member/articles/:id/revision', auth: 'member', writesData: true,
+      operationId: 'proposeArticleRevision', tag: 'writing',
+      summary: 'Proposes an edit of one\'s own published article, or replaces the open one; it waits for an Editor (Reporters).',
+      schema: { params: IdParams, body: RevisionProposeSchema, response: { 200: ManagedArticleResultSchema } },
+      handler: async (request) => {
+        const { version: at, revisionVersion, ...fields } = request.body;
+        const { article, changed } = service().propose(memberActor(request), request.params.id, at, revisionVersion, fields);
+        audited(request, article, { revision: true, changed });
+        return { article, notices: [] };
+      },
+    }),
+
+    ...REVISION_ACTIONS.map((action) => route({
+      method: 'POST', url: `/api/member/articles/:id/revision/${action.path}`, auth: 'member', writesData: true,
+      operationId: action.operation, tag: 'writing',
+      summary: action.summary,
+      schema: { params: IdParams, body: action.body, response: { 200: ManagedArticleResultSchema } },
+      handler: async (request) => {
+        const article = action.handler(service(), memberActor(request), (request.params as { id: string }).id, request.body as Record<string, unknown>);
+        audited(request, article, { revision: action.path });
+        return { article, notices: [] };
+      },
+    })),
+
+    ...ACTIONS.map((action) => route({
+      method: 'POST', url: `/api/member/articles/:id/${action.path}`, auth: 'member', writesData: true,
+      operationId: action.operation, tag: 'writing',
+      summary: action.summary,
+      schema: { params: IdParams, body: action.body, response: { 200: ManagedArticleResultSchema } },
+      handler: async (request) => {
+        const article = action.handler(service(), memberActor(request), (request.params as { id: string }).id, request.body as Record<string, unknown>);
+        audited(request, article, { action: action.path });
+        return { article, notices: [] };
+      },
+    })),
+
+    // ------------------------------------------------------------------ the Admin's Articles tab (plan §3)
+
+    route({
+      method: 'GET', url: '/api/admin/articles', auth: 'admin', writesData: false,
+      operationId: 'listAdminArticles', tag: 'writing',
+      summary: 'Lists every article but drafts, at every level, or one status, the review queue, the deletion requests or the Deleted list.',
+      schema: { querystring: AdminArticleListQuery, response: { 200: AdminArticlePageSchema } },
+      handler: async (request) => {
+        const { filter, ...query } = request.query;
+        return service().listForAdmin(adminActor(), filter ?? null, query);
+      },
+    }),
+
+    route({
+      method: 'GET', url: '/api/admin/articles/:id', auth: 'admin', writesData: false,
+      operationId: 'getAdminArticle', tag: 'writing',
+      summary: 'Returns any article but a draft, with its history and the Admin\'s allowed actions.',
+      schema: { params: IdParams, response: { 200: ManagedArticleSchema } },
+      handler: async (request) => service().get(adminActor(), request.params.id),
+    }),
+
+    ...ACTIONS.filter((candidate) => !candidate.memberOnly).map((action) => route({
+      method: 'POST', url: `/api/admin/articles/:id/${action.path}`, auth: 'admin', writesData: true,
+      operationId: `admin${action.operation[0].toUpperCase()}${action.operation.slice(1)}`, tag: 'writing',
+      summary: action.summary.replace(/\.$/, ' (the Admin).'),
+      schema: { params: IdParams, body: action.body, response: { 200: ManagedArticleResultSchema } },
+      handler: async (request) => {
+        const article = action.handler(service(), adminActor(), (request.params as { id: string }).id, request.body as Record<string, unknown>);
+        audited(request, article, { action: action.path });
+        return { article, notices: [] };
+      },
+    })),
+  ];
 }

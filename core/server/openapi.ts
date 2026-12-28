@@ -11,10 +11,6 @@ import type { CoreContext } from './context';
 import { CSRF_HEADER } from './session';
 
 declare module 'fastify' {
-  interface FastifyInstance {
-    /** Every /api/ route registered on the app (HEAD excluded); used by the OpenAPI completeness test. */
-    apiRoutes: { method: string; url: string; hidden: boolean; audit: boolean }[];
-  }
   interface FastifyContextConfig {
     /**
      * Documentation-only schema of a multipart/form-data body. Fastify cannot
@@ -25,7 +21,7 @@ declare module 'fastify' {
   }
 }
 
-/** Security requirements, as used in route schemas. */
+/** Security requirements, which the core derives from each route's entry (API-11). */
 export const SECURITY = {
   /** Anonymous; no cookie or header needed. */
   public: [],
@@ -59,17 +55,6 @@ export interface ApiDescription {
 }
 
 export async function registerOpenApi(app: FastifyInstance, { version, config }: CoreContext, api: ApiDescription): Promise<void> {
-  const apiRoutes: FastifyInstance['apiRoutes'] = [];
-  app.decorate('apiRoutes', apiRoutes);
-  app.addHook('onRoute', (route) => {
-    if (!route.url.startsWith('/api/')) return;
-    for (const method of ([] as string[]).concat(route.method)) {
-      if (method !== 'HEAD') {
-        apiRoutes.push({ method, url: route.url, hidden: route.schema?.hide === true, audit: route.config?.audit === true });
-      }
-    }
-  });
-
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
@@ -96,6 +81,4 @@ export async function registerOpenApi(app: FastifyInstance, { version, config }:
       return { schema: documented, url };
     },
   });
-
-  app.get('/api/openapi.json', { config: { writesData: false }, schema: { hide: true } }, async () => app.swagger());
 }

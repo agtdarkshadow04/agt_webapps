@@ -4,42 +4,38 @@
  * 0, so the embed shows only what a visitor may read, whoever looks at it (EMB-1). The core serves
  * the page at `/embed` with its framing headers (EMB-2), as `app.ts` tells it to.
  */
-import type { FastifyInstance } from 'fastify';
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { EMBED_DEFAULT_COUNT } from '../src/lib/embed';
 import { fieldError } from '../src/lib/errors';
 import { isUuidV4 } from '../src/lib/validation';
 import type { AppContext } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY } from '@agt/core/server/openapi';
-import { errorResponses } from './openapi';
+import { route } from '@agt/core/server/route';
+import type { RouteDefinition } from '@agt/core/server/route';
 import * as repo from './repository';
 import { EmbedHeadlinesQuery, EmbedHeadlinesSchema } from './schemas';
 
 /** The path of the embed page (EMB-1): the only response whose `frame-ancestors` may differ from `'none'`. */
 export const EMBED_PATH = '/embed';
 
-export function registerEmbedRoutes(appInstance: FastifyInstance, context: AppContext): void {
-  const app = appInstance.withTypeProvider<TypeBoxTypeProvider>();
-
-  app.get('/api/embed/headlines', {
-    config: { writesData: false },
-    schema: {
-      operationId: 'listEmbedHeadlines', tags: ['public'], security: SECURITY.public,
+export function embedRoutes(context: AppContext): RouteDefinition[] {
+  return [
+    route({
+      method: 'GET', url: '/api/embed/headlines', auth: 'none', writesData: false,
+      operationId: 'listEmbedHeadlines', tag: 'public',
       summary: 'Lists the newest level-0 articles for the embed, by release date, in one category or all (EMB-1). Never reads a cookie.',
-      querystring: EmbedHeadlinesQuery,
-      response: { 200: EmbedHeadlinesSchema, ...errorResponses },
-    },
-  }, async (request) => {
-    const raw = (request.query.category ?? '').trim().toLowerCase();
-    if (raw && !isUuidV4(raw)) {
-      const error = fieldError('category', 'invalid_format', 'The category');
-      throw new HttpError(400, 'validation_failed', error.message, [error]);
-    }
-    const category = raw ? repo.getCategory(context.db, raw) : null;
-    return {
-      items: repo.embedHeadlines(context.db, request.query.count ?? EMBED_DEFAULT_COUNT, category?.id ?? null),
-      category: category ? { id: category.id, name: category.name } : null,
-    };
-  });
+      schema: { querystring: EmbedHeadlinesQuery, response: { 200: EmbedHeadlinesSchema } },
+      handler: async (request) => {
+        const raw = (request.query.category ?? '').trim().toLowerCase();
+        if (raw && !isUuidV4(raw)) {
+          const error = fieldError('category', 'invalid_format', 'The category');
+          throw new HttpError(400, 'validation_failed', error.message, [error]);
+        }
+        const category = raw ? repo.getCategory(context.db, raw) : null;
+        return {
+          items: repo.embedHeadlines(context.db, request.query.count ?? EMBED_DEFAULT_COUNT, category?.id ?? null),
+          category: category ? { id: category.id, name: category.name } : null,
+        };
+      },
+    }),
+  ];
 }

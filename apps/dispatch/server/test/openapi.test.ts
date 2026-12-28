@@ -47,7 +47,7 @@ describe('OpenAPI document', () => {
   it('describes every API route completely', async () => {
     const { app } = await server();
     const doc = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json() as OpenApiDocument;
-    const routes = app.apiRoutes.filter((route) => !route.hidden);
+    const routes = app.apiRoutes.filter((route) => !route.hide);
     assert.ok(routes.length >= 15, `expected all API routes to be collected, got ${routes.length}`);
 
     const operationIds = new Set<string>();
