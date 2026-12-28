@@ -71,7 +71,7 @@ test('the Admin approves at level 5, sends back, deletes, restores and declines 
   await expect(approve.getByLabel('Announce on Discord')).toBeDisabled();
   await expectNoAxeViolations(page, 'the Admin\'s approve dialog');
   await approve.getByRole('button', { name: 'Approve' }).click();
-  await expect(panel.getByRole('status').filter({ hasText: 'Article approved and published.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Article approved and published.' })).toBeVisible();
   await expect(card(page, approved)).toHaveCount(0);
   const visitor = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
   const front = await (await visitor.get('/api/articles/front-page')).text();
@@ -82,7 +82,7 @@ test('the Admin approves at level 5, sends back, deletes, restores and declines 
   const send = page.getByRole('alertdialog', { name: 'Request changes' });
   await send.getByLabel('Note to the author').fill('Add the coordinates.');
   await send.getByRole('button', { name: 'Request changes' }).click();
-  await expect(panel.getByRole('status').filter({ hasText: 'Sent back to the author.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Sent back to the author.' })).toBeVisible();
   await expect(card(page, returned)).toHaveCount(0);
 
   // Published: delete it, then restore it from Deleted.
@@ -96,7 +96,7 @@ test('the Admin approves at level 5, sends back, deletes, restores and declines 
   await expect(card(page, approved).locator('.article-badges').getByText('Deleted', { exact: true })).toBeVisible();
   await expectNoAxeViolations(page, 'the deleted articles');
   await card(page, approved).getByRole('button', { name: 'Restore' }).click();
-  await expect(panel.getByRole('status').filter({ hasText: 'Article restored.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Article restored.' })).toBeVisible();
   await expect(card(page, approved)).toHaveCount(0);
 
   // A deletion request on the third, once the Admin has published it: declined.
@@ -114,7 +114,7 @@ test('the Admin approves at level 5, sends back, deletes, restores and declines 
   await expect(asking).toContainText('Filed twice.');
   await asking.getByRole('button', { name: 'Decline the request' }).click();
   await page.getByRole('alertdialog', { name: /Decline/ }).getByRole('button', { name: /Decline/ }).click();
-  await expect(panel.getByRole('status').filter({ hasText: 'Deletion request declined.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Deletion request declined.' })).toBeVisible();
   await expect(asking).toHaveCount(0);
 
   // A proposed edit in the Review list: the Admin sees it, nested below the card's title, but an Editor decides it.

@@ -9,6 +9,7 @@ import { formatTranslation } from '../translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, fieldMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
+import { Chip } from '@agt/core/ui/Chip';
 
 const PAGE_SIZE = 50;
 const ROLE_LABELS: Record<MemberRole, keyof AdminTranslations> = {
@@ -227,7 +228,7 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
         <span className="member-meta">
           {member.username} · {t[ROLE_LABELS[member.role]]} · {formatTranslation(t.memberLevelShort, { level: member.securityLevel })} · {iam ? t.memberAgt : t.memberLocal}
           {' · '}
-          <span className={member.isActive ? 'status-pill published' : 'status-pill rejected'}>{member.isActive ? t.memberActive : t.memberInactive}</span>
+          <Chip tone={member.isActive ? 'success' : 'danger'}>{member.isActive ? t.memberActive : t.memberInactive}</Chip>
         </span>
         {iam && (
           <span className="field-help">{formatTranslation(t.memberAgtDetails, { id: member.agtTravellerId ?? '', tier: member.iamPermission ?? '' })}</span>

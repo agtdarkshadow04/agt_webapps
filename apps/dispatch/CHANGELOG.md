@@ -54,6 +54,13 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   their names as tooltips that also show when the keyboard reaches them. The header's buttons have the same tooltips. A
   row's **More actions** menu shows an icon beside each action. The pinned toolbar scrolls away as usual in a window
   too low for it ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **Messages about what you just did appear in a bar directly below the header**, which stays in view while the page
+  scrolls. A confirmation goes away after six seconds, but not while the pointer or the keyboard is on it; a warning or
+  an error stays until you close it or leave the page. Messages of a dialog stay in the dialog. While you write, a
+  line below the text says when the draft was saved. In the Admin dashboard, the **Articles** and **Images** tabs use the bar
+  ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **Statuses, levels and filters are the same rounded labels everywhere**, in the same colors in the article list, the
+  import and the Admin dashboard ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.
 - **Every write under `/api/` is checked for the `x-agt-request: 1` header first.** Without it, first-run setup and the
@@ -72,6 +79,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   restore, the next start could create an empty database without a warning. The app now refuses to start, and names the
   backup it made just before the restore and the README section that explains how to put it back. A restore that had
   finished starts normally ([agt_webapps#7](https://github.com/agtdarkshadow04/agt_webapps/issues/7)).
+- An article list that could not be loaded no longer also says that there are no articles.
 - A restore that fails before it has touched any data now says that it could not be started and that nothing was changed.
 
 ## [1.3.0] - 2026-12-24

@@ -21,8 +21,8 @@ interface AuthorPageProps extends ArticleListProps {
 export function AuthorPage({ id, readerKey, onHome, ...list }: AuthorPageProps) {
   const { translations: t } = list;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { state, loadingMore, moreError, loadMore } = usePagedArticles(
-    `${readerKey}|${id}`, (cursor, signal) => getAuthorPage(id, cursor, signal),
+  const { state, loadingMore, loadMore } = usePagedArticles(
+    t, `${readerKey}|${id}`, (cursor, signal) => getAuthorPage(id, cursor, signal),
   );
 
   // Focus moves to the page's heading once it is shown (A11Y-3).
@@ -55,7 +55,6 @@ export function AuthorPage({ id, readerKey, onHome, ...list }: AuthorPageProps) 
         <h2 id="author-articles-heading">{formatTranslation(t.authorArticlesHeading, { name: author.name })}</h2>
         <ArticleTable {...list} articles={state.items} labelledBy="author-articles-heading" />
         <div role="status">{loadingMore && <p className="loading-note">{t.loadingArticles}</p>}</div>
-        {moreError !== null && <p className="error-note" role="alert">{errorText(moreError, t)}</p>}
         {state.cursor && (
           <button className="button button-secondary" type="button" onClick={() => void loadMore()} disabled={loadingMore}>{t.showMoreArticles}</button>
         )}

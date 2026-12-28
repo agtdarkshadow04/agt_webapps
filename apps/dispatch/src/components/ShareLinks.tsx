@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import type { ArticleListItem } from '../lib/articles';
 import { SHARE_TARGETS, articleUrl, shareUrl } from '../lib/share';
 import type { ShareTarget } from '../lib/share';
 import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
 import { ExternalLinkIcon, ShareIcon } from '@agt/core/ui/Icons';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 const TARGET_NAMES: Record<ShareTarget, 'shareX' | 'shareReddit' | 'shareFacebook' | 'shareBluesky'> = {
   x: 'shareX', reddit: 'shareReddit', facebook: 'shareFacebook', bluesky: 'shareBluesky',
@@ -23,16 +23,16 @@ interface ShareLinksProps {
  * restricted article offers.
  */
 export function ShareLinks({ article, translations: t, publicUrl }: ShareLinksProps) {
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const notices = usePageNotices();
   const url = articleUrl(article.id, publicUrl, window.location.origin);
 
   async function copy() {
-    setMessage(null);
+    notices.clear();
     try {
       await navigator.clipboard.writeText(url);
-      setMessage({ text: t.linkCopied, error: false });
+      notices.show('success', t.linkCopied);
     } catch {
-      setMessage({ text: formatTranslation(t.linkCopyFailed, { url }), error: true });
+      notices.show('error', formatTranslation(t.linkCopyFailed, { url }));
     }
   }
 
@@ -55,8 +55,6 @@ export function ShareLinks({ article, translations: t, publicUrl }: ShareLinksPr
           <button className="button button-secondary" type="button" onClick={() => void copy()}>{t.copyLink}</button>
         </li>
       </ul>
-      <div role="status">{message && !message.error && <p className="success-note">{message.text}</p>}</div>
-      {message?.error && <p className="error-note" role="alert">{message.text}</p>}
     </section>
   );
 }

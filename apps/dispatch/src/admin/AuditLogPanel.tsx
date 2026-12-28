@@ -5,9 +5,10 @@ import { formatTranslation } from '../translations';
 import { useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 import {
-  DetailsJson, DetailsToggle, FilterField, LogExportButtons, LogPager, LogPill, LogTime, TimesShownIn, useLogPage,
+  DetailsJson, DetailsToggle, FilterField, LogExportButtons, LogPager, LogTime, TimesShownIn, useLogPage,
 } from './LogShared';
-import type { LogTone } from './LogShared';
+import { Chip } from '@agt/core/ui/Chip';
+import type { ChipTone } from '@agt/core/ui/Chip';
 
 type Outcome = 'success' | 'denied' | 'rate_limited' | 'failure';
 
@@ -39,8 +40,8 @@ export function outcomeLabel(t: AdminTranslations, outcome: Outcome): string {
   return { success: t.outcomeSuccess, denied: t.outcomeDenied, rate_limited: t.outcomeRateLimited, failure: t.outcomeFailure }[outcome];
 }
 
-const outcomeTone = (outcome: Outcome): LogTone =>
-  outcome === 'failure' ? 'danger' : outcome === 'success' ? 'ok' : 'warning';
+const outcomeTone = (outcome: Outcome): ChipTone =>
+  outcome === 'failure' ? 'danger' : outcome === 'success' ? 'success' : 'warning';
 
 /**
  * Audit log: what users did. Read-only: there is deliberately no control that
@@ -139,7 +140,7 @@ export function AuditLogPanel() {
                         {entry.targetId && <><br /><code className="log-id">{entry.targetId}</code></>}
                       </td>
                       <td>
-                        <LogPill tone={outcomeTone(entry.outcome)} label={outcomeLabel(t, entry.outcome)} />{' '}
+                        <Chip tone={outcomeTone(entry.outcome)}>{outcomeLabel(t, entry.outcome)}</Chip>{' '}
                         <span className="field-help">{entry.statusCode}{entry.count > 1 ? ` ×${entry.count}` : ''}</span>
                       </td>
                       <td><DetailsToggle open={open} controls={detailsId} onToggle={() => setExpanded(open ? null : entry.id)} /></td>

@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { ImageBrowser } from '../components/ImageList';
 import type { ImageListItem } from '../components/ImageList';
 import { errorMessage, useAdmin } from './context';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /**
  * The Images tab (#9, UPL-4): every upload, newest first, with the summary, **Unused only**, each image's uses, and
@@ -18,8 +19,7 @@ export function ImagesPanel() {
   const { t, pt, locale, timeZoneOffset } = useAdmin();
   const [summary, setSummary] = useState<ImageSummary | null>(null);
   const [confirmCleanUp, setConfirmCleanUp] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const notices = usePageNotices();
   const [reloadKey, setReloadKey] = useState(0);
   const size = (bytes: number) => formatBytes(bytes, locale);
 
@@ -27,7 +27,7 @@ export function ImagesPanel() {
     try {
       setSummary(await imageSummary());
     } catch (caught) {
-      setError(errorMessage(caught, { t, pt }));
+      notices.show('error', errorMessage(caught, { t, pt }));
     }
   }, [t, pt]);
 
@@ -43,15 +43,14 @@ export function ImagesPanel() {
 
   async function cleanUp() {
     setConfirmCleanUp(false);
-    setMessage('');
-    setError('');
+    notices.clear();
     try {
       const result = await cleanUpImages();
-      setMessage(formatTranslation(t.unusedImagesRemoved, { count: result.deleted, size: size(result.bytes) }));
+      notices.show('success', formatTranslation(t.unusedImagesRemoved, { count: result.deleted, size: size(result.bytes) }));
       setReloadKey((key) => key + 1);
       await refreshSummary();
     } catch (caught) {
-      setError(errorMessage(caught, { t, pt }));
+      notices.show('error', errorMessage(caught, { t, pt }));
     }
   }
 
@@ -67,8 +66,6 @@ export function ImagesPanel() {
             })}
           </p>
         )}
-        <div role="status">{message && <p className="success-note">{message}</p>}</div>
-        {error && <p className="error-note" role="alert">{error}</p>}
         <div className="form-actions">
           <button className="button danger" type="button" disabled={!summary || summary.unusedCount === 0} onClick={() => setConfirmCleanUp(true)}>
             {t.removeUnusedImages}

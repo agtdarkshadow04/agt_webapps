@@ -106,13 +106,6 @@ export function LogExportButtons({ endpoint, filters, kind }: { endpoint: string
   );
 }
 
-export type LogTone = 'danger' | 'warning' | 'ok' | 'neutral';
-
-/** Levels and outcomes are shown with colour and text, never colour alone. */
-export function LogPill({ tone, label }: { tone: LogTone; label: string }) {
-  return <span className={`status-pill log-${tone}`}>{label}</span>;
-}
-
 export function LogTime({ value }: { value: string }) {
   const { timeZoneOffset } = useAdmin();
   return <time dateTime={value}>{formatLogTime(value, timeZoneOffset)}</time>;

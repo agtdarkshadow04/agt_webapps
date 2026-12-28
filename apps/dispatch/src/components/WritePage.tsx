@@ -26,6 +26,7 @@ import { ImageDialog } from './ImageDialog';
 import { Markdown, SafeImage } from './Markdown';
 import type { RichImageSettings } from './RichMarkdownEditor';
 import { TextField } from '@agt/core/ui/TextField';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** The Markdown guide the editor bar links to (#48), as the AGT Knowledge Base's does. */
 const MARKDOWN_GUIDE_URL = 'https://www.markdownguide.org/basic-syntax/';
@@ -113,8 +114,9 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const [formError, setFormError] = useState('');
+  const notices = usePageNotices();
+  /** Drafts save themselves while the author types: the page says so in one quiet place, not in the notification bar. */
+  const [autosaved, setAutosaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<'plain' | 'visual'>('plain');
@@ -158,7 +160,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
   };
   const fail = (error: unknown, reveal = false) => {
     if (error instanceof ApiError && error.fields?.length) showErrors(error.fields, reveal);
-    else setFormError(errorText(error, t));
+    else notices.show('error', errorText(error, t));
   };
 
   useEffect(() => {
@@ -221,7 +223,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
       const count = changes.current;
       const draft = current === null || current.status === 'draft';
       const finalLevel = current !== null && APPROVED.includes(current.status) && current.actions.includes('edit');
-      setFormError('');
+      notices.clear();
       try {
         const result = current === null
           ? await createArticle(fieldsOf(sent))
@@ -232,7 +234,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
         setDirty(changes.current !== count);
         setFields({});
         if (current === null) onCreated(result.article.id);
-        if (!quiet) setMessage(draft ? t.draftSaved : t.changesSaved);
+        if (!quiet) notices.show('success', draft ? t.draftSaved : t.changesSaved);
         return result.article;
       } catch (error) {
         fail(error, !quiet);
@@ -253,16 +255,16 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
   // Drafts are saved on the server a moment after the author stops typing.
   useEffect(() => {
     if (!dirty || !isDraft || !canEdit) return undefined;
-    const timer = setTimeout(() => void save(true).then((saved) => { if (saved) setMessage(t.draftSaved); }), AUTOSAVE_MS);
+    const timer = setTimeout(() => void save(true).then((saved) => { if (saved) setAutosaved(true); }), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [dirty, form, isDraft, canEdit, save, t.draftSaved]);
+  }, [dirty, form, isDraft, canEdit, save]);
 
   const change = (next: Partial<FormState>) => {
     formRef.current = { ...formRef.current, ...next };
     changes.current += 1;
     setForm(formRef.current);
     setDirty(true);
-    setMessage('');
+    setAutosaved(false);
   };
 
   /** FE-6: the server's rules first; it stays the authority. */
@@ -274,8 +276,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage('');
-    setFormError('');
+    notices.clear();
     if (!checked()) return;
     setBusy(true);
     try {
@@ -301,8 +302,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
 
   async function withdrawOwnRevision() {
     if (!article) return;
-    setMessage('');
-    setFormError('');
+    notices.clear();
     setBusy(true);
     try {
       await decideRevision(article, 'withdraw');
@@ -327,7 +327,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
     const result = insertBlock(body, textarea ? textarea.selectionStart : body.length, textarea ? textarea.selectionEnd : body.length, imageMarkdown(alt, url));
     caretAfterInsert.current = result.caret;
     change({ body: result.text });
-    setMessage(t.imageInserted);
+    notices.show('success', t.imageInserted);
   }
 
   /**
@@ -346,7 +346,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
     const result = insertInline(body, textarea ? textarea.selectionStart : body.length, textarea ? textarea.selectionEnd : body.length, markdown);
     caretAfterInsert.current = result.caret;
     change({ body: result.text });
-    setMessage(t.buttonInserted);
+    notices.show('success', t.buttonInserted);
   }
 
   // After an insertion, the caret goes right after the image or button in the text (the dialog has returned focus to
@@ -361,7 +361,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
     }
     // The next change of the text after the insertion is the visual editor reporting it.
     if (announceVisualInsert.current !== null) {
-      setMessage(announceVisualInsert.current);
+      notices.show('success', announceVisualInsert.current);
       announceVisualInsert.current = null;
       return;
     }
@@ -419,8 +419,6 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
       {proposing && <p className="admin-notice">{t.proposeEditNotice}</p>}
       {editorApproved && article?.status === 'published' && <p className="admin-notice">{t.editInPlaceNotice}</p>}
       {note && <p className="review-note"><strong>{formatTranslation(t.noteFrom, { name: note.actorName })}</strong> {note.note}</p>}
-      <div role="status" className="write-status">{message && <p className="success-note">{message}</p>}</div>
-      {formError && <p className="error-note" role="alert">{formError}</p>}
       <form className="write-form" noValidate onSubmit={(event) => void submit(event)} aria-labelledby="write-title">
         {/* Not a disabled fieldset: that would disable the Cover image and Article details icons too, and a read-only
             article's details are read there. Each editing control is disabled by itself. */}
@@ -472,7 +470,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
                     <RichMarkdownEditor value={form.body} messages={editorMessages} labelledBy="write-body-title" insertRef={visualInsert}
                       images={richImages}
                       onChange={(body) => { if (body !== form.body) change({ body }); }}
-                      onUnsupported={() => { setMode('plain'); setMessage(t.visualEditorUnsupported); }} />
+                      onUnsupported={() => { setMode('plain'); notices.show('warning', t.visualEditorUnsupported); }} />
                   </Suspense>
                 )}
                 <small id="write-body-help" className="field-help">
@@ -492,7 +490,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
             </div>
           </section>
 
-          {summary.length > 0 && <p className="write-details-summary">{summary.join(' · ')}</p>}
+          <p className="write-details-summary">{summary.join(' · ')} <span className="write-autosaved" role="status">{autosaved && t.draftSaved}</span></p>
           {proposing && article?.actions.includes('withdrawRevision') && (
             <div className="form-actions">
               <button className="button danger" type="button" disabled={busy} onClick={() => void withdrawOwnRevision()}>{t.withdrawRevision}</button>
@@ -611,7 +609,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
             else {
               change({ coverUploadId: upload.id, coverUrl: '', coverAlt: alt });
               setCoverPreview(upload.url);
-              setMessage(t.coverUploaded);
+              notices.show('success', t.coverUploaded);
             }
             setImageDialog(null);
           }} />

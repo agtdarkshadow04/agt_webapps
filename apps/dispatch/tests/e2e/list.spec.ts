@@ -213,7 +213,7 @@ test('a Reporter filters by Author and Status, selects rows by clicking, exports
   // Removing a chip widens the list again.
   await chips(page).filter({ hasText: 'Status: Draft' }).getByRole('button', { name: 'Remove filter Status: Draft' }).click();
   await expect(page).toHaveURL(/\?page=search&author=me$/);
-  await expect(row(page, first).locator('.status-pill')).toHaveText('Submitted');
+  await expect(row(page, first).locator('.chip').first()).toHaveText('Submitted');
 
   // The former My articles link is Author: Me; a status the role lacks is dropped.
   await page.goto('/?page=my-articles');
@@ -473,7 +473,7 @@ test('messages belong to the list and the page they were made on', async ({ page
     return route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'rate_limited', message: 'Too many requests.' }) });
   });
   await page.goto('/');
-  const alert = page.locator('.error-note[role="alert"]');
+  const alert = page.locator('.notification-bar').getByRole('alert');
   await expect(alert).toBeVisible();
   await search(page).fill(`Aardvark ${RUN}`);
   await search(page).press('Enter');
@@ -487,7 +487,7 @@ test('messages belong to the list and the page they were made on', async ({ page
   await page.goto(`/?page=write&id=${id}`);
   await page.getByRole('button', { name: 'Submit for review' }).click();
   await expect(page).toHaveURL(/\?page=search&author=me$/);
-  const confirmation = page.locator('.success-note').filter({ hasText: 'Article submitted for review.' });
+  const confirmation = page.locator('.notification.is-success').filter({ hasText: 'Article submitted for review.' });
   await expect(confirmation).toBeVisible();
   await page.getByRole('banner').getByRole('link', { name: /home page$/ }).click();
   await expect(page.locator('.list-table')).toBeVisible();

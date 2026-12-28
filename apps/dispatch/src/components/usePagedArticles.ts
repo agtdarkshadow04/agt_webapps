@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ArticleListItem, ArticlePage } from '../lib/articles';
+import type { Translations } from '../translations';
+import { errorText } from '@agt/core/lib/errors';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 export type PagedState<P> =
   | { kind: 'idle' }
@@ -11,17 +14,19 @@ export type PagedState<P> =
  * A paged list of articles (API-8) for search and author pages (#10): the first page whenever `key` changes (new
  * filters, another reader), then **Show more** from each page's `nextCursor`. A change of `key` aborts every request
  * of the previous list, so a late page never joins the new one. Without `load` (filters the page cannot use) the list
- * is idle: nothing of the previous list stays.
+ * is idle: nothing of the previous list stays. A **Show more** that fails says so in the notification bar.
  */
-export function usePagedArticles<P extends ArticlePage>(key: string, load: ((cursor: string | null, signal: AbortSignal) => Promise<P>) | null) {
+export function usePagedArticles<P extends ArticlePage>(
+  t: Translations, key: string, load: ((cursor: string | null, signal: AbortSignal) => Promise<P>) | null,
+) {
   const [state, setState] = useState<PagedState<P>>({ kind: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<unknown>(null);
+  const notices = usePageNotices();
   const current = useRef<{ controller: AbortController; load: (cursor: string | null, signal: AbortSignal) => Promise<P> } | null>(null);
 
   useEffect(() => {
     setLoadingMore(false);
-    setMoreError(null);
+    notices.clear();
     if (!load) { current.current = null; setState({ kind: 'idle' }); return; }
     const controller = new AbortController();
     current.current = { controller, load };
@@ -40,17 +45,17 @@ export function usePagedArticles<P extends ArticlePage>(key: string, load: ((cur
     if (!list || state.kind !== 'ready' || !state.cursor) return;
     const { controller } = list;
     setLoadingMore(true);
-    setMoreError(null);
+    notices.clear();
     try {
       const page = await list.load(state.cursor, controller.signal);
       if (controller.signal.aborted) return;
       setState((now) => (now.kind === 'ready' ? { ...now, items: [...now.items, ...page.items], cursor: page.nextCursor } : now));
     } catch (error) {
-      if (!controller.signal.aborted) setMoreError(error);
+      if (!controller.signal.aborted) notices.show('error', errorText(error, t));
     } finally {
       if (!controller.signal.aborted) setLoadingMore(false);
     }
   }
 
-  return { state, loadingMore, moreError, loadMore };
+  return { state, loadingMore, loadMore };
 }

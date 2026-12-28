@@ -12,6 +12,7 @@ import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { TextField } from '@agt/core/ui/TextField';
+import { Chip } from '@agt/core/ui/Chip';
 
 interface CategoriesPanelProps {
   translations: Translations;
@@ -234,7 +235,7 @@ export function CategoriesPanel({ translations }: CategoriesPanelProps) {
                     <div className="category-info">
                       <span className="category-name">{category.name}</span>
                       <span className="category-count">{formatTranslation(translations.categoryArticleCount, { count: category.articles })}</span>
-                      {!category.active && <span className="category-badge">{translations.categoryRetired}</span>}
+                      {!category.active && <Chip>{translations.categoryRetired}</Chip>}
                     </div>
                     <div className="category-actions">
                       <button
@@ -299,8 +300,8 @@ export function CategoriesPanel({ translations }: CategoriesPanelProps) {
                     <li key={civilization.id} className="category-row">
                       <div className="category-info">
                         <span className="category-name">{civilization.name}</span>
-                        {!civilization.selected && <span className="category-badge">{translations.civilizationNotOfferedBadge}</span>}
-                        {civilization.inUse && <span className="category-badge">{translations.civilizationInUseBadge}</span>}
+                        {!civilization.selected && <Chip>{translations.civilizationNotOfferedBadge}</Chip>}
+                        {civilization.inUse && <Chip>{translations.civilizationInUseBadge}</Chip>}
                       </div>
                       {!civilization.inUse && (
                         <div className="category-actions">

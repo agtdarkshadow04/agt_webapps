@@ -34,6 +34,8 @@ import { EmbedDialog } from './components/EmbedDialog';
 import { StatsDialog } from './components/StatsDialog';
 import { WritePage, canWrite } from './components/WritePage';
 import { MAX_IMAGE_BYTES } from './lib/uploads';
+import { clearNotices } from '@agt/core/lib/notices';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 /** Used until `GET /api/settings/public` answers, and if it fails: the defaults of `EDITABLE_SETTINGS`. */
 const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
@@ -61,12 +63,9 @@ function App() {
   /** The Categories or Statistics dialog opened from the header (#55); a former page's link opens one through `view`. */
   const [headerDialog, setHeaderDialog] = useState<HeaderDialog | null>(null);
   const [confirmSignOutEverywhere, setConfirmSignOutEverywhere] = useState(false);
-  const [status, setStatus] = useState('');
-  const [statusError, setStatusError] = useState('');
+  const notices = usePageNotices();
   /** The writing pages' counts (#8), for writers; refreshed after every change they make. */
   const [counts, setCounts] = useState<ArticleCounts | null>(null);
-  /** A status message for the next writing page, e.g. "Article submitted." on My articles. */
-  const [handoff, setHandoff] = useState('');
   /** Where the sign-in prompt of a members' address sends the member back once signed in. */
   const returnAfterSignIn = useRef<View | null>(null);
   /** The header's Import dialog (#55, plan §15.1). */
@@ -85,32 +84,29 @@ function App() {
 
   // No router (STACK-2): the query string names the view (FE-4); history navigation follows the URL.
   useEffect(() => {
-    const follow = () => { setHandoff(''); nextWriteKey(); setHeaderDialog(null); setView(viewFromSearch(window.location.search)); };
+    const follow = () => { clearNotices(); nextWriteKey(); setHeaderDialog(null); setView(viewFromSearch(window.location.search)); };
     window.addEventListener('popstate', follow);
     return () => window.removeEventListener('popstate', follow);
   }, [nextWriteKey]);
 
   const navigate = useCallback((next: View) => {
-    // A confirmation belongs to the page it was made for; `onDone` sets its own after navigating.
-    setHandoff('');
+    // A message belongs to the page it was made for; one for the next page is shown after navigating.
+    clearNotices();
     returnAfterSignIn.current = null;
     window.history.pushState(null, '', viewHref(next));
     nextWriteKey();
     setHeaderDialog(null);
     setView(next);
-    setStatus('');
-    setStatusError('');
     window.scrollTo(0, 0);
   }, [nextWriteKey]);
 
   const openSignIn = useCallback(() => navigate({ kind: 'page', page: 'login' }), [navigate]);
   const openArticle = useCallback((id: string) => navigate({ kind: 'article', id }), [navigate]);
-  const openPage = useCallback((page: PageName) => { setHandoff(''); navigate({ kind: 'page', page }); }, [navigate]);
+  const openPage = useCallback((page: PageName) => navigate({ kind: 'page', page }), [navigate]);
   const openWrite = useCallback((id: string | null) => navigate({ kind: 'write', id }), [navigate]);
   const openAuthor = useCallback((id: string) => navigate({ kind: 'author', id }), [navigate]);
   /** The article list's filters (plan §15.3): no filter is the front page `/`. */
   const openSearch = useCallback((filters: ListFilters) => {
-    setHandoff('');
     navigate(hasListFilters(filters) ? { kind: 'search', filters } : { kind: 'home' });
   }, [navigate]);
 
@@ -154,19 +150,18 @@ function App() {
 
   async function signOutEverywhere() {
     setConfirmSignOutEverywhere(false);
-    setStatus('');
-    setStatusError('');
+    notices.clear();
     try {
       await memberSignOut(true);
       setMember(null);
-      setStatus(translations.signedOutEverywhere);
+      notices.show('success', translations.signedOutEverywhere);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         // This device's session had already ended, so the server signed out none of the others.
         setMember(null);
-        setStatusError(translations.signOutEverywhereEnded);
+        notices.show('error', translations.signOutEverywhereEnded);
       } else {
-        setStatusError(errorText(error, translations));
+        notices.show('error', errorText(error, translations));
       }
     }
   }
@@ -227,7 +222,7 @@ function App() {
     || linkDialog?.kind === 'categories');
   const showList = view.kind === 'home' || view.kind === 'search' || linkDialog !== null;
   const listProps = member ? {
-    member, translations, locale: settings.locale, offsetMinutes, onEdit: openWrite, onChanged: refreshCounts, initialMessage: handoff,
+    member, translations, locale: settings.locale, offsetMinutes, onEdit: openWrite, onChanged: refreshCounts,
     publicUrl: publicSettings.publicUrl,
   } : null;
   const readingProps = {
@@ -304,8 +299,8 @@ function App() {
               if (imported > 0) {
                 refreshCounts();
                 setReloadKey((key) => key + 1);
-                // In the page's own status region: the Import dialog opens over any view, the List or not.
-                setStatus(formatTranslation(translations.importedDrafts, { count: imported }));
+                // In the notification bar: the Import dialog opens over any view, the List or not.
+                notices.show('success', formatTranslation(translations.importedDrafts, { count: imported }));
               }
             }}
           />
@@ -330,7 +325,7 @@ function App() {
             onSignedOut={() => {
               setShowAccount(false);
               setMember(null);
-              setStatus(translations.signedOut);
+              notices.show('success', translations.signedOut);
             }}
             onSignOutEverywhere={() => {
               setShowAccount(false);
@@ -358,8 +353,6 @@ function App() {
         )}
       </>}
     >
-      <div role="status" className="member-status">{status && <p className="success-note">{status}</p>}</div>
-      {statusError && <p className="error-note" role="alert">{statusError}</p>}
       {onLoginPage ? (
         <SignInPage
           translations={translations}
@@ -371,7 +364,7 @@ function App() {
             const back = returnAfterSignIn.current;
             if (back) navigate(back);
             else showHome();
-            setStatus(formatTranslation(translations.signedInAs, { name: signedIn.displayName }));
+            notices.show('success', formatTranslation(translations.signedInAs, { name: signedIn.displayName }));
           }}
         />
       ) : writingPage && member === undefined ? (
@@ -398,7 +391,7 @@ function App() {
             setView({ kind: 'write', id });
           })(writeKey)}
           onChanged={refreshCounts}
-          onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); setHandoff(message); }}
+          onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); notices.show('success', message); }}
           maxImageBytes={publicSettings.uploads.maxImageBytes}
         />
       ) : view.kind === 'page' && view.page === 'images' && listProps ? (
@@ -447,7 +440,6 @@ function App() {
           onFilters={openSearch}
           onEdit={openWrite}
           onChanged={refreshCounts}
-          initialMessage={handoff}
           publicUrl={publicSettings.publicUrl}
           moderationCount={moderationCount}
           pinToolbar={settings.pinToolbar === true}
