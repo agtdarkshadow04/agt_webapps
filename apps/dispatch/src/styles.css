@@ -675,13 +675,13 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  overflow-wrap: anywhere;
 }
 
 .managed-article h2 {
   margin: 0;
   color: #fff;
   font-size: 1.1rem;
-  overflow-wrap: anywhere;
 }
 
 .managed-article p {
@@ -695,13 +695,13 @@ a {
 
 .managed-meta {
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .article-history {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  overflow-wrap: anywhere;
 }
 
 .article-history ol {
