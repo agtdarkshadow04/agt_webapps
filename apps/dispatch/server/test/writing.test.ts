@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
-import type { MemberRole, SecurityLevel } from '../../src/lib/api';
+import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
 import { daysBefore, utcToday } from '../../src/lib/articles';
 import { ArticleService } from '../articleWorkflow';
 import { asOperationOwner } from '@agt/core/server/dataWrite';

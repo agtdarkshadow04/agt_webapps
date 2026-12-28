@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import type { MemberRole, SecurityLevel } from '../../src/lib/api';
+import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
 import { utcToday } from '../../src/lib/articles';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { UNUSED_UPLOAD_MS, detectImage, expireUploads, uploadFile } from '../images';

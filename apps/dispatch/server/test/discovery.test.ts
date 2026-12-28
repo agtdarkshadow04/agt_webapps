@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, describe, it } from 'node:test';
-import type { SecurityLevel } from '../../src/lib/api';
+import type { SecurityLevel } from '@agt/core/lib/members';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { STATS_TOP } from '../discoveryRoutes';
 import { ATOM_ENTRIES, xmlText } from '../atomFeed';
-import { deleteMember, listCategories, listCivilizations, updateArticle } from '../repository';
+import { deleteMember } from '@agt/core/server/repository/members';
+import { listCategories, listCivilizations, updateArticle } from '../repository';
 import { createMember, createTestServer, memberCookie, seedArticle } from './helpers';
 import type { TestServer } from './helpers';
 

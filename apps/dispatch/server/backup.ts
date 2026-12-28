@@ -8,7 +8,6 @@ import { cancelPendingDiscordMessages, contentCounts, removeUploadRows, storedUp
 export const BACKUP: BackupDefinition = {
   title: 'AGT Dispatch',
   schema: SCHEMA,
-  sessionTables: ['member_sessions'],
   settings: SETTINGS,
   contentCounts,
   // An upload keeps its unused_since, so what was unused long enough goes at the expiry job's next run (UPL-7).

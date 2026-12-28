@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { cpSync, copyFileSync, existsSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
-import { createBackup, sessionTables, stageRestore, timestamp, uploadFileName } from './backup';
+import { SESSION_TABLES, createBackup, stageRestore, timestamp, uploadFileName } from './backup';
 import type { BackupDefinition, RestoreReport, StagedRestore } from './backup';
 import type { CoreContext } from './context';
 import { asOperationOwner } from './dataWrite';
@@ -171,7 +171,7 @@ async function applyRestore(
       const deleteSetting = db.prepare('DELETE FROM settings WHERE key = ?');
       for (const { key } of staged.report.ignoredSettings) deleteSetting.run(key);
       // A restore signs everyone out (MEM-9).
-      for (const table of sessionTables(app)) db.prepare(`DELETE FROM ${table}`).run();
+      for (const table of SESSION_TABLES) db.prepare(`DELETE FROM ${table}`).run();
       asOperationOwner(() => app.onRestore?.(db));
       saveRestoreMarkerId(db, marker.id);
       hooks.inCommit?.();

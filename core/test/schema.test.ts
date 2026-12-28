@@ -17,7 +17,9 @@ const dir = mkdtempSync(path.join(tmpdir(), 'agt-core-schema-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 const step = (version: number, sql: string): Migration => ({ version, name: `000${version}_step`, sql });
-const core2 = [...CORE_MIGRATIONS, step(2, 'CREATE TABLE core_later (id TEXT) STRICT')];
+/** The next version of the core. */
+const NEXT = CORE_MIGRATIONS.length + 1;
+const nextCore = [...CORE_MIGRATIONS, step(NEXT, 'CREATE TABLE core_later (id TEXT) STRICT')];
 const APP: AppSchema = { migrations: [step(1, 'CREATE TABLE a (id TEXT) STRICT'), step(2, 'CREATE TABLE b (id TEXT) STRICT')], tables: ['a', 'b'] };
 const olderApp: AppSchema = { ...APP, migrations: APP.migrations.slice(0, 1) };
 const objects = (db: Db) => db.prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name").all();
@@ -27,20 +29,20 @@ describe('separate lists of migrations (MIG-1)', () => {
   it('end the same whichever was updated first', () => {
     const fresh = memory();
     const applied: string[] = [];
-    migrate(fresh, APP, ({ owner, version }) => applied.push(`${owner} ${version}`), core2);
-    assert.deepEqual(applied, ['core 1', 'core 2', 'app 1', 'app 2']);
+    migrate(fresh, APP, ({ owner, version }) => applied.push(`${owner} ${version}`), nextCore);
+    assert.deepEqual(applied, [...nextCore.map(({ version }) => `core ${version}`), 'app 1', 'app 2']);
 
     const appFirst = memory();
     migrate(appFirst, olderApp);
     migrate(appFirst, APP);
-    migrate(appFirst, APP, undefined, core2);
+    migrate(appFirst, APP, undefined, nextCore);
     const coreFirst = memory();
     migrate(coreFirst, olderApp);
-    migrate(coreFirst, olderApp, undefined, core2);
-    migrate(coreFirst, APP, undefined, core2);
+    migrate(coreFirst, olderApp, undefined, nextCore);
+    migrate(coreFirst, APP, undefined, nextCore);
     for (const db of [appFirst, coreFirst]) {
       assert.deepEqual(objects(db), objects(fresh));
-      assert.deepEqual(schemaVersions(db), { core: 2, app: 2 });
+      assert.deepEqual(schemaVersions(db), { core: NEXT, app: 2 });
     }
   });
 
@@ -60,11 +62,11 @@ describe('separate lists of migrations (MIG-1)', () => {
 
   it('refuse a database that is newer in any part (DATA-4)', () => {
     const db = memory();
-    migrate(db, APP, undefined, core2);
-    assert.throws(() => migrate(db, APP), /^Error: Database schema version 2 is newer than this application supports \(1\)\.$/);
-    assert.throws(() => migrate(db, olderApp, undefined, core2), /schema version 2 is newer/);
+    migrate(db, APP, undefined, nextCore);
+    assert.throws(() => migrate(db, APP), new RegExp(`^Error: Database schema version ${NEXT} is newer than this application supports \\(${NEXT - 1}\\)\\.$`));
+    assert.throws(() => migrate(db, olderApp, undefined, nextCore), /schema version 2 is newer/);
     db.prepare("INSERT INTO schema_owners VALUES ('discord', 1)").run();
-    assert.throws(() => migrate(db, APP, undefined, core2), /does not know \(discord\)/);
+    assert.throws(() => migrate(db, APP, undefined, nextCore), /does not know \(discord\)/);
   });
 });
 
@@ -97,6 +99,38 @@ describe('a database from before the core', () => {
     }
   });
 
+  it('can have its tables replaced by the ones of the core, while others refer to them', () => {
+    const people = step(2, `CREATE TABLE members (id TEXT PRIMARY KEY, nick TEXT) STRICT;
+      CREATE TABLE posts (id TEXT, author TEXT REFERENCES members (id)) STRICT;`);
+    const posts = 'CREATE TABLE posts (id TEXT, author TEXT REFERENCES members (id)) STRICT;';
+    const withReshape = (keep: string): AppSchema => ({
+      migrations: [step(1, posts)], tables: ['posts'],
+      earlier: {
+        migrations: [single[0], people], versions: { core: 2, app: 1 },
+        reshape: `CREATE TEMP TABLE old AS SELECT * FROM members; DROP TABLE members; ${CORE_MIGRATIONS[1].sql}
+          INSERT INTO members (id, auth_source, display_name, name_key, role, created_at, updated_at)
+            SELECT id, 'other', nick, lower(nick), 'Writer', 'then', 'then' FROM old WHERE ${keep};
+          DROP TABLE old;`,
+      },
+    });
+    const earlier = () => {
+      const db = memory();
+      runMigrations(db, [single[0], people]);
+      db.exec("INSERT INTO members VALUES ('1', 'Ana'); INSERT INTO posts VALUES ('p', '1')");
+      return db;
+    };
+    const db = earlier();
+    migrate(db, withReshape('true'));
+    assert.deepEqual(db.prepare('SELECT display_name, role FROM members JOIN posts ON posts.author = members.id').all(), [{ display_name: 'Ana', role: 'Writer' }]);
+    assert.equal(db.pragma('foreign_keys', { simple: true }), 1, 'foreign keys are checked again');
+
+    const broken = earlier();
+    assert.throws(() => migrate(broken, withReshape('false')), /left 1 broken reference\(s\), the first in posts\. Nothing was changed\./);
+    assert.deepEqual(broken.prepare('SELECT * FROM members').all(), [{ id: '1', nick: 'Ana' }]);
+    assert.equal(earlierVersion(broken), 2);
+    assert.equal(broken.pragma('foreign_keys', { simple: true }), 1);
+  });
+
   it('is refused when it is newer than the last single list, or the app never had one', () => {
     const db = memory();
     db.pragma('user_version = 4');
@@ -106,8 +140,8 @@ describe('a database from before the core', () => {
   });
 
   it('gets one backup its own version can restore, however often the start is tried', async () => {
-    const app: BackupDefinition = { ...NOTES, schema, sessionTables: ['extra'] };
-    // At version 2 the table `extra` does not exist yet, at version 3 it does.
+    const app: BackupDefinition = { ...NOTES, schema };
+    // Neither version has the core's member tables, whose sessions a backup leaves out.
     for (const from of [2, 3]) {
       const config = notesConfig(path.join(dir, `from-${from}`));
       const db = openSqlite(config.databaseFile);

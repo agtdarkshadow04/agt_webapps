@@ -1,33 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AdminMember, MemberRole, Page, SecurityLevel } from '../lib/api';
-import { MEMBER_ROLES, SECURITY_LEVELS } from '../lib/api';
-import { ApiError, apiRequest } from '@agt/core/lib/client';
-import type { FieldError } from '@agt/core/lib/errors';
-import { displayNameError, errorsOf, memberUsernameError, newPasswordError } from '../lib/validation';
-import { formatTranslation } from '../translations';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { ApiError, apiRequest } from '../../lib/client';
+import type { FieldError } from '../../lib/errors';
+import { LOCAL, SECURITY_LEVELS, displayNameError, memberUsernameError, newPasswordError } from '../../lib/members';
+import type { AdminMember, MemberRole, SecurityLevel } from '../../lib/members';
+import { formatTranslation } from '../../lib/translations';
+import { errorsOf } from '../../lib/validation';
+import { Chip } from '../Chip';
+import { ConfirmDialog } from '../Dialog';
+import { usePageNotices } from '../usePageNotices';
 import { errorMessage, fieldMessage, useAdmin } from './context';
-import type { AdminTranslations } from './i18n';
-import { Chip } from '@agt/core/ui/Chip';
-import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import type { AdminContextValue } from './context';
 
 const PAGE_SIZE = 50;
-const ROLE_LABELS: Record<MemberRole, keyof AdminTranslations> = {
-  Reader: 'roleReader', Reporter: 'roleReporter', Editor: 'roleEditor', 'Chief Editor': 'roleChiefEditor',
-};
-/** MEM-2's level names, translated in every locale. */
-const LEVEL_LABELS: Record<SecurityLevel, keyof AdminTranslations> = {
-  0: 'securityLevel0', 1: 'securityLevel1', 2: 'securityLevel2', 3: 'securityLevel3', 4: 'securityLevel4', 5: 'securityLevel5',
-};
+
+/** The app's part of the tab. It is shown only for an app that has members. */
+const membersOf = ({ definition }: AdminContextValue) => definition.members!;
 
 /**
- * The Members tab (MEM-7, IAM-10): local members are created here; AGT members are only activated, deactivated,
- * signed out or deleted. Sign out ends a member's sessions without deactivating them (MEM-11).
+ * The Members tab (MEM-7): local members are created here; those of another way to sign in are only activated,
+ * deactivated, signed out or deleted. Sign out ends a member's sessions without deactivating them (MEM-11).
  */
 export function MembersPanel() {
   const admin = useAdmin();
-  const { t } = admin;
+  const { t, pt } = admin;
+  const texts = membersOf(admin).texts(t);
   const [members, setMembers] = useState<AdminMember[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -37,7 +34,7 @@ export function MembersPanel() {
   const [deleting, setDeleting] = useState<AdminMember | null>(null);
   const [signingOut, setSigningOut] = useState<AdminMember | null>(null);
   const labels: Record<string, string> = {
-    username: t.memberUsername, displayName: t.memberDisplayName, password: t.memberPassword, role: t.memberRole, securityLevel: t.memberSecurityLevel,
+    username: t.username, displayName: pt.accountDisplayName, password: t.password, role: pt.accountRole, securityLevel: pt.accountSecurityLevel,
   };
   const fieldText = (error: FieldError) => fieldMessage(error, labels[error.field] ?? error.field, admin);
 
@@ -46,7 +43,7 @@ export function MembersPanel() {
     if (q.trim()) params.set('q', q.trim());
     if (cursor) params.set('cursor', cursor);
     try {
-      const page = await apiRequest<Page<AdminMember>>(`/api/admin/members?${params.toString()}`);
+      const page = await apiRequest<{ items: AdminMember[]; nextCursor: string | null }>(`/api/admin/members?${params.toString()}`);
       setMembers((current) => (cursor ? [...current, ...page.items] : page.items));
       setNextCursor(page.nextCursor);
     } catch (error) {
@@ -85,7 +82,7 @@ export function MembersPanel() {
     <div className="admin-stack">
       <section className="admin-panel" aria-labelledby="members-title">
         <h2 id="members-title">{t.tabMembers}</h2>
-        <p>{t.membersIntro}</p>
+        <p>{texts.intro}</p>
         <form className="admin-toolbar" role="search" onSubmit={(event) => { event.preventDefault(); setSearched(query); void load(query, null); }}>
           <label className="field">
             <span>{t.membersSearch}</span>
@@ -117,7 +114,7 @@ export function MembersPanel() {
       {deleting && (
         <ConfirmDialog
           title={t.confirmDeleteTitle}
-          text={formatTranslation(t.confirmDeleteMember, { name: deleting.displayName })}
+          text={formatTranslation(texts.confirmDelete, { name: deleting.displayName })}
           confirmLabel={t.deleteMember}
           cancelLabel={t.cancel}
           onConfirm={() => void remove(deleting)}
@@ -129,7 +126,7 @@ export function MembersPanel() {
         <ConfirmDialog
           title={t.confirmSignOutMemberTitle}
           text={formatTranslation(t.confirmSignOutMember, { name: signingOut.displayName })}
-          confirmLabel={t.signOutMember}
+          confirmLabel={pt.signOutEverywhere}
           cancelLabel={t.cancel}
           tone="primary"
           onConfirm={() => void signOut(signingOut)}
@@ -141,26 +138,31 @@ export function MembersPanel() {
 }
 
 function RoleSelect({ value, onChange, disabled }: { value: MemberRole; onChange: (role: MemberRole) => void; disabled?: boolean }) {
-  const { t } = useAdmin();
+  const admin = useAdmin();
+  const { roles, roleName } = membersOf(admin);
   return (
     <label className="field">
-      <span>{t.memberRole}</span>
+      <span>{admin.pt.accountRole}</span>
       <select value={value} disabled={disabled} onChange={(change) => onChange(change.target.value as MemberRole)}>
-        {MEMBER_ROLES.map((role) => <option key={role} value={role}>{t[ROLE_LABELS[role]]}</option>)}
+        {roles.map((role) => <option key={role} value={role}>{roleName(role, admin.pt)}</option>)}
       </select>
     </label>
   );
 }
 
 function LevelSelect({ value, onChange, disabled }: { value: SecurityLevel; onChange: (level: SecurityLevel) => void; disabled?: boolean }) {
-  const { t } = useAdmin();
+  const admin = useAdmin();
+  const { pt } = admin;
+  const { securityLevels, texts } = membersOf(admin);
+  const help = texts(admin.t).securityLevelHelp;
+  if (!securityLevels) return null;
   return (
     <label className="field">
-      <span>{t.memberSecurityLevel}</span>
+      <span>{pt.accountSecurityLevel}</span>
       <select value={value} disabled={disabled} onChange={(change) => onChange(Number(change.target.value) as SecurityLevel)}>
-        {SECURITY_LEVELS.map((level) => <option key={level} value={level}>{`${level} · ${t[LEVEL_LABELS[level]]}`}</option>)}
+        {SECURITY_LEVELS.map((level) => <option key={level} value={level}>{`${level} · ${pt[`securityLevel.${level}`]}`}</option>)}
       </select>
-      <small className="field-help">{t.memberSecurityLevelHelp}</small>
+      {help && <small className="field-help">{help}</small>}
     </label>
   );
 }
@@ -174,8 +176,10 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
   onSignOut: () => void;
 }) {
   const admin = useAdmin();
-  const { t } = admin;
-  const iam = member.authSource === 'agt_iam';
+  const { t, pt } = admin;
+  const { roleName, securityLevels, otherAccounts } = membersOf(admin);
+  const local = member.authSource === LOCAL;
+  const other = otherAccounts?.[member.authSource];
   const [displayName, setDisplayName] = useState(member.displayName);
   const [role, setRole] = useState<MemberRole>(member.role);
   const [securityLevel, setSecurityLevel] = useState<SecurityLevel>(member.securityLevel);
@@ -193,10 +197,10 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
     event.preventDefault();
     setErrors({});
     setFormError('');
-    const problems = iam ? [] : errorsOf(displayNameError(displayName));
+    const problems = local ? errorsOf(displayNameError(displayName)) : [];
     if (problems.length > 0) { setErrors(Object.fromEntries(problems.map((problem) => [problem.field, fieldText(problem)]))); return; }
     try {
-      const result = await apiRequest<{ member: AdminMember }>(`/api/admin/members/${member.id}`, { method: 'PUT', json: { displayName, role, securityLevel, isActive } });
+      const result = await apiRequest<{ member: AdminMember }>(`/api/admin/members/${member.id}`, { method: 'PUT', json: { displayName, role, isActive, ...(securityLevels ? { securityLevel } : {}) } });
       onSaved(result.member, t.memberSaved);
     } catch (error) {
       fail(error);
@@ -223,29 +227,29 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
       <div className="member-summary">
         <strong>{member.displayName}</strong>
         <span className="member-meta">
-          {member.username} · {t[ROLE_LABELS[member.role]]} · {formatTranslation(t.memberLevelShort, { level: member.securityLevel })} · {iam ? t.memberAgt : t.memberLocal}
-          {' · '}
+          {[
+            member.username, roleName(member.role, pt), ...(securityLevels ? [formatTranslation(t.memberLevelShort, { level: member.securityLevel })] : []),
+            local ? t.memberLocal : other?.label(t) ?? member.authSource, '',
+          ].join(' · ')}
           <Chip tone={member.isActive ? 'success' : 'danger'}>{member.isActive ? t.memberActive : t.memberInactive}</Chip>
         </span>
-        {iam && (
-          <span className="field-help">{formatTranslation(t.memberAgtDetails, { id: member.agtTravellerId ?? '', tier: member.iamPermission ?? '' })}</span>
-        )}
+        {other?.details && <span className="field-help">{other.details(member, t)}</span>}
       </div>
       <details>
         <summary>{formatTranslation(t.editMember, { name: member.displayName })}</summary>
-        {iam && <p className="field-help">{t.memberManagedByIam}</p>}
+        {other && <p className="field-help">{other.managedNote(t)}</p>}
         {formError && <p className="error-note" role="alert">{formError}</p>}
         <form className="member-form" onSubmit={(event) => void save(event)}>
-          {!iam && (
+          {local && (
             <label className="field">
-              <span>{t.memberDisplayName}</span>
+              <span>{pt.accountDisplayName}</span>
               <input value={displayName} aria-invalid={errors.displayName ? true : undefined}
                 onChange={(change) => setDisplayName(change.target.value)} />
               {errors.displayName && <small className="field-error">{errors.displayName}</small>}
             </label>
           )}
-          <RoleSelect value={role} onChange={setRole} disabled={iam} />
-          <LevelSelect value={securityLevel} onChange={setSecurityLevel} disabled={iam} />
+          <RoleSelect value={role} onChange={setRole} disabled={!local} />
+          <LevelSelect value={securityLevel} onChange={setSecurityLevel} disabled={!local} />
           <label className="check-field">
             <input type="checkbox" checked={isActive} onChange={(change) => setIsActive(change.target.checked)} />
             {t.memberActiveLabel}
@@ -254,10 +258,10 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
             <button className="button button-primary" type="submit">{t.saveMember}</button>
           </div>
         </form>
-        {!iam && (
+        {local && (
           <form className="member-form" onSubmit={(event) => void setNewPassword(event)}>
             <label className="field">
-              <span>{t.memberPassword}</span>
+              <span>{t.password}</span>
               <input type="password" value={password} autoComplete="new-password" aria-invalid={errors.password ? true : undefined}
                 onChange={(change) => setPassword(change.target.value)} />
               <small className="field-help">{t.memberPasswordHelp}</small>
@@ -269,7 +273,7 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
           </form>
         )}
         <div className="admin-toolbar">
-          <button className="button button-secondary" type="button" onClick={onSignOut}>{t.signOutMember}</button>
+          <button className="button button-secondary" type="button" onClick={onSignOut}>{pt.signOutEverywhere}</button>
           <button className="button danger" type="button" onClick={onDelete}>{t.deleteMember}</button>
         </div>
       </details>
@@ -277,11 +281,12 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
   );
 }
 
-/** Creates a local member (MEM-7): the username, display name, role, security level and first password. */
+/** Creates a local member (MEM-7) with their first password. They start with the least powerful role. */
 function CreateMember({ fieldText, onCreated }: { fieldText: (error: FieldError) => string; onCreated: (member: AdminMember) => void }) {
   const admin = useAdmin();
-  const { t } = admin;
-  const empty = { username: '', displayName: '', role: 'Reader' as MemberRole, securityLevel: 0 as SecurityLevel, password: '' };
+  const { t, pt } = admin;
+  const { roles, securityLevels, texts } = membersOf(admin);
+  const empty = { username: '', displayName: '', role: roles[0], securityLevel: 0 as SecurityLevel, password: '' };
   const [form, setForm] = useState(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
@@ -293,8 +298,9 @@ function CreateMember({ fieldText, onCreated }: { fieldText: (error: FieldError)
     const problems = errorsOf(memberUsernameError(form.username), displayNameError(form.displayName), newPasswordError(form.password));
     setErrors(Object.fromEntries(problems.map((problem) => [problem.field, fieldText(problem)])));
     if (problems.length > 0) return;
+    const { securityLevel, ...given } = form;
     try {
-      const result = await apiRequest<{ member: AdminMember }>('/api/admin/members', { method: 'POST', json: form });
+      const result = await apiRequest<{ member: AdminMember }>('/api/admin/members', { method: 'POST', json: { ...given, ...(securityLevels ? { securityLevel } : {}) } });
       setForm(empty);
       onCreated(result.member);
     } catch (error) {
@@ -318,11 +324,11 @@ function CreateMember({ fieldText, onCreated }: { fieldText: (error: FieldError)
       <h2 id="create-member-title">{t.createMember}</h2>
       {formError && <p className="error-note" role="alert">{formError}</p>}
       <form className="member-form" noValidate onSubmit={(event) => void submit(event)}>
-        {input('username', t.memberUsername)}
-        {input('displayName', t.memberDisplayName, { help: t.memberDisplayNameHelp })}
+        {input('username', t.username)}
+        {input('displayName', pt.accountDisplayName, { help: texts(t).displayNameHelp })}
         <RoleSelect value={form.role} onChange={(role) => setForm({ ...form, role })} />
         <LevelSelect value={form.securityLevel} onChange={(securityLevel) => setForm({ ...form, securityLevel })} />
-        {input('password', t.memberPassword, { type: 'password', help: t.memberPasswordHelp, autoComplete: 'new-password' })}
+        {input('password', t.password, { type: 'password', help: t.memberPasswordHelp, autoComplete: 'new-password' })}
         <div className="admin-toolbar">
           <button className="button button-primary" type="submit">{t.createMember}</button>
         </div>

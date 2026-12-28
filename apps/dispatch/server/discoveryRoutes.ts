@@ -9,7 +9,7 @@ import { Type } from '@sinclair/typebox';
 import { ftsQuery, searchFilterErrors } from '../src/lib/articleSearch';
 import { DEFAULT_SORT, defaultOrder } from '../src/lib/articleSort';
 import type { ArticleSort, ListSort, SortOrder } from '../src/lib/articleSort';
-import { isUuidV4 } from '../src/lib/validation';
+import { isUuidV4 } from '@agt/core/lib/validation';
 import { readerLevel } from './articleRoutes';
 import { ATOM_ENTRIES, atomFeed } from './atomFeed';
 import type { AppContext } from './context';

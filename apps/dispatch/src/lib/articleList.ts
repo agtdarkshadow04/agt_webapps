@@ -4,7 +4,7 @@
  * DOM: `src/components/ArticlesPane.tsx` shows it.
  */
 import { roleAtLeast } from './api';
-import type { MemberRole } from './api';
+import type { MemberRole } from '@agt/core/lib/members';
 import type { ArticleAction } from './articleRules';
 import type { ManagedArticle } from './articles';
 import { SEARCH_FILTER_KEYS, emptySearch, hasSearchFilters } from './articleSearch';

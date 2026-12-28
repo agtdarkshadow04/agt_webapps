@@ -6,11 +6,13 @@
  */
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
-import type { IamStatus, MemberRole, SecurityLevel } from '../src/lib/api';
+import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
+import type { IamStatus } from '../src/lib/api';
 import { fieldError } from '../src/lib/errors';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
+import { invalidCredentials } from '@agt/core/server/members';
 
 /** Whether AGT sign-in is on and configured (IAM-1). */
 export function iamStatus(context: Pick<AppContext, 'config' | 'iamApiKey' | 'db'>, enabled?: boolean): IamStatus {
@@ -73,10 +75,6 @@ export const IAM_MAX_RESPONSE_BYTES = 64 * 1024;
 
 const CREDENTIAL_CODES = new Set(['ERR_IDENTITY_NOT_FOUND', 'ERR_INVALID_CREDENTIALS']);
 const UNAVAILABLE_CODES = new Set(['MISSING_APP_ID', 'UNAUTHORIZED_APP', 'INACTIVE_APP', 'INVALID_API_KEY']);
-
-export function invalidCredentials(): HttpError {
-  return new HttpError(401, 'invalid_credentials', 'The username or password is incorrect.');
-}
 
 export function iamUnavailable(): HttpError {
   return new HttpError(503, 'iam_unavailable', 'AGT sign-in is unavailable. Try again later or ask the administrator.');

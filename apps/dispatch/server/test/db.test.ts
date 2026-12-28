@@ -55,6 +55,50 @@ describe('database migrations', () => {
     }
   });
 
+  it("keeps a 1.x database's members, AGT accounts, sessions and what refers to them", () => {
+    const file = path.join(dir, 'members.sqlite');
+    const old = new Database(file);
+    for (const migration of EARLIER) old.exec(migration.sql);
+    old.pragma('user_version = 7');
+    const [ana, atlas, article] = ['a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000003'];
+    const [created, updated, synced] = ['2024-01-01T00:00:00.000Z', '2024-02-02T00:00:00.000Z', '2024-03-03T00:00:00.000Z'];
+    const add = old.prepare(`INSERT INTO members (id, auth_source, username, display_name, name_key, password_hash, role, security_level, is_active,
+      iam_traveller_id, iam_traveller_name, iam_permission, iam_synced_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    add.run(ana, 'local', 'ana', 'Ana', 'ana', 'a hash', 'Chief Editor', 5, 1, null, null, null, null, created, updated);
+    add.run(atlas, 'agt_iam', null, 'Atlas Walker', 'atlas walker', null, 'Reporter', 2, 0, 'AGT-1001', 'Atlas Walker', 'WRITE', synced, created, updated);
+    old.prepare('INSERT INTO member_sessions VALUES (?, ?, 1, ?, ?)').run('token hash', ana, updated, created);
+    const category = (old.prepare('SELECT id FROM categories LIMIT 1').get() as { id: string }).id;
+    old.prepare(`INSERT INTO articles (id, status, author_id, author_name, title, body, release_date, category_id, suggested_level, created_at, updated_at)
+      VALUES (?, 'draft', ?, 'Ana', 'Kept', '', '2024-01-01', ?, 0, ?, ?)`).run(article, ana, category, created, updated);
+    old.close();
+
+    const db = openDatabase(file);
+    try {
+      assert.deepEqual(db.prepare('SELECT * FROM members ORDER BY id').all(), [
+        {
+          id: ana, auth_source: 'local', username: 'ana', display_name: 'Ana', name_key: 'ana', password_hash: 'a hash', role: 'Chief Editor',
+          security_level: 5, is_active: 1, created_at: created, updated_at: updated,
+        },
+        {
+          id: atlas, auth_source: 'agt_iam', username: null, display_name: 'Atlas Walker', name_key: 'atlas walker', password_hash: null, role: 'Reporter',
+          security_level: 2, is_active: 0, created_at: created, updated_at: updated,
+        },
+      ]);
+      assert.deepEqual(db.prepare('SELECT * FROM agt_accounts').all(), [
+        { member_id: atlas, traveller_id: 'AGT-1001', permission: 'WRITE', created_at: created, updated_at: synced },
+      ]);
+      assert.deepEqual(db.prepare('SELECT * FROM member_sessions').all(), [
+        { token_hash: 'token hash', member_id: ana, remembered: 1, expires_at: updated, created_at: created },
+      ]);
+      assert.deepEqual(db.prepare('SELECT author_id FROM articles').get(), { author_id: ana });
+      db.prepare('DELETE FROM members WHERE id = ?').run(ana);
+      assert.deepEqual(db.prepare('SELECT author_id FROM articles').get(), { author_id: null }, 'the article still refers to the members table');
+      assert.equal(db.prepare('SELECT * FROM temp.sqlite_master').all().length, 0);
+    } finally {
+      db.close();
+    }
+  });
+
   it('uses STRICT tables with record timestamps (DATA-8)', () => {
     const db = openDatabase(path.join(dir, 'strict.sqlite'));
     try {

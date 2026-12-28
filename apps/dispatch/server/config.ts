@@ -6,7 +6,7 @@ import {
 import type { CoreConfig } from '@agt/core/server/config';
 import type { SettingDefinition } from '@agt/core/server/settings';
 import { MEMBER_ROLES } from '../src/lib/api';
-import type { MemberRole } from '../src/lib/api';
+import type { MemberRole } from '@agt/core/lib/members';
 import { MAX_IMAGE_BYTES } from '@agt/core/lib/uploads';
 
 /** The news settings (plan §10). */

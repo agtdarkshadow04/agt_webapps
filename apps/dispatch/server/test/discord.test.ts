@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import type { MemberRole, SecurityLevel } from '../../src/lib/api';
+import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
 import type { Article as PublicArticle } from '../../src/lib/articles';
 import { daysBefore, utcToday } from '../../src/lib/articles';
 import { ArticleService } from '../articleWorkflow';

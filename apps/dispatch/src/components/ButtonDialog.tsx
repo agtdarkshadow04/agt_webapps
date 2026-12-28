@@ -49,7 +49,7 @@ export function ButtonDialog({ translations: t, onDone, onCancel }: ButtonDialog
           onChange={(event) => setText(event.target.value)} />
         <TextField label={t.buttonUrl} value={url} type="url" inputMode="url" required error={fields.url}
           help={t.buttonUrlHelp} onChange={(event) => setUrl(event.target.value)} />
-        <fieldset className="button-style-choices">
+        <fieldset className="choice-group">
           <legend>{t.buttonStyle}</legend>
           {BUTTON_STYLES.map((value) => (
             <label key={value} className="check-field">
@@ -58,7 +58,7 @@ export function ButtonDialog({ translations: t, onDone, onCancel }: ButtonDialog
             </label>
           ))}
         </fieldset>
-        <fieldset className="button-style-choices" aria-describedby="button-align-help">
+        <fieldset className="choice-group" aria-describedby="button-align-help">
           <legend>{t.buttonAlignment}</legend>
           {BUTTON_ALIGNMENTS.map((value) => (
             <label key={value} className="check-field">
@@ -66,7 +66,7 @@ export function ButtonDialog({ translations: t, onDone, onCancel }: ButtonDialog
               <span>{t[`buttonAlign.${value}`]}</span>
             </label>
           ))}
-          <small id="button-align-help" className="field-help button-align-help">{t.buttonAlignmentHelp}</small>
+          <small id="button-align-help" className="field-help">{t.buttonAlignmentHelp}</small>
         </fieldset>
         <figure className={align === 'center' ? 'button-preview' : `button-preview button-preview-${align}`} aria-labelledby="button-preview-label">
           <figcaption id="button-preview-label" className="sr-only">{t.buttonPreview}</figcaption>

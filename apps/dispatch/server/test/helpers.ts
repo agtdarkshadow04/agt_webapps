@@ -10,13 +10,15 @@ import { OperationLock, asOperationOwner } from '@agt/core/server/dataWrite';
 import { openDatabase } from '../db';
 import { LogStore } from '@agt/core/server/logs';
 import { hashPassword } from '@agt/core/server/passwords';
-import { insertArticle, insertLocalMember, listCategories } from '../repository';
+import { insertArticle, listCategories } from '../repository';
 import type { NewArticle } from '../repository';
+import { insertMember } from '@agt/core/server/repository/members';
 import { writeZip } from '@agt/core/server/zip';
-import type { AdminMember, MemberRole, SecurityLevel } from '../../src/lib/api';
+import type { AdminMember, MemberRole, SecurityLevel } from '@agt/core/lib/members';
 
 export const SETUP_PASSWORD = 'temporary-setup-password';
 export const ADMIN = { username: 'admin', password: 'correct horse battery staple' };
+export const MEMBER_SESSION_COOKIE = 'agt_dispatch_member_session';
 export const CSRF = { 'x-agt-request': '1' };
 
 export interface TestServer {
@@ -122,8 +124,9 @@ export async function createMember(server: TestServer, overrides: MemberOverride
     password: MEMBER_PASSWORD, ...overrides,
   };
   const passwordHash = await hashPassword(input.password);
-  return asOperationOwner(() => insertLocalMember(server.context.db, {
-    id: randomUUID(), username: input.username, displayName: input.displayName, role: input.role, securityLevel: input.securityLevel, passwordHash,
+  return asOperationOwner(() => insertMember(server.context.db, {
+    id: randomUUID(), displayName: input.displayName, role: input.role, securityLevel: input.securityLevel,
+    credentials: { username: input.username, passwordHash },
   }));
 }
 

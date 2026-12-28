@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent, ReactNode, RefObject } from 'react';
 import { roleAtLeast } from '../lib/api';
-import type { MemberSession } from '../lib/api';
+import type { MemberSession } from '@agt/core/lib/members';
 import {
   BULK_ACTIONS, EXPORT_LIMIT, activeFilterCount, allowedFilters, bulkTargets, canExport, countOutcomes, emptyFilters, hasAuthorFilter, hasListFilters,
   isMine, isModeration, keepSelected, statusesFor, toggleModeration, statusesOf, statusText, staysListed,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { MemberRole } from './api';
+import type { MemberRole } from '@agt/core/lib/members';
 import { allowedArticleActions, articleLevel, canSeeArticle } from './articleRules';
 import type { ArticleRef, ArticleViewer } from './articleRules';
 

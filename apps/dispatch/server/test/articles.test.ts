@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { daysBefore, utcToday } from '../../src/lib/articles';
-import type { MemberRole, SecurityLevel } from '../../src/lib/api';
+import type { MemberRole, SecurityLevel } from '@agt/core/lib/members';
 import { MEMBER_ROLES } from '../../src/lib/api';
 import { decodeArticleCursor, encodeArticleCursor, frontPageSince } from '../articleRoutes';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
-import { deleteMember, frontPageArticles, listCivilizations, olderArticles } from '../repository';
+import { deleteMember } from '@agt/core/server/repository/members';
+import { frontPageArticles, listCivilizations, olderArticles } from '../repository';
 import type { ArticlePosition } from '../repository';
 import { createMember, createTestServer, memberCookie } from './helpers';
 import type { TestServer } from './helpers';

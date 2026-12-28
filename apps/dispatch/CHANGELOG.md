@@ -76,6 +76,8 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   header has the display settings (text size, language and time zone), so they no longer have to be changed on the site.
   The arrow keys, Home and End move between the tabs
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **The Members tab of the Admin dashboard comes after Dispatch's own tabs**, where every AGT app will have it. Members and
+  their sessions are now part of the shared core. An upgrade keeps every account, and everyone stays signed in.
 - The titles of the author, sign-in, writing and **My images** pages have the same look, no longer in capitals.
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
   `upgradedFromSchemaVersion`.

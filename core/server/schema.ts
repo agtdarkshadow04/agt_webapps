@@ -7,6 +7,7 @@
  * that create a table of the same name fail on a new database, and so in every test.
  */
 import coreTables from './migrations/core/0001_initial.sql';
+import memberTables from './migrations/core/0002_members.sql';
 import { openSqlite, runMigrations, schemaVersion } from './sqlite';
 import type { Db, Migration } from './sqlite';
 
@@ -21,6 +22,11 @@ export interface AppSchema {
     migrations: Migration[];
     /** How far the separate lists count as run after it. */
     versions: SchemaVersions;
+    /**
+     * Moves the data of that list's last version into the tables the separate lists would have made. It runs once,
+     * after the list, with foreign keys off, so it can put another table in the place of one that others refer to.
+     */
+    reshape?: string;
   };
 }
 
@@ -34,8 +40,9 @@ export type OnOwnedMigration = (migration: OwnedMigration) => void;
 /** The core's own migrations. Never edit a released one; add a new one. */
 export const CORE_MIGRATIONS: Migration[] = [
   { version: 1, name: '0001_initial', sql: coreTables },
+  { version: 2, name: '0002_members', sql: memberTables },
 ];
-const CORE_TABLES = ['schema_owners', 'settings', 'admin', 'sessions', 'app_secrets'];
+const CORE_TABLES = ['schema_owners', 'settings', 'admin', 'sessions', 'app_secrets', 'members', 'member_sessions'];
 
 /** `user_version` of a database with `schema_owners`: above every number an app used before, so an older app refuses it. */
 const SEPARATE_LISTS = 1_000_000;
@@ -87,17 +94,26 @@ export function migrate(db: Db, app: AppSchema, onApplied?: OnOwnedMigration, co
   const unsupported = unsupportedSchema(db, app, core);
   if (unsupported) throw new Error(`Database ${unsupported}`);
   if (!hasSeparateLists(db)) {
-    let reached: SchemaVersions = {};
-    if (earlierVersion(db) !== null) {
-      const { migrations, versions } = app.earlier!;
-      runMigrations(db, migrations, (migration) => onApplied?.({ ...migration, owner: 'app' }));
-      reached = versions;
-    }
-    db.transaction(() => {
+    const earlier = earlierVersion(db) === null ? undefined : app.earlier!;
+    if (earlier) runMigrations(db, earlier.migrations, (migration) => onApplied?.({ ...migration, owner: 'app' }));
+    const separate = db.transaction(() => {
+      if (earlier?.reshape) {
+        db.exec(earlier.reshape);
+        const broken = db.pragma('foreign_key_check') as { table: string }[];
+        if (broken.length > 0) throw new Error(`The upgrade left ${broken.length} broken reference(s), the first in ${broken[0].table}. Nothing was changed.`);
+      }
       db.exec('CREATE TABLE schema_owners (owner TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL) STRICT');
-      for (const [owner] of lists(app, core)) setVersion(db, owner, reached[owner] ?? 0);
+      for (const [owner] of lists(app, core)) setVersion(db, owner, earlier?.versions[owner] ?? 0);
       db.pragma(`user_version = ${SEPARATE_LISTS}`);
-    })();
+    });
+    // SQLite ignores this setting inside a transaction.
+    const foreignKeys = db.pragma('foreign_keys', { simple: true }) as number;
+    db.pragma('foreign_keys = OFF');
+    try {
+      separate();
+    } finally {
+      db.pragma(`foreign_keys = ${foreignKeys}`);
+    }
   }
   const reached = schemaVersions(db);
   for (const [owner, migrations] of lists(app, core)) {

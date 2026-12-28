@@ -28,7 +28,6 @@ export const EXAMPLE: AppDefinition<ExampleContext> & AppStartup<ExampleContext>
   settings,
   api: { title: 'Example API', description: 'An example.', tags: [] },
   errorResponses,
-  fieldError: (field, code, label, params) => ({ field, code, message: `${label}: ${code}`, params }),
   embedPages: () => [
     { path: '/embed', file: 'embed.html', allowedOrigins: ['https://example.org'] },
     { path: '/closed', file: 'closed.html', allowedOrigins: [] },

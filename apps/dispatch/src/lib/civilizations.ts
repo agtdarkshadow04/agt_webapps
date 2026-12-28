@@ -4,7 +4,8 @@
  * Shared with the server's sync; pure, no DOM.
  */
 import { CsvSyntaxError, parseCsv } from './csv';
-import { civilizationNameError, nameKey } from './validation';
+import { nameKey } from '@agt/core/lib/validation';
+import { civilizationNameError } from './validation';
 
 /** The header of the directory's name column; other columns are ignored. */
 export const DIRECTORY_NAME_HEADER = 'Civilization Name';
