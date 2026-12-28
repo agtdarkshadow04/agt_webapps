@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { localInputToUtcIso, utcIsoToLocalInput } from './datetime';
+import { localInputToUtcIso, utcIsoToLocalInput } from '../lib/datetime';
 
 describe('datetime-local conversions', () => {
   it('converts from the chosen offset to UTC and back', () => {

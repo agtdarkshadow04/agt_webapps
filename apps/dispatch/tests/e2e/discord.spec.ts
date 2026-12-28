@@ -43,7 +43,7 @@ test('the Discord tab: each webhook\'s state, a test message, and the messages g
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(staff.getByText('On: messages are sent.')).toBeVisible();
     await staff.getByRole('button', { name: 'Send a test message' }).click();
-    await expect(staff.getByRole('status')).toHaveText('The test message was sent to Staff messages.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('The test message was sent to Staff messages.');
     const discord = await playwright.request.newContext();
     const messages = await (await discord.get(`http://127.0.0.1:${E2E_DISCORD_PORT}/messages`)).json() as { content?: string }[];
     expect(messages.length).toBeGreaterThan(0);

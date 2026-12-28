@@ -1,14 +1,15 @@
 import { Fragment, useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiRequest } from '@agt/core/lib/client';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { apiRequest } from '../../lib/client';
+import { ConfirmDialog } from '../Dialog';
+import { usePageNotices } from '../usePageNotices';
 import { errorMessage, useAdmin } from './context';
-import type { AdminTranslations } from './i18n';
+import type { CoreAdminTranslations } from '../../lib/adminTranslations';
 import {
   DetailsJson, DetailsToggle, FilterField, LogExportButtons, LogPager, LogTime, TimesShownIn, useLogPage,
 } from './LogShared';
-import { Chip } from '@agt/core/ui/Chip';
-import type { ChipTone } from '@agt/core/ui/Chip';
+import { Chip } from '../Chip';
+import type { ChipTone } from '../Chip';
 
 type Level = 'info' | 'warn' | 'error' | 'fatal';
 
@@ -23,12 +24,12 @@ interface ServerLogEntry {
 }
 
 const LEVELS: Level[] = ['info', 'warn', 'error', 'fatal'];
-/** Stable subsystem names written by the server (AGT web app spec LOG-7). */
-const SOURCES = ['startup', 'shutdown', 'config', 'migrations', 'retention', 'backup', 'http', 'server'];
+/** The core's own stable subsystem names (LOG-7); an app names its own in its definition. */
+const SOURCES = ['startup', 'shutdown', 'config', 'migrations', 'retention', 'backup', 'http', 'auth', 'security', 'server'];
 const ENDPOINT = '/api/admin/logs/server';
 const EMPTY_FILTERS = { level: '', source: '', from: '', to: '', q: '' };
 
-export function levelLabel(t: AdminTranslations, level: Level): string {
+function levelLabel(t: CoreAdminTranslations, level: Level): string {
   return { info: t.levelInfo, warn: t.levelWarn, error: t.levelError, fatal: t.levelFatal }[level];
 }
 
@@ -43,8 +44,8 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const [notice, setNotice] = useState<{ error: boolean; text: string }>({ error: false, text: '' });
-  const { page, error, loading, hasNewer, newer, older } = useLogPage<ServerLogEntry>(ENDPOINT, filters, reloadKey);
+  const notices = usePageNotices();
+  const { page, loading, hasNewer, newer, older } = useLogPage<ServerLogEntry>(ENDPOINT, filters, reloadKey);
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
@@ -58,11 +59,11 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
     setAsking(false);
     try {
       await apiRequest(ENDPOINT, { method: 'DELETE' });
-      setNotice({ error: false, text: t.logCleared });
+      notices.show('success', t.logCleared);
       setReloadKey((key) => key + 1);
       onCleared();
     } catch (failure) {
-      setNotice({ error: true, text: errorMessage(failure, admin) });
+      notices.show('error', errorMessage(failure, admin));
     }
   };
   const set = (key: keyof typeof EMPTY_FILTERS, value: string) => setDraft({ ...draft, [key]: value });
@@ -81,7 +82,7 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
         <FilterField label={t.logSource}>
           <select value={draft.source} onChange={(change) => set('source', change.target.value)}>
             <option value="">{t.allValues}</option>
-            {SOURCES.map((source) => <option key={source} value={source}>{source}</option>)}
+            {[...SOURCES, ...admin.definition.logSources].map((source) => <option key={source} value={source}>{source}</option>)}
           </select>
         </FilterField>
         <FilterField label={t.logFrom}>
@@ -98,10 +99,8 @@ export function ServerLogPanel({ onCleared }: { onCleared: () => void }) {
       </form>
       <div className="admin-toolbar">
         <LogExportButtons endpoint={ENDPOINT} filters={filters} kind="server" />
-        <button className="button button-secondary danger" type="button" onClick={() => setAsking(true)}>{t.clearLog}</button>
+        <button className="button danger" type="button" onClick={() => setAsking(true)}>{t.clearLog}</button>
       </div>
-      {notice.text && <p className={notice.error ? 'error-note' : 'success-note'} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-      {error && <p className="error-note" role="alert">{error}</p>}
       <TimesShownIn />
       {loading && page.items.length === 0 ? <p className="loading-note" role="status">{t.loading}</p> : page.items.length === 0 ? (
         <p>{t.noLogEntries}</p>

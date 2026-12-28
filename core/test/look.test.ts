@@ -22,10 +22,10 @@ const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(
 
 const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
-/** The classes of the frame, the dialogs, the actions, the messages, the chips and the reading page; `icon`, `button` and the like are general names. */
+/** The classes of the frame, the dialogs, the actions, the messages, the chips, the reading page and the dashboard; `icon`, `button` and the like are general names. */
 const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
-  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css'))]
-  .filter((name) => !['icon', 'is-open', 'eyebrow', 'button', 'button-primary'].includes(name)));
+  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/admin/admin.css'))]
+  .filter((name) => !['icon', 'is-open', 'eyebrow', 'button', 'button-primary', 'danger', 'field', 'field-help', 'error-note'].includes(name)));
 
 const appStyles = readdirSync('../apps').flatMap((app) => {
   const src = path.join('../apps', app, 'src');
@@ -74,6 +74,19 @@ describe('the shared look', () => {
         `${file}: use Chip or RemovableChip of @agt/core/ui/Chip, and usePageNotices for the page's messages`);
       assert.doesNotMatch(readFileSync(file, 'utf8'), /from '(react-markdown|remark-[\w-]+|rehype-[\w-]+)'|className="[^"]*\b(article-text|title-bar|contents-pane)\b/,
         `${file}: use Reader, TitleBar or Markdown of @agt/core/ui`);
+    }
+  });
+
+  it('is used for the whole Admin dashboard: an app adds only its own tabs', () => {
+    for (const app of readdirSync('../apps')) {
+      const admin = path.join('../apps', app, 'src/admin');
+      assert.match(readFileSync(path.join(admin, 'main.tsx'), 'utf8'), /from '@agt\/core\/ui\/admin\/AdminApp'/, app);
+      for (const name of readdirSync(admin, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.tsx'))) {
+        const text = readFileSync(path.join(admin, name), 'utf8');
+        assert.doesNotMatch(text, /role="tab(list|panel)?"|admin-(tabs?|badge|sign-in)\b|setting-row|log-table/,
+          `${app}/${name}: the tabs, sign-in, settings, logs, backup and account are the core's`);
+        assert.doesNotMatch(text, /'\/api\/(setup|admin\/(login|logout|session|password|settings|backup|restore|logs))\b/, `${app}/${name}: the core's dashboard calls it`);
+      }
     }
   });
 });

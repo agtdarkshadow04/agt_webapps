@@ -117,7 +117,7 @@ export function ImageBrowser<T>({ translations: t, locale, offsetMinutes, headin
 
   return (
     <div className="image-browser">
-      <div className="admin-toolbar image-toolbar">
+      <div className="image-toolbar">
         <label className="checkbox-field">
           <input type="checkbox" checked={unused} onChange={(event) => setUnused(event.target.checked)} />
           {t.unusedOnly}

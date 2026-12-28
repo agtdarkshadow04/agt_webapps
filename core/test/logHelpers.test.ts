@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { attachmentFileName } from '@agt/core/lib/client';
-import { formatLogTime, logQuery } from './logs';
+import { attachmentFileName } from '../lib/client';
+import { formatLogTime, logQuery } from '../lib/logs';
 
 describe('log helpers', () => {
   it('formats log times in the chosen UTC offset, with seconds', () => {
@@ -22,7 +22,7 @@ describe('log helpers', () => {
   });
 
   it('reads the download file name from Content-Disposition', () => {
-    assert.equal(attachmentFileName('attachment; filename="agt-dispatch-audit-log-x.csv"', 'f'), 'agt-dispatch-audit-log-x.csv');
+    assert.equal(attachmentFileName('attachment; filename="agt-example-audit-log-x.csv"', 'f'), 'agt-example-audit-log-x.csv');
     assert.equal(attachmentFileName(null, 'fallback.jsonl'), 'fallback.jsonl');
   });
 });

@@ -12,9 +12,9 @@ interface HeaderButtonProps {
   className?: string;
 }
 
-interface OpensDialog extends HeaderButtonProps {
-  /** The `id` of the dialog the button opens, and whether it is open. */
-  dialog: { id: string; open: boolean };
+interface Acts extends HeaderButtonProps {
+  /** The `id` of the dialog the button opens, and whether it is open; left out by a button that acts at once. */
+  dialog?: { id: string; open: boolean };
   onClick: () => void;
 }
 
@@ -26,10 +26,10 @@ interface OpensView extends HeaderButtonProps {
   current?: boolean;
 }
 
-/** One button of the header, the same in every app: it opens a dialog, or a view of the app. */
-export function HeaderButton(props: OpensDialog | OpensView) {
+/** One button of the header, the same in every app: it opens a dialog or a view of the app, or acts at once. */
+export function HeaderButton(props: Acts | OpensView) {
   const { icon, label, count, className } = props;
-  const { handlers, tooltip, hide } = useTooltip(label, 'dialog' in props && props.dialog.open);
+  const { handlers, tooltip, hide } = useTooltip(label, 'dialog' in props && props.dialog?.open);
   const shared = {
     ...handlers,
     className: `header-button${className ? ` ${className}` : ''}`,
@@ -53,7 +53,8 @@ export function HeaderButton(props: OpensDialog | OpensView) {
     return <NavLink {...shared} href={props.href} onNavigate={props.onNavigate} aria-current={props.current ? 'page' : undefined}>{content}</NavLink>;
   }
   return (
-    <button {...shared} type="button" onClick={() => { hide(); props.onClick(); }} aria-haspopup="dialog" aria-expanded={props.dialog.open} aria-controls={props.dialog.id}>
+    <button {...shared} type="button" onClick={() => { hide(); props.onClick(); }}
+      aria-haspopup={props.dialog && 'dialog'} aria-expanded={props.dialog?.open} aria-controls={props.dialog?.id}>
       {content}
     </button>
   );

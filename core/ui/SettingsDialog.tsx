@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AUTO_TIME_ZONE, FONT_SCALES, TIME_ZONES } from '../lib/displaySettings';
 import type { DisplaySettings, FontScale, SettingsStore } from '../lib/displaySettings';
+import { downloadBlob } from '../lib/download';
 import { LOCALES } from '../lib/translations';
 import type { CoreTranslations, Locale } from '../lib/translations';
 import { Dialog } from './Dialog';
@@ -27,21 +28,13 @@ export function SettingsDialog<Settings extends DisplaySettings>({ t, productNam
   };
 
   const exportSettings = () => {
-    let url: string | null = null;
     try {
-      url = URL.createObjectURL(new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${productName} Settings - ${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      downloadBlob(new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' }),
+        `${productName} Settings - ${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
       setMessage({ text: t.settingsExported, error: false });
     } catch (error: unknown) {
       console.error('Unable to export the display settings', error);
       setMessage({ text: t.settingsExportError, error: true });
-    } finally {
-      if (url) URL.revokeObjectURL(url);
     }
   };
 

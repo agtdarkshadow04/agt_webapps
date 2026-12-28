@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { IamStatus } from '../lib/api';
-import { apiRequest } from '@agt/core/lib/client';
-import { formatTranslation } from '../translations';
+import { apiRequest } from '../../lib/client';
+import { usePageNotices } from '../usePageNotices';
 import { errorMessage, useAdmin } from './context';
-
-/** Where the operator sets what AGT sign-in is missing (IAM-1). */
-const iamMissingName = (missing: IamStatus['missing'][number]) =>
-  (missing === 'apiKey' ? 'AGT_DISPATCH_IAM_API_KEY' : `iam.${missing}`);
 
 interface SettingState {
   key: string;
@@ -23,28 +18,18 @@ interface SettingState {
  */
 export function SettingsPanel() {
   const admin = useAdmin();
-  const { t } = admin;
+  const { t, definition } = admin;
   const [states, setStates] = useState<SettingState[]>([]);
   const [draft, setDraft] = useState<Record<string, unknown>>({});
-  const [message, setMessage] = useState<{ error: boolean; text: string }>({ error: false, text: '' });
-  const [iam, setIam] = useState<IamStatus | null>(null);
-
-  // IAM-1: AGT sign-in's status, next to its toggle.
-  const loadIam = useCallback(async () => {
-    try {
-      setIam(await apiRequest<IamStatus>('/api/admin/iam'));
-    } catch {
-      setIam(null);
-    }
-  }, []);
+  const notices = usePageNotices();
+  const [revision, setRevision] = useState(0);
 
   const load = useCallback(async () => {
-    void loadIam();
     try {
       setStates(await apiRequest<SettingState[]>('/api/admin/settings'));
       setDraft({});
     } catch (error) {
-      setMessage({ error: true, text: errorMessage(error, admin) });
+      notices.show('error', errorMessage(error, admin));
     }
   }, []);
 
@@ -56,10 +41,10 @@ export function SettingsPanel() {
     try {
       setStates(await apiRequest<SettingState[]>('/api/admin/settings', { method: 'PUT', json: { values } }));
       setDraft({});
-      void loadIam();
-      setMessage({ error: false, text: t.saved });
+      setRevision((count) => count + 1);
+      notices.show('success', t.saved);
     } catch (error) {
-      setMessage({ error: true, text: errorMessage(error, admin) });
+      notices.show('error', errorMessage(error, admin));
     }
   };
 
@@ -73,6 +58,7 @@ export function SettingsPanel() {
       <div>
         {states.map((state) => {
           const value = state.key in draft ? draft[state.key] : state.value;
+          const Note = definition.settingNotes?.[state.key];
           const set = (next: unknown) => setDraft({ ...draft, [state.key]: next });
           return (
             <div key={state.key} className="setting-row">
@@ -80,19 +66,14 @@ export function SettingsPanel() {
                 <code>{state.key}</code>
                 <p className="field-help">{state.description}</p>
                 <p className="field-help">{sourceLabel(state)}</p>
-                {state.key === 'iam.enabled' && iam && (
-                  <p className={iam.enabled && !iam.available ? 'admin-notice danger' : 'admin-notice'} role="status">
-                    {iam.available ? t.iamStatusAvailable : !iam.enabled ? t.iamStatusOff
-                      : formatTranslation(t.iamStatusMissing, { missing: iam.missing.map(iamMissingName).join(', ') })}
-                  </p>
-                )}
+                {Note && <Note revision={revision} />}
               </div>
               <div className="admin-toolbar">
                 {typeof state.default === 'boolean' ? (
-                  <label className="admin-checkbox">
+                  <label className="check-field">
                     <input type="checkbox" checked={Boolean(value)} disabled={state.locked}
                       onChange={(change) => set(change.target.checked)} aria-label={state.key} />
-                    {state.key}
+                    <span>{state.key}</span>
                   </label>
                 ) : (
                   <label className="field">
@@ -120,7 +101,6 @@ export function SettingsPanel() {
         <button className="button button-primary" type="button" disabled={Object.keys(draft).length === 0} onClick={() => void save(draft)}>
           {t.saveSettings}
         </button>
-        {message.text && <p className={message.error ? 'error-note' : 'success-note'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
       </div>
     </section>
   );

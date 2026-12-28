@@ -1,0 +1,281 @@
+/* The Admin dashboard: its tabs, panels, tables and forms. The header and the title bar are the public pages'. */
+
+.admin-sign-in {
+  width: min(100%, 28rem);
+  margin: 0 auto;
+}
+
+/* Tabs: quiet names on one thin line, the shown one marked. */
+.admin-tabs {
+  margin: 0.4rem 0 1.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.admin-tab {
+  min-height: 2.5rem;
+  margin-bottom: -1px;
+  padding: 0.5rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0.45rem 0.45rem 0 0;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.admin-tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.admin-tab[aria-selected='true'] {
+  border-bottom-color: var(--agt-orange);
+  color: var(--agt-orange);
+  background: color-mix(in srgb, var(--agt-orange) 12%, transparent);
+}
+
+.admin-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.admin-badge {
+  min-width: 1.05rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  color: var(--bg);
+  background: var(--agt-orange);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+.admin-badge.danger {
+  color: #000;
+  background: var(--error-text);
+}
+
+.admin-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.admin-panel {
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.admin-panel h2,
+.admin-panel h3 {
+  margin: 0;
+  color: var(--heading);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-panel h2 {
+  font-size: 1.3rem;
+}
+
+.admin-panel h3 {
+  font-size: 1.05rem;
+}
+
+.admin-panel p {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-panel .field-help {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.admin-panel .admin-notice {
+  color: var(--notice-text);
+}
+
+.admin-panel .admin-notice.danger,
+.admin-panel .error-note {
+  color: var(--error-text);
+}
+
+.admin-form {
+  width: min(100%, 28rem);
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-toolbar .field {
+  min-width: min(12rem, 100%);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-table th {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.log-table .log-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-table .log-message {
+  min-width: 14rem;
+  overflow-wrap: anywhere;
+}
+
+.log-table .log-id {
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
+}
+
+.log-table .button {
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.log-details-row td {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.log-details-row p {
+  margin: 0 0 0.5rem;
+}
+
+.log-facts {
+  margin: 0 0 0.75rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+}
+
+.log-facts dt {
+  color: var(--muted);
+}
+
+.log-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.admin-stats div {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.admin-stats strong {
+  display: block;
+  color: var(--heading);
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-stats span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.admin-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-pre {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: #000;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.diff-add {
+  color: var(--success-text);
+}
+
+.diff-remove {
+  color: var(--error-text);
+}
+
+.setting-row {
+  padding: 0.85rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting-row code {
+  color: var(--heading);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .setting-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,4 +1,5 @@
 import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { daysAgo, deleteArticles, seedArticles } from './seed';
 
 // No horizontal page scroll at the reference widths, and at 300 px with the 2× font scale (UI-12, A11Y-6).
 
@@ -39,6 +40,29 @@ test.describe('admin dashboard', () => {
       await expect(page.getByRole('tab').first()).toBeVisible();
       await page.waitForLoadState('networkidle');
       expect(await hasHorizontalScroll(page)).toBe(false);
+    });
+  }
+
+  // German has the longest words.
+  for (const locale of ['en', 'de']) {
+    test(`no horizontal scroll in any tab at 300 px with the 2× font scale (${locale})`, async ({ page }) => {
+      const ids = seedArticles([{ title: 'An article in the Articles tab with a long title', releaseDate: daysAgo(2) }]);
+      await page.setViewportSize({ width: 300, height: 900 });
+      await page.addInitScript(([key, language]) => {
+        window.localStorage.setItem(key, JSON.stringify({ fontScale: '2x', locale: language, timeZone: 'Auto' }));
+      }, [SETTINGS_KEY, locale]);
+      try {
+        await page.goto('/admin');
+        await expect(page.getByRole('tab').first()).toBeVisible();
+        for (const tab of await page.getByRole('tab').all()) {
+          await tab.click();
+          await page.waitForLoadState('networkidle');
+          await expect(page.locator('.loading-note')).toHaveCount(0);
+          expect(await hasHorizontalScroll(page), (await tab.textContent()) ?? '').toBe(false);
+        }
+      } finally {
+        deleteArticles(ids);
+      }
     });
   }
 });

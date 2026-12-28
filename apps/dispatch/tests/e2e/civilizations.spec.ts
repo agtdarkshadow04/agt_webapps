@@ -55,11 +55,11 @@ test('the Civilizations tab: sync, search, select and clear, mark seen, and a fa
       await route.continue();
     }, { times: 1 });
     await sync.getByRole('button', { name: 'Sync now' }).click();
-    await expect(sync.getByRole('status')).toHaveText('Synced: the directory has 22 entries; 19 added, 41 no longer listed.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('Synced: the directory has 22 entries; 19 added, 41 no longer listed.');
     await listRequest;
     const portal = list.getByRole('checkbox', { name: 'Portal Insurance', exact: true });
     await portal.uncheck();
-    await expect(list.getByRole('status')).toHaveText('Portal Insurance is no longer offered in the article form.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('Portal Insurance is no longer offered in the article form.');
     releaseList();
     await expect(list.getByText(counts(selected - 1, 19, 41))).toBeVisible();
     await portal.check();
@@ -88,12 +88,12 @@ test('the Civilizations tab: sync, search, select and clear, mark seen, and a fa
     await refreshed;
     await expect(zenBox).toBeChecked();
     releaseSelection();
-    await expect(list.getByRole('status')).toHaveText('Zen is now offered in the article form.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('Zen is now offered in the article form.');
     await page.unroute('**/api/admin/civilizations/selection');
     await expect(zen.getByText('New', { exact: true })).toHaveCount(0);
     await expect(list.getByText(counts(selected + 1, 18, 41))).toBeVisible();
     await zenBox.uncheck();
-    await expect(list.getByRole('status')).toHaveText('Zen is no longer offered in the article form.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('Zen is no longer offered in the article form.');
     await expect(list.getByText(counts(selected, 18, 41))).toBeVisible();
 
     // Everything a search shows, after a confirmation.
@@ -105,7 +105,7 @@ test('the Civilizations tab: sync, search, select and clear, mark seen, and a fa
     await expect(offer).toBeVisible();
     await expectNoAxeViolations(page, 'the select confirmation');
     await offer.getByRole('button', { name: 'Offer them' }).click();
-    await expect(list.getByRole('status')).toHaveText('3 entries are now offered in the article form.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('3 entries are now offered in the article form.');
     await expect(list.getByText('No entry matches.')).toBeVisible();
     await expect(list.getByText(counts(selected + 3, 15, 41))).toBeVisible();
 
@@ -127,7 +127,7 @@ test('the Civilizations tab: sync, search, select and clear, mark seen, and a fa
     await search.fill('');
     await show.selectOption({ label: 'All entries' });
     await list.getByRole('button', { name: 'Mark all as seen' }).click();
-    await expect(list.getByRole('status')).toHaveText('15 entries are no longer marked New.');
+    await expect(page.getByRole('banner').getByRole('status')).toContainText('15 entries are no longer marked New.');
     await expect(list.getByText(counts(selected + 3, 0, 41))).toBeVisible();
     await expect(list.getByRole('button', { name: 'Mark all as seen' })).toBeDisabled();
     await expectNoScroll(page, 'the Civilizations tab');
@@ -135,7 +135,7 @@ test('the Civilizations tab: sync, search, select and clear, mark seen, and a fa
     // A failed sync changes nothing and says why, on the tab and in its status.
     expect((await directory.post('/fail')).status()).toBe(204);
     await sync.getByRole('button', { name: 'Sync now' }).click();
-    await expect(sync.getByRole('alert')).toHaveText('The sync failed: the directory answered HTTP 500. Nothing was changed.');
+    await expect(page.getByRole('banner').getByRole('alert')).toContainText('The sync failed: the directory answered HTTP 500. Nothing was changed.');
     await expect(sync.getByText('The last sync failed: the directory answered HTTP 500. Nothing was changed.')).toBeVisible();
     await expect(list.getByText(counts(selected + 3, 0, 41))).toBeVisible();
     await expectNoAxeViolations(page, 'the Civilizations tab after a failed sync');

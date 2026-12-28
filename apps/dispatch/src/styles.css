@@ -372,12 +372,6 @@ a {
 
 /* ------------------------------------------------------------------ writing and review (#8, plan §4, §6) */
 
-/* A destructive action: a red border and red text (a variant, not a restyled UI-9 class). */
-.button.danger {
-  border-color: var(--agt-red);
-  color: var(--error-text);
-}
-
 .write-page,
 .article-lists {
   display: flex;
@@ -668,6 +662,7 @@ a {
   padding: 0;
   list-style: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -680,13 +675,13 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  overflow-wrap: anywhere;
 }
 
 .managed-article h2 {
   margin: 0;
   color: #fff;
   font-size: 1.1rem;
-  overflow-wrap: anywhere;
 }
 
 .managed-article p {
@@ -700,13 +695,13 @@ a {
 
 .managed-meta {
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .article-history {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  overflow-wrap: anywhere;
 }
 
 .article-history ol {
@@ -843,6 +838,7 @@ a {
 }
 .image-thumb {
   width: 8rem;
+  max-width: 100%;
   max-height: 8rem;
   object-fit: contain;
   border-radius: var(--radius-sm);

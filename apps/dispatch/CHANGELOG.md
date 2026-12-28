@@ -63,7 +63,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 - **Messages about what you just did appear in a bar directly below the header**, which stays in view while the page
   scrolls. A confirmation goes away after six seconds, but not while the pointer or the keyboard is on it; a warning or
   an error stays until you close it or leave the page. Messages of a dialog stay in the dialog. While you write, a
-  line below the text says when the draft was saved. In the Admin dashboard, the **Articles** and **Images** tabs use the bar
+  line below the text says when the draft was saved. The Admin dashboard uses the bar too
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - **Statuses, levels and filters are the same rounded labels everywhere**, in the same colors in the article list, the
   import and the Admin dashboard ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
@@ -71,6 +71,10 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   a row with the author, civilization, dates and location. **Edit** and **Download as Markdown** are in a bar of icons above
   the text, which can stay pinned like the article list's. **Back to the front page** is now below the text. The text, and
   its preview while writing, have the look every AGT app will share
+  ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **The Admin dashboard has the look of the site:** its header, page title, messages and icon buttons, and quieter tabs. The
+  header has the display settings (text size, language and time zone), so they no longer have to be changed on the site.
+  The arrow keys, Home and End move between the tabs
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - The titles of the author, sign-in, writing and **My images** pages have the same look, no longer in capitals.
 - In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
@@ -92,6 +96,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   restore, the next start could create an empty database without a warning. The app now refuses to start, and names the
   backup it made just before the restore and the README section that explains how to put it back. A restore that had
   finished starts normally ([agt_webapps#7](https://github.com/agtdarkshadow04/agt_webapps/issues/7)).
+- The Admin dashboard no longer scrolls sideways on a narrow phone with a large text size.
 - An article list that could not be loaded no longer also says that there are no articles.
 - A restore that fails before it has touched any data now says that it could not be started and that nothing was changed.
 

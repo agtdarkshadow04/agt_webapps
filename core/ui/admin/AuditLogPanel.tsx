@@ -1,14 +1,14 @@
 import { Fragment, useState } from 'react';
 import type { FormEvent } from 'react';
-import { formatLogTime } from '../lib/logs';
-import { formatTranslation } from '../translations';
+import { formatLogTime } from '../../lib/logs';
+import { formatTranslation } from '../../lib/translations';
 import { useAdmin } from './context';
-import type { AdminTranslations } from './i18n';
+import type { CoreAdminTranslations } from '../../lib/adminTranslations';
 import {
   DetailsJson, DetailsToggle, FilterField, LogExportButtons, LogPager, LogTime, TimesShownIn, useLogPage,
 } from './LogShared';
-import { Chip } from '@agt/core/ui/Chip';
-import type { ChipTone } from '@agt/core/ui/Chip';
+import { Chip } from '../Chip';
+import type { ChipTone } from '../Chip';
 
 type Outcome = 'success' | 'denied' | 'rate_limited' | 'failure';
 
@@ -36,7 +36,7 @@ const OUTCOMES: Outcome[] = ['success', 'denied', 'rate_limited', 'failure'];
 const ENDPOINT = '/api/admin/logs/audit';
 const EMPTY_FILTERS = { actorType: '', action: '', outcome: '', targetType: '', targetId: '', from: '', to: '', q: '' };
 
-export function outcomeLabel(t: AdminTranslations, outcome: Outcome): string {
+function outcomeLabel(t: CoreAdminTranslations, outcome: Outcome): string {
   return { success: t.outcomeSuccess, denied: t.outcomeDenied, rate_limited: t.outcomeRateLimited, failure: t.outcomeFailure }[outcome];
 }
 
@@ -45,14 +45,14 @@ const outcomeTone = (outcome: Outcome): ChipTone =>
 
 /**
  * Audit log: what users did. Read-only: there is deliberately no control that
- * edits or clears it (AGT web app spec LOG-20).
+ * edits or clears it (LOG-20).
  */
 export function AuditLogPanel() {
   const { t, timeZoneOffset } = useAdmin();
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const { page, error, loading, hasNewer, newer, older } = useLogPage<AuditEntry>(ENDPOINT, filters, 0);
+  const { page, loading, hasNewer, newer, older } = useLogPage<AuditEntry>(ENDPOINT, filters, 0);
 
   const apply = (event: FormEvent) => {
     event.preventDefault();
@@ -105,7 +105,6 @@ export function AuditLogPanel() {
       <div className="admin-toolbar">
         <LogExportButtons endpoint={ENDPOINT} filters={filters} kind="audit" />
       </div>
-      {error && <p className="error-note" role="alert">{error}</p>}
       <TimesShownIn />
       {loading && page.items.length === 0 ? <p className="loading-note" role="status">{t.loading}</p> : page.items.length === 0 ? (
         <p>{t.noLogEntries}</p>

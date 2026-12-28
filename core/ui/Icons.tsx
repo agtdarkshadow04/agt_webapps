@@ -446,3 +446,13 @@ export function ContentsIcon({ className }: Omit<IconProps, 'children'>) {
     </Icon>
   );
 }
+
+export function SignOutIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <path d="M9 4H5v16h4" />
+      <path d="M15 8l4 4-4 4" />
+      <path d="M19 12H9" />
+    </Icon>
+  );
+}

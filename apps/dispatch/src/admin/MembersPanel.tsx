@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, fieldMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 import { Chip } from '@agt/core/ui/Chip';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 const PAGE_SIZE = 50;
 const ROLE_LABELS: Record<MemberRole, keyof AdminTranslations> = {
@@ -19,8 +20,6 @@ const ROLE_LABELS: Record<MemberRole, keyof AdminTranslations> = {
 const LEVEL_LABELS: Record<SecurityLevel, keyof AdminTranslations> = {
   0: 'securityLevel0', 1: 'securityLevel1', 2: 'securityLevel2', 3: 'securityLevel3', 4: 'securityLevel4', 5: 'securityLevel5',
 };
-
-type Notice = { error: boolean; text: string };
 
 /**
  * The Members tab (MEM-7, IAM-10): local members are created here; AGT members are only activated, deactivated,
@@ -34,7 +33,7 @@ export function MembersPanel() {
   const [query, setQuery] = useState('');
   // The query of the last search, which nextCursor belongs to: Load more uses it, not the text being typed.
   const [searched, setSearched] = useState('');
-  const [notice, setNotice] = useState<Notice>({ error: false, text: '' });
+  const notices = usePageNotices();
   const [deleting, setDeleting] = useState<AdminMember | null>(null);
   const [signingOut, setSigningOut] = useState<AdminMember | null>(null);
   const labels: Record<string, string> = {
@@ -51,7 +50,7 @@ export function MembersPanel() {
       setMembers((current) => (cursor ? [...current, ...page.items] : page.items));
       setNextCursor(page.nextCursor);
     } catch (error) {
-      setNotice({ error: true, text: errorMessage(error, admin) });
+      notices.show('error', errorMessage(error, admin));
     }
   }, []);
 
@@ -66,9 +65,9 @@ export function MembersPanel() {
     try {
       await apiRequest(`/api/admin/members/${member.id}`, { method: 'DELETE' });
       setMembers((current) => current.filter((item) => item.id !== member.id));
-      setNotice({ error: false, text: t.memberDeleted });
+      notices.show('success', t.memberDeleted);
     } catch (error) {
-      setNotice({ error: true, text: errorMessage(error, admin) });
+      notices.show('error', errorMessage(error, admin));
     }
   };
 
@@ -76,9 +75,9 @@ export function MembersPanel() {
     setSigningOut(null);
     try {
       await apiRequest(`/api/admin/members/${member.id}/logout`, { method: 'POST' });
-      setNotice({ error: false, text: formatTranslation(t.memberSignedOut, { name: member.displayName }) });
+      notices.show('success', formatTranslation(t.memberSignedOut, { name: member.displayName }));
     } catch (error) {
-      setNotice({ error: true, text: errorMessage(error, admin) });
+      notices.show('error', errorMessage(error, admin));
     }
   };
 
@@ -94,13 +93,11 @@ export function MembersPanel() {
           </label>
           <button className="button button-secondary" type="submit">{t.logSearch}</button>
         </form>
-        <div role="status">{!notice.error && notice.text && <p className="success-note">{notice.text}</p>}</div>
-        {notice.error && <p className="error-note" role="alert">{notice.text}</p>}
         {members.length === 0 ? <p className="empty-note">{t.membersEmpty}</p> : (
           <ul className="member-list">
             {members.map((member) => (
               <MemberRow key={member.id} member={member} fieldText={fieldText}
-                onSaved={(updated, text) => { replaced(updated); setNotice({ error: false, text }); }}
+                onSaved={(updated, text) => { replaced(updated); notices.show('success', text); }}
                 onDelete={() => setDeleting(member)} onSignOut={() => setSigningOut(member)} />
             ))}
           </ul>
@@ -114,7 +111,7 @@ export function MembersPanel() {
 
       <CreateMember fieldText={fieldText} onCreated={(member) => {
         setMembers((current) => [member, ...current]);
-        setNotice({ error: false, text: formatTranslation(t.memberCreated, { name: member.username }) });
+        notices.show('success', formatTranslation(t.memberCreated, { name: member.username }));
       }} />
 
       {deleting && (
@@ -249,7 +246,7 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
           )}
           <RoleSelect value={role} onChange={setRole} disabled={iam} />
           <LevelSelect value={securityLevel} onChange={setSecurityLevel} disabled={iam} />
-          <label className="admin-checkbox">
+          <label className="check-field">
             <input type="checkbox" checked={isActive} onChange={(change) => setIsActive(change.target.checked)} />
             {t.memberActiveLabel}
           </label>
