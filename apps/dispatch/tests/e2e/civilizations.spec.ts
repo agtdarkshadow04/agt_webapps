@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { ADMIN_STATE, E2E_DIRECTORY_PORT, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, E2E_DIRECTORY_PORT, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // The Admin's Civilizations tab (#11, plan §5.3, spec §10.10) against the fake directory that playwright.config.ts
 // starts, which serves tests/fixtures/civilizations/civilizations.csv: 22 entries, 3 of them in the 44-entry seed. The
@@ -8,14 +7,6 @@ import { ADMIN_STATE, E2E_DIRECTORY_PORT, WIDTHS, expect, hasHorizontalScroll, t
 // sync stays (it never changes what is offered); the entries this test selects are cleared again at the end.
 
 const CSRF = { 'x-agt-request': '1' };
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function expectNoScroll(page: Page, label: string) {
   for (const width of WIDTHS) {

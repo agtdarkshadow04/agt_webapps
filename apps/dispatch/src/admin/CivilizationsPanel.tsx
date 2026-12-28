@@ -5,7 +5,7 @@ import {
 } from '../lib/civilizationApi';
 import type { AdminCivilization, CivilizationOverview, CivilizationShow } from '../lib/civilizationApi';
 import { formatTranslation } from '../translations';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { errorMessage, useAdmin } from './context';
 import type { AdminTranslations } from './i18n';
 import { LogTime, TimesShownIn } from './LogShared';

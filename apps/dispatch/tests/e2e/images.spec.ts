@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
-import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // Images (#9, docs/PLAN.md §5.2, spec §7.4, SEC-9): a Reporter inserts an image into the text and uploads a cover
 // through the write page's dialog, the published article shows the cover, the member manages their images on My images
@@ -12,14 +11,6 @@ const PASSWORD = 'images e2e password 1';
 const RUN = Date.now().toString(36);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function expectNoScroll(page: Page, label: string) {
   for (const width of WIDTHS) {

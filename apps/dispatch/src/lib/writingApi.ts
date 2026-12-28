@@ -3,7 +3,7 @@
  * article's `version` (or the proposed edit's `revisionVersion`) and answers `409 conflict` when it is stale.
  */
 import type { ArticleCounts, ArticleStatus, ManagedArticle, ManagedArticlePage, RevisionContent } from './articles';
-import { apiDownload, apiRequest } from './client';
+import { apiDownload, apiRequest } from '@agt/core/lib/client';
 import type { ListSort } from './articleSort';
 import { statusesOf } from './articleList';
 import type { ListFilters } from './articleList';

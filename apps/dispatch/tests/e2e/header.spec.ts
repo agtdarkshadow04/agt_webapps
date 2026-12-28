@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Browser, Page } from '@playwright/test';
-import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // The header (#55, docs/PLAN.md §15.1, §15.2): Write, Import, Categories and Statistics buttons before the standard
 // Account, Bug report and Settings buttons of every AGT app, all on one row at every UI-12 width and at 300 px with the 2× text
@@ -12,14 +11,6 @@ const PASSWORD = 'header e2e password 1';
 const RUN = Date.now().toString(36);
 const chief = `header.chief.${RUN}`;
 const SETTINGS_KEY = 'agt_dispatch_settings';
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function adminRequest(browser: Browser, method: 'post' | 'delete', path: string, data?: object) {
   const context = await browser.newContext({ storageState: ADMIN_STATE });
@@ -95,11 +86,11 @@ test('a Chief Editor gets Write, Import, Moderation and Categories too, and the 
   await expect(page.getByRole('banner').getByRole('link', { name: /^Moderation/ })).toHaveCount(0);
 
   // Categories and Statistics: each passes axe and fits; closing returns focus to its button.
-  for (const [name, close] of [['Categories', 'Close categories'], ['Statistics', 'Close statistics']] as const) {
+  for (const name of ['Categories', 'Statistics']) {
     const button = page.getByRole('banner').getByRole('button', { name, exact: true });
     await button.click();
     const dialog = page.getByRole('dialog', { name });
-    await expect(dialog.getByRole('button', { name: close })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Close dialog' })).toBeFocused();
     await expectNoAxeViolations(page, `the ${name} dialog`);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });

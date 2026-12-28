@@ -3,7 +3,7 @@
  * server. The options come from the `/embed` address: an invalid value falls back to its default rather than breaking
  * the page, and the read it makes is a public one that never reads a cookie.
  */
-import { apiRequest } from './client';
+import { apiRequest } from '@agt/core/lib/client';
 import { isUuidV4 } from './validation';
 import type { Locale } from '../translations';
 import { LOCALES } from '../translations';

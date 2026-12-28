@@ -5,14 +5,9 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { FastifyRequest } from 'fastify';
 import type {} from '@fastify/multipart';
+import type { FieldError } from '../lib/errors';
 
-/** What is wrong with one field of a request (API-6). An app's own type may allow only its codes. */
-export interface FieldError {
-  field: string;
-  code: string;
-  message: string;
-  params?: Record<string, string | number | boolean>;
-}
+export type { FieldError } from '../lib/errors';
 
 /** A byte count as megabytes for messages, e.g. `10 MB`. */
 export function formatMegabytes(bytes: number): string {

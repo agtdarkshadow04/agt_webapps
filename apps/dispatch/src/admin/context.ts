@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
-import { errorText, fieldErrorText } from '../lib/errors';
-import type { FieldError } from '../lib/errors';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
+import type { FieldError } from '@agt/core/lib/errors';
 import type { Translations } from '../translations';
 import type { AdminTranslations } from './i18n';
 

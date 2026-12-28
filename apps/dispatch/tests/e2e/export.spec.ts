@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Browser, Download, Page } from '@playwright/test';
 import yauzl from 'yauzl';
-import { ADMIN_STATE, E2E_PORT, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, E2E_PORT, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // Markdown export (#33): Download as Markdown on an article's page and in the writing lists, built in the browser,
 // with upload links absolute on `site.publicUrl`; Export as Markdown (ZIP) on My articles and on the Admin's Articles
@@ -13,14 +12,6 @@ const PASSWORD = 'export e2e password 1';
 const RUN = Date.now().toString(36);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const BASE = `http://127.0.0.1:${E2E_PORT}`;
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function expectNoScroll(page: Page, label: string) {
   for (const width of WIDTHS) {

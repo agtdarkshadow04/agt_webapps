@@ -3,20 +3,20 @@ import { getCategories } from '../lib/articleApi';
 import type { Category, ManagedArticle } from '../lib/articles';
 import { DELETED_DAYS, MAX_NOTE_LENGTH } from '../lib/articleRules';
 import { formatReleaseDate, formatTimestamp } from '../lib/articles';
-import { ApiError, apiDownload } from '../lib/client';
+import { ApiError, apiDownload } from '@agt/core/lib/client';
 import { downloadArticleMarkdown, downloadBlob } from '../lib/download';
-import type { FieldError } from '../lib/errors';
-import { errorText, fieldErrorText } from '../lib/errors';
+import type { FieldError } from '@agt/core/lib/errors';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { writeHref } from '../lib/pages';
 import type { Approval, ArticleSource, ArticleTransition, ListScope, RevisionAction } from '../lib/writingApi';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ArticleHistory, latestNote } from './ArticleHistory';
-import { ConfirmDialog } from './ConfirmDialog';
-import { FormField } from './FormField';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { FormField } from '@agt/core/ui/FormField';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { RevisionDiff } from './RevisionDiff';
-import { TextField } from './TextField';
+import { TextField } from '@agt/core/ui/TextField';
 
 /** Every action a list offers: a status change, a decision on a proposed edit, approval or discarding a draft. */
 export type ListAction = ArticleTransition | `revision-${RevisionAction}` | 'approve' | 'discard';

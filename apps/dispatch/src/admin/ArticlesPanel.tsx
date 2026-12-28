@@ -5,7 +5,7 @@ import { adminSource, listAdminArticles } from '../lib/writingApi';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ExportArticles, ManagedArticles } from '../components/ArticleLists';
-import { apiRequest } from '../lib/client';
+import { apiRequest } from '@agt/core/lib/client';
 import { useAdmin } from './context';
 
 type Counts = AdminArticlePage['counts'];

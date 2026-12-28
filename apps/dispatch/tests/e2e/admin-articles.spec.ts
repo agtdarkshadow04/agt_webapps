@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // The Admin's Articles tab (#8, docs/PLAN.md §3, §12): every article but drafts, filtered by status or list; the Admin
 // approves at any level, sends back, deletes, restores and decides deletion requests, with axe (WCAG 2.2 AA) and every
@@ -9,14 +9,6 @@ import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtur
 const CSRF = { 'x-agt-request': '1' };
 const PASSWORD = 'admin articles e2e password 1';
 const RUN = Date.now().toString(36);
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function expectNoScroll(page: Page, label: string) {
   for (const width of WIDTHS) {

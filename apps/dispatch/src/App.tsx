@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyDisplaySettings, resolveTimeZone } from '@agt/core/lib/displaySettings';
+import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
 import { ChartIcon, PenIcon, TagIcon, UndoIcon, UploadIcon } from '@agt/core/ui/Icons';
 import { NavLink } from '@agt/core/ui/NavLink';
 import type { FooterEntry } from '@agt/core/ui/SiteFooter';
+import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
 import { SiteFrame } from '@agt/core/ui/SiteFrame';
 import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
 import type { MemberSession, PublicSettings } from './lib/api';
-import { ApiError, apiRequest } from './lib/client';
-import { errorText } from './lib/errors';
+import { ApiError, apiRequest } from '@agt/core/lib/client';
+import { errorText } from '@agt/core/lib/errors';
 import { getMemberSession, memberSignOut } from './lib/memberApi';
 import type { ArticleCounts } from './lib/articles';
 import { getArticleCounts } from './lib/writingApi';
@@ -16,20 +19,16 @@ import { emptyFilters, hasListFilters, statusesFor } from './lib/articleList';
 import type { ListFilters } from './lib/articleList';
 import type { HeaderDialog, PageName, View } from './lib/pages';
 import { roleAtLeast } from './lib/api';
-import { loadSettings, resolveTimeZone, saveSettings } from './lib/settings';
+import { settingsStore } from './lib/settings';
 import { safeHttpUrl } from './lib/validation';
 import { formatTranslation, getTranslations } from './translations';
 import { AccountDialog } from './components/AccountDialog';
 import { ArticlePage } from './components/ArticlePage';
 import { AuthorPage } from './components/AuthorPage';
 import { ArticlesPane } from './components/ArticlesPane';
-import { ConfirmDialog } from './components/ConfirmDialog';
 import { MyImagesPage } from './components/MyImagesPage';
-import { MaintenanceNotice } from './components/MaintenanceNotice';
 import { CategoriesPanel } from './components/CategoriesPanel';
 import { ImportDialog } from './components/ImportDialog';
-import { PanelDialog } from './components/PanelDialog';
-import { SettingsModal } from './components/SettingsModal';
 import { SignInPage } from './components/SignInPage';
 import { EmbedDialog } from './components/EmbedDialog';
 import { StatsDialog } from './components/StatsDialog';
@@ -51,7 +50,7 @@ const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
 const linkOrNull = (value: string) => safeHttpUrl(value);
 
 function App() {
-  const [settings, setSettings] = useState(loadSettings);
+  const [settings, setSettings] = useState(settingsStore.load);
   const [publicSettings, setPublicSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
   const [view, setView] = useState<View>(() => viewFromSearch(window.location.search));
@@ -184,18 +183,16 @@ function App() {
 
   useEffect(() => {
     try {
-      saveSettings(settings);
+      settingsStore.save(settings);
     } catch (error: unknown) {
       console.error('Unable to save the display settings', error);
     }
   }, [settings]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.style.fontSize = `${Number.parseFloat(settings.fontScale) * 100}%`;
-    root.lang = settings.locale;
+    applyDisplaySettings(settings);
     document.title = publicSettings.siteTitle || translations.productName;
-  }, [settings.fontScale, settings.locale, translations.productName, publicSettings.siteTitle]);
+  }, [settings, translations.productName, publicSettings.siteTitle]);
 
   /** Who reads: the front page and articles load again when it changes (sign-in, sign-out, plan §3). */
   const readerKey = member ? `${member.id}:${member.securityLevel}` : member === null ? 'visitor' : 'pending';
@@ -289,13 +286,11 @@ function App() {
       settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
       footerEntries={footerEntries}
       view={viewHref(view)}
-      notice={<MaintenanceNotice className="maintenance-notice" text={translations.maintenanceNotice} />}
       dialogs={<>
         {dialog?.kind === 'categories' && chief && (
-          <PanelDialog id="categories-dialog" title={translations.categoriesHeading} icon={<TagIcon />}
-            closeLabel={translations.closeCategories} onClose={closeDialog}>
+          <Dialog t={translations} id="categories-dialog" title={translations.categoriesHeading} icon={<TagIcon />} onClose={closeDialog}>
             <CategoriesPanel translations={translations} />
-          </PanelDialog>
+          </Dialog>
         )}
 
         {showImport && member && (
@@ -358,7 +353,8 @@ function App() {
         )}
 
         {showSettings && (
-          <SettingsModal settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />
+          <SettingsDialog t={translations} productName={translations.productName} store={settingsStore} settings={settings}
+            onChange={setSettings} onClose={() => setShowSettings(false)} />
         )}
       </>}
     >

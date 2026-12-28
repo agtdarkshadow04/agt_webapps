@@ -1,5 +1,4 @@
-@import '@agt/core/ui/base.css';
-@import '@agt/core/ui/frame.css';
+@import '@agt/core/ui/styles.css';
 
 /*
  * AGT Dispatch styles. The core's stylesheets above hold the look every app shares: the tokens, fonts, page background
@@ -64,18 +63,6 @@ a {
   box-shadow: var(--shadow);
 }
 
-.maintenance-notice {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  margin: 0;
-  padding: 0.65rem clamp(0.75rem, 4vw, 3rem);
-  border-bottom: 1px solid var(--line-strong);
-  color: var(--agt-orange);
-  background: var(--surface-raised);
-  font-size: 0.85rem;
-  text-align: center;
-}
 .intro {
   max-width: 58rem;
   margin-bottom: 2rem;
@@ -107,175 +94,6 @@ a {
   margin: 0.45rem 0 0;
   color: var(--muted);
   line-height: 1.6;
-}
-.settings-modal {
-  width: min(100%, 64rem);
-  max-height: min(90vh, 48rem);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 2px solid var(--agt-red);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: 0 0 60px rgba(255, 5, 0, 0.24), 0 30px 80px rgba(0, 0, 0, 0.78);
-  animation: modal-in 0.16s ease-out;
-}
-.settings-modal-header {
-  padding: 1rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--agt-red);
-  background: var(--surface-raised);
-}
-.settings-modal-title {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-.settings-modal-title h2 {
-  min-width: 0;
-  /* A long title wraps rather than widening the dialog at 300 px with 2× text (UI-12). */
-  overflow-wrap: anywhere;
-  margin: 0.25rem 0 0;
-  color: #fff;
-  font-size: 1.25rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.settings-modal-icon {
-  width: 1.35rem;
-  height: 1.35rem;
-  color: var(--agt-red);
-  animation: spin 5s linear infinite;
-}
-.settings-close {
-  flex: 0 0 auto;
-}
-.settings-scroll-region {
-  padding: 1.25rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
-}
-.settings-field {
-  min-width: 0;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-soft);
-}
-.settings-field > span {
-  color: var(--agt-orange);
-  font-size: 0.62rem;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.settings-field select {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0 0.8rem;
-  color: #fff;
-  border: 1px solid rgba(255, 5, 0, 0.35);
-  border-radius: var(--radius-sm);
-  background: rgba(0, 0, 0, 0.42);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-.settings-field .locale-select {
-  font-family: 'Twemoji Country Flags', ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-.settings-field select:focus-visible {
-  border-color: var(--agt-red);
-  outline: 2px solid rgba(255, 5, 0, 0.32);
-  outline-offset: 2px;
-}
-.settings-field small {
-  color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.58rem;
-  line-height: 1.5;
-}
-.settings-modal-footer {
-  padding: 1rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.7rem;
-  border-top: 1px solid var(--line);
-  background: var(--surface-raised);
-}
-.settings-import-status {
-  min-width: 0;
-  margin-right: auto;
-  color: #7bdba8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.64rem;
-}
-.modal-header-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-.icon {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  display: block;
-}
-/* The Moderation and Statistics dialogs' title icons stand still: only Settings spins (#55). */
-.settings-modal-icon.static-icon {
-  animation: none;
-}
-
-/* The Moderation dialog's tabs (#55, plan §15.2). */
-.moderation-tabs {
-  padding: 0.75rem 1.25rem 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.moderation-tabs [aria-selected='true'] {
-  border-color: var(--agt-red);
-  color: #fff;
-  background: rgba(255, 5, 0, 0.18);
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes modal-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97) translateY(8px);
-  }
-}
-@media (max-width: 760px) {
-  .settings-modal-footer {
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 520px) {
-  .settings-modal-title .eyebrow {
-    display: none;
-  }
 }
 
 /* Long words in headings wrap at large text sizes instead of widening the page (UI-12, A11Y-6). */
@@ -339,23 +157,6 @@ a {
   text-transform: uppercase;
 }
 
-.check-field {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-}
-
-.check-field input {
-  accent-color: var(--agt-orange);
-}
-
-.text-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
 .sign-in-form,
 .account-form {
   display: flex;
@@ -363,7 +164,6 @@ a {
   gap: 0.9rem;
 }
 
-.form-actions,
 .article-download {
   display: flex;
   flex-wrap: wrap;
@@ -396,7 +196,7 @@ a {
 }
 
 .account-heading {
-  margin: 0 0 0.5rem;
+  margin: 1.25rem 0 0.5rem;
   color: #fff;
   font-size: 0.85rem;
   letter-spacing: 0.1em;
@@ -413,15 +213,6 @@ a {
     grid-template-columns: 1fr;
     gap: 0.15rem;
   }
-}
-
-.account-modal,
-.confirm-modal {
-  width: min(100%, 36rem);
-}
-
-.confirm-modal .settings-scroll-region p {
-  margin-top: 0;
 }
 
 .remember-me {
@@ -1200,22 +991,6 @@ a {
 .article-cover {
   margin: 0 0 1.25rem;
 }
-/* The editor bar's Cover image and Article details dialogs. */
-.editor-panel-modal {
-  max-width: 40rem;
-}
-.editor-panel-fields,
-.editor-panel-fields > fieldset {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.editor-panel-fields > fieldset {
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-  border: 0;
-}
 .write-cover {
   display: flex;
   flex-direction: column;
@@ -1250,12 +1025,6 @@ a {
 .write-cover-actions {
   justify-content: flex-start;
 }
-.image-modal {
-  max-width: 34rem;
-}
-.import-modal {
-  max-width: 44rem;
-}
 /* The Markdown import's preview (#33): one card per file, its name wrapping anywhere (folder paths are long). */
 .import-list {
   margin: 1rem 0;
@@ -1284,14 +1053,6 @@ a {
 }
 .import-problems {
   color: var(--agt-red);
-}
-.image-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.image-form p {
-  margin: 0;
 }
 .account-links {
   margin: 0.75rem 0 0;
@@ -1522,17 +1283,6 @@ a {
   border-radius: var(--radius-sm);
 }
 /* Embed headlines (#36): the options side by side while they fit, and the code in a monospace box. */
-.embed-modal {
-  max-width: 44rem;
-}
-.embed-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.embed-form p {
-  margin: 0;
-}
 .embed-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
@@ -1882,9 +1632,6 @@ a {
 }
 
 /* The Filters dialog (plan §15.3). */
-.filters-modal {
-  width: min(100%, 36rem);
-}
 .filters-form {
   display: grid;
   gap: 1.1rem;

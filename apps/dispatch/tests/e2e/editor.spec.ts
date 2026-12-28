@@ -1,7 +1,6 @@
 import { deflateSync } from 'node:zlib';
-import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Browser, Locator, Page } from '@playwright/test';
-import { ADMIN_STATE, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // The write page's editor in the AGT Knowledge Base's layout (#48): the Plain / Visual Markdown switch, the Markdown
 // guide link, the eye-icon preview toggle with the preview beside the text, images inserted at the caret and shown in
@@ -52,14 +51,6 @@ async function caretAtEnd(page: Page, block: Locator) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  await page.waitForFunction(() => document.getAnimations()
-    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 async function expectNoScroll(page: Page, label: string) {
   for (const width of WIDTHS) {
@@ -151,7 +142,7 @@ test('the editor bar\'s icons: tooltips, the Article details dialog, its errors,
   const detailsButton = bar.getByRole('button', { name: 'Article details' });
   await detailsButton.click();
   const details = page.getByRole('dialog', { name: 'Article details' });
-  await expect(details).toBeFocused();
+  await expect(details.getByRole('button', { name: 'Close dialog' })).toBeFocused();
   await expectNoAxeViolations(page, 'the Article details dialog');
   // Enter in a field never submits the article: the dialog is outside the article's form.
   await details.getByLabel('Location').fill('Euclid');

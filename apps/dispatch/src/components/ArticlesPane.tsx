@@ -16,9 +16,9 @@ import { SEARCH_LIMITS, hasSearchFilters, searchFilterErrors } from '../lib/arti
 import type { SearchFilters } from '../lib/articleSearch';
 import { DEFAULT_SORT, nextSort } from '../lib/articleSort';
 import type { ArticleSort, ListSort } from '../lib/articleSort';
-import { ApiError, isAbortError } from '../lib/client';
+import { ApiError, isAbortError } from '@agt/core/lib/client';
 import { downloadArticleMarkdown, downloadBlob } from '../lib/download';
-import { errorText, fieldErrorText } from '../lib/errors';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { articleHref, authorHref, writeHref } from '../lib/pages';
 import type { ArticleTransition, RevisionAction } from '../lib/writingApi';
 import { exportArticles, getCivilizations, listFilteredArticles, memberSource } from '../lib/writingApi';
@@ -26,18 +26,17 @@ import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ACTION_OF, ASKS, ApproveDialog, ArticleDetails, actionTexts } from './ArticleLists';
 import type { ListAction } from './ArticleLists';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
 import { SelectAllBox, SortHeader } from './ArticleTable';
 import type { ArticleListProps, ColumnSort, RowSelection } from './ArticleTable';
-import { FormField } from './FormField';
+import { FormField } from '@agt/core/ui/FormField';
 import {
   DownloadIcon, EyeIcon, EyeOffIcon, FilterIcon, PenIcon, PinIcon, ReloadIcon, SearchIcon, SendIcon, ShieldCheckIcon, TrashIcon, UndoIcon, XIcon,
 } from '@agt/core/ui/Icons';
 import { NavLink } from '@agt/core/ui/NavLink';
-import { PanelDialog } from './PanelDialog';
 import { RowMenu } from './RowMenu';
 import type { RowMenuItem } from './RowMenu';
-import { TextField } from './TextField';
+import { TextField } from '@agt/core/ui/TextField';
 import { usePagedArticles } from './usePagedArticles';
 
 interface ArticlesPaneProps extends ArticleListProps {
@@ -362,8 +361,7 @@ function FiltersDialog({ filters, role, choices, translations: t, onApply, onClo
   };
 
   return (
-    <PanelDialog id="filters-dialog" title={t.filtersHeading} icon={<FilterIcon className="settings-modal-icon static-icon" />}
-      closeLabel={t.closeFilters} onClose={onClose} className="filters-modal">
+    <Dialog t={t} id="filters-dialog" title={t.filtersHeading} icon={<FilterIcon />} size="small" onClose={onClose}>
       <form className="filters-form" onSubmit={submit} noValidate>
         {hasAuthorFilter(role) && (
           <fieldset className="segmented">
@@ -401,7 +399,7 @@ function FiltersDialog({ filters, role, choices, translations: t, onApply, onClo
           <button className="button button-primary" type="submit">{t.applyFilters}</button>
         </div>
       </form>
-    </PanelDialog>
+    </Dialog>
   );
 }
 
@@ -900,13 +898,13 @@ function MemberList({
           }} />
       )}
       {details && (
-        <PanelDialog id="details-dialog" title={formatTranslation(t.articleDetailsHeading, { title: details.title || t.untitled })}
-          closeLabel={t.closeDetails} onClose={() => setDetails(null)}>
+        <Dialog t={t} id="details-dialog" title={formatTranslation(t.articleDetailsHeading, { title: details.title || t.untitled })}
+          onClose={() => setDetails(null)}>
           <div className="article-details">
             <ArticleDetails article={details} view={detailsView(details, member.id)} translations={t} locale={locale}
               offsetMinutes={offsetMinutes} headingLevel={2} />
           </div>
-        </PanelDialog>
+        </Dialog>
       )}
     </>
   );

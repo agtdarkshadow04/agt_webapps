@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ADMIN_TRANSLATIONS } from '../admin/i18n';
 import { LOCALES, TRANSLATIONS } from '../translations';
-import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES, errorText, fieldError, fieldErrorText } from './errors';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
+import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES, fieldError } from './errors';
 
 // Translated errors (AGT web app spec I18N-6, TEST-4).
 

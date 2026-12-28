@@ -1,8 +1,7 @@
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { ADMIN_STATE, E2E_EMBED_HOST_ORIGIN, E2E_EMBED_HOST_PORT, E2E_PORT, WIDTHS, expect, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, E2E_EMBED_HOST_ORIGIN, E2E_EMBED_HOST_PORT, E2E_PORT, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 import { deleteArticles, firstCategory, seedArticles } from './seed';
 
 // The embed (#12, docs/PLAN.md §8, spec §10.11): the headline list at /embed, framed by an allowed origin and refused
@@ -23,12 +22,6 @@ let ids: string[] = [];
 // A real loopback server for the framing page: Chrome's local network checks refuse a page from page.route() (which
 // it counts as public) framing the loopback server, which is not what this test is about.
 const hosts: Server[] = [];
-
-async function expectNoAxeViolations(page: Page, label: string) {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const summary = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
-  expect(summary, `axe violations on ${label}`).toEqual([]);
-}
 
 const titles = (page: Page) => page.locator('.embed-title a').evaluateAll((links) => links.map((link) => link.firstChild?.textContent));
 

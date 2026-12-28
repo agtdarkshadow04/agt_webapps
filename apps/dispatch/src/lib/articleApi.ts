@@ -2,7 +2,7 @@
 import { SEARCH_FILTER_KEYS } from './articleSearch';
 import type { SearchFilters } from './articleSearch';
 import type { Article, ArticlePage, Category, ManagedCategory } from './articles';
-import { apiRequest } from './client';
+import { apiRequest } from '@agt/core/lib/client';
 import type { ListSort } from './articleSort';
 
 export const getArticle = (id: string, signal?: AbortSignal) =>

@@ -3,7 +3,7 @@
  * message counts and the latest messages given up, and a test message.
  */
 import type { DiscordWebhookStatus } from './api';
-import { apiRequest } from './client';
+import { apiRequest } from '@agt/core/lib/client';
 
 export type DiscordWebhookName = DiscordWebhookStatus['name'];
 export type DiscordEvent = 'published' | 'submitted' | 'revision' | 'deletion_request';

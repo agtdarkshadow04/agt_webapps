@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from './api';
+import type { ApiErrorBody } from './errors';
 import { withMaintenanceRetry } from './maintenance';
 
 /**
@@ -37,8 +37,7 @@ async function errorFrom(response: Response): Promise<ApiError> {
 }
 
 /**
- * Fetches JSON from the app's own API. Event data is never cached on the
- * client: every request uses `cache: 'no-store'`.
+ * Fetches JSON from the app's own API. Its data is never cached in the browser: every request uses `cache: 'no-store'`.
  */
 export async function apiRequest<T>(
   path: string,
@@ -51,7 +50,7 @@ export async function apiRequest<T>(
   const response = await withMaintenanceRetry(() => fetch(path, {
     method: init.method ?? 'GET',
     cache: 'no-store',
-    // The embed sends no cookie at all (`omit`, EMB-1); everything else sends the app's own.
+    // The app's own cookie, unless the caller sends none at all (`omit`, for a page that other sites frame).
     credentials: init.credentials ?? 'same-origin',
     headers,
     signal: init.signal,

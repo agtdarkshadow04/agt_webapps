@@ -5,13 +5,13 @@ import {
   createCategory, createCivilization, deleteCivilization, getManagedCategories, getManualCivilizations, reorderCategories, updateCategory,
 } from '../lib/articleApi';
 import type { ManualCivilization } from '../lib/articleApi';
-import { ApiError } from '../lib/client';
-import { errorText, fieldErrorText } from '../lib/errors';
+import { ApiError } from '@agt/core/lib/client';
+import { errorText, fieldErrorText } from '@agt/core/lib/errors';
 import { categoryNameError, civilizationNameError } from '../lib/validation';
 import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
-import { ConfirmDialog } from './ConfirmDialog';
-import { TextField } from './TextField';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { TextField } from '@agt/core/ui/TextField';
 
 interface CategoriesPanelProps {
   translations: Translations;

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatTimestamp } from '../lib/articles';
-import { errorText } from '../lib/errors';
+import { errorText } from '@agt/core/lib/errors';
 import type { ImagePage, ImageUse } from '../lib/imageApi';
 import { formatBytes, imageTypeName, UNUSED_UPLOAD_HOURS } from '../lib/uploads';
 import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
 
 /** One image as the list shows it, from the Admin's or a member's list (UPL-4, UPL-5). */
 export interface ImageListItem {

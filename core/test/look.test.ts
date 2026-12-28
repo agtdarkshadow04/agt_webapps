@@ -22,8 +22,9 @@ const classesIn = (css: string) => new Set([...css.matchAll(/\.(-?[a-z_][\w-]*)(
 
 const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
-/** The frame's own classes; `icon` and `is-open` are general names. */
-const frame = new Set([...classesIn(read('ui/frame.css'))].filter((name) => !['icon', 'is-open'].includes(name)));
+/** The classes of the frame and the dialogs; `icon`, `is-open` and `eyebrow` are general names. */
+const frame = new Set([...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css'))]
+  .filter((name) => !['icon', 'is-open', 'eyebrow'].includes(name)));
 
 const appStyles = readdirSync('../apps').flatMap((app) => {
   const src = path.join('../apps', app, 'src');
@@ -40,9 +41,9 @@ describe('the shared look', () => {
     assert.equal(existsSync('public/nms-alphabet.ttf'), false);
   });
 
-  it('is never redefined by an app: no token, no font and none of the frame', () => {
+  it('is never redefined by an app: no token, no font, and nothing of the frame or the dialogs', () => {
     assert.ok(tokens.has('--agt-orange') && tokens.has('--footer-bg'), 'the tokens were read');
-    assert.ok(frame.has('site-header') && frame.has('header-button') && frame.has('footer-toggle'), 'the frame was read');
+    assert.ok(frame.has('site-header') && frame.has('header-button') && frame.has('dialog-header'), 'the frame was read');
     assert.ok(appStyles.length > 0);
     for (const file of appStyles) {
       const css = read(file);
@@ -55,7 +56,17 @@ describe('the shared look', () => {
   it('comes first in every app', () => {
     for (const app of readdirSync('../apps')) {
       assert.match(readFileSync(path.join('../apps', app, 'src/styles.css'), 'utf8'),
-        /^@import '@agt\/core\/ui\/base\.css';\n@import '@agt\/core\/ui\/frame\.css';\n/, app);
+        /^@import '@agt\/core\/ui\/styles\.css';\n/, app);
+    }
+  });
+
+  it('is used for every dialog: an app builds none of its own', () => {
+    const files = readdirSync('../apps').flatMap((app) => readdirSync(path.join('../apps', app, 'src'), { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.tsx')).map((name) => path.join('../apps', app, 'src', name)));
+    assert.ok(files.length > 0);
+    for (const file of files) {
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /aria-modal|useDialog|role="(alert)?dialog"|window\.(confirm|alert|prompt)\(/,
+        `${file}: use Dialog or ConfirmDialog of @agt/core/ui/Dialog`);
     }
   });
 });

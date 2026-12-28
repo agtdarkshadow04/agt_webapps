@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { apiDownload, apiRequest } from '../lib/client';
+import { apiDownload, apiRequest } from '@agt/core/lib/client';
 import { formatLogTime, logQuery } from '../lib/logs';
 import { formatTranslation } from '../translations';
 import { downloadBlob, errorMessage, useAdmin } from './context';

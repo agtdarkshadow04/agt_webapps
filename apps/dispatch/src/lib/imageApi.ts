@@ -2,7 +2,7 @@
  * The image calls (#9, spec §7.4), all through `apiRequest()` (FE-2): uploading an image for an article, the member's
  * My images (UPL-5) and the Admin's Images tab (UPL-4).
  */
-import { apiRequest } from './client';
+import { apiRequest } from '@agt/core/lib/client';
 import type { UploadMimeType } from './uploads';
 
 /** An uploaded image, as `POST /api/member/uploads` answers: unused until an article uses it. */

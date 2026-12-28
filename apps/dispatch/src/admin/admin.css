@@ -241,10 +241,6 @@
   overflow-wrap: anywhere;
 }
 
-.admin-notice.maintenance-notice {
-  margin: 0 clamp(0.75rem, 3vw, 2rem);
-}
-
 .admin-auth {
   width: min(100%, 28rem);
   margin: 10vh auto;

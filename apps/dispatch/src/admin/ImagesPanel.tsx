@@ -3,7 +3,7 @@ import { adminImageFile, cleanUpImages, deleteAdminImage, imageSummary, listAdmi
 import type { AdminImage, ImageSummary } from '../lib/imageApi';
 import { formatBytes } from '../lib/uploads';
 import { formatTranslation } from '../translations';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { ImageBrowser } from '../components/ImageList';
 import type { ImageListItem } from '../components/ImageList';
 import { errorMessage, useAdmin } from './context';
