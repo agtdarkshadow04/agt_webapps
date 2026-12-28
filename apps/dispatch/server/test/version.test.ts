@@ -12,7 +12,8 @@ const HEADING = /^## \[([^\]]+)\] - (Unreleased|\d{4}-\d{2}-\d{2})$/;
 const GROUPS = ['Upgrade notes', 'Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security'];
 
 const packageVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
-const lockVersion = (JSON.parse(readFileSync('package-lock.json', 'utf8')) as { version: string }).version;
+const lockVersion = (JSON.parse(readFileSync('../../package-lock.json', 'utf8')) as { packages: Record<string, { version: string }> })
+  .packages['apps/dispatch'].version;
 
 interface Section { version: string; date: string; groups: string[] }
 

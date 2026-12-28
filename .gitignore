@@ -9,7 +9,7 @@ coverage/
 # Browser tests (REPO-2)
 test-results/
 playwright-report/
-tests/e2e/.auth/
+**/tests/e2e/.auth/
 
 # Self-hosting
 .env

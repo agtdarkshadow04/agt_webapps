@@ -1,6 +1,12 @@
+# The project name of 1.x installations, so that the volume agt_dispatch_dispatch-data is found again.
+name: agt_dispatch
+
 services:
   dispatch:
-    build: .
+    build:
+      # The whole suite: the image needs the shared package-lock.json.
+      context: ../..
+      dockerfile: apps/dispatch/Dockerfile
     image: agt-dispatch:latest
     restart: unless-stopped
     # Plain HTTP only, so the port is published on this host's loopback interface only (SEC-4).

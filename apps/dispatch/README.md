@@ -6,7 +6,7 @@ AGT Dispatch is the community news feed of the Alliance of Galactic Travellers (
 articles, Editors approve them, and readers see the news newest first, each article only at or below the reader's AGT
 security level.
 
-It runs completely locally, with **Docker Compose** or as a **systemd service** on Ubuntu/Debian: a Fastify server
+It runs completely locally with **Docker Compose**: a Fastify server
 with a SQLite database serves the public pages, the writing and review pages, an embeddable headline list and an
 admin dashboard.
 
@@ -16,7 +16,7 @@ admin dashboard.
   - [Discord](#discord), to the two webhooks (each off by default);
   - the [civilization list](#civilizations)'s sync, to the AGT civilization directory, only when the Admin clicks
     **Sync now** or sets a sync interval.
-- All data lives in one data directory: a Docker volume, or `/var/lib/agt-dispatch` for a local installation.
+- All data lives in one data directory: a Docker volume.
 
 ## Contents
 
@@ -42,18 +42,19 @@ admin dashboard.
 
 ## Installation
 
-Choose one method: [Docker Compose](#docker-compose) (recommended) or a [local installation](#local-installation-ubuntudebian) on Ubuntu 24.04 LTS or Debian 12/13.
+AGT Dispatch is part of the AGT Web Application Suite, one repository with every AGT app. Each app is installed on its own.
 
 ### Docker Compose
 
 Requirements: Docker with the Compose plugin.
 
-Installations run released versions. Replace `vX.Y.Z` below with the latest release from the [releases page](https://github.com/agtdarkshadow04/agt_dispatch/releases); never run `main` in production.
+Installations run released versions. Replace `dispatch-vX.Y.Z` below with Dispatch's latest release from the [releases page](https://github.com/agtdarkshadow04/agt_webapps/releases); never run `main` in production.
 
 ```bash
-git clone https://github.com/agtdarkshadow04/agt_dispatch.git
-cd agt_dispatch
-git checkout vX.Y.Z
+git clone https://github.com/agtdarkshadow04/agt_webapps.git
+cd agt_webapps
+git checkout dispatch-vX.Y.Z
+cd apps/dispatch
 cp config.example.yaml config.yaml
 cp .env.example .env
 ```
@@ -77,101 +78,30 @@ What `docker-compose.yml` sets up:
 | Healthcheck | `GET /api/health`. |
 | User | The container runs as the non-root `node` user with a read-only root filesystem. |
 
-### Local installation (Ubuntu/Debian)
-
-The app runs as a hardened systemd service under its own system user. Paths:
-
-| Path | Contents |
-| --- | --- |
-| `/opt/agt-dispatch` | The code and the built app |
-| `/etc/agt-dispatch/config.yaml` | Configuration |
-| `/etc/agt-dispatch/.env` | Secrets and bootstrap values (`AGT_DISPATCH_SETUP_PASSWORD`), readable only by root |
-| `/var/lib/agt-dispatch` | Database, log store, uploads and automatic pre-restore backups (created by systemd) |
-
-1. Install Node.js 26 from NodeSource, plus Git and the build tools for the SQLite driver:
-
-   ```bash
-   curl -fsSL https://deb.nodesource.com/setup_26.x -o /tmp/nodesource_setup.sh
-   sudo -E bash /tmp/nodesource_setup.sh
-   sudo apt-get install -y nodejs git build-essential python3
-   ```
-
-2. Create the system user, then download the latest release and build it. Replace `vX.Y.Z` with the latest release from the [releases page](https://github.com/agtdarkshadow04/agt_dispatch/releases):
-
-   ```bash
-   sudo useradd --system --home-dir /var/lib/agt-dispatch --shell /usr/sbin/nologin agt-dispatch
-   sudo git clone https://github.com/agtdarkshadow04/agt_dispatch.git /opt/agt-dispatch
-   sudo git -C /opt/agt-dispatch checkout vX.Y.Z
-   cd /opt/agt-dispatch
-   sudo npm ci
-   sudo npm run build
-   sudo npm prune --omit=dev
-   ```
-
-3. Create the configuration:
-
-   ```bash
-   sudo mkdir -p /etc/agt-dispatch
-   sudo cp config.example.yaml /etc/agt-dispatch/config.yaml
-   sudo cp .env.example /etc/agt-dispatch/.env
-   sudo chmod 600 /etc/agt-dispatch/.env
-   ```
-
-   Edit `/etc/agt-dispatch/config.yaml` and set the data directory (the service can only write there):
-
-   ```yaml
-   storage:
-     dataDir: /var/lib/agt-dispatch
-   ```
-
-   Edit `/etc/agt-dispatch/.env` and set a temporary `AGT_DISPATCH_SETUP_PASSWORD` (see [First run](#first-run)).
-
-4. Install and start the service:
-
-   ```bash
-   sudo cp deploy/agt-dispatch.service /etc/systemd/system/
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now agt-dispatch
-   ```
-
-The app is served over plain HTTP on port 8084, listening on `127.0.0.1` only: `http://localhost:8084/`, and the admin dashboard at `http://localhost:8084/admin`. To make it reachable from other machines, put a TLS proxy in front (see [TLS and reverse proxies](#tls-and-reverse-proxies)). Logs: `journalctl -u agt-dispatch`.
-
 ### TLS and reverse proxies
 
-The app serves **plain HTTP only**, so by default it is reachable **only from the host it runs on**: a local installation listens on `127.0.0.1` (`server.host`), and Docker Compose publishes the port on `127.0.0.1` only. To serve it to other machines, put your own TLS-terminating reverse proxy (Caddy, nginx, Traefik, …) in front of it. Never expose the plain HTTP port itself: the admin password would cross the network unencrypted. If a login or setup request arrives over plain HTTP from another machine, the server log gets a `security` warning.
+The app serves **plain HTTP only**, so by default it is reachable **only from the host it runs on**: Docker Compose publishes the port on `127.0.0.1` only. To serve it to other machines, put your own TLS-terminating reverse proxy (Caddy, nginx, Traefik, …) in front of it. Never expose the plain HTTP port itself: the admin password would cross the network unencrypted. If a login or setup request arrives over plain HTTP from another machine, the server log gets a `security` warning.
 
 1. Install the proxy on the same host. [`deploy/Caddyfile.example`](deploy/Caddyfile.example) is a complete Caddy configuration, including automatic certificates; it proxies to `127.0.0.1:8084`.
-2. Set `server.trustProxy` in `config.yaml` to the address the app sees the proxy connect from, so client IPs and HTTPS are detected: `127.0.0.1` for a local installation, or the Docker network's gateway or the proxy container's address/CIDR with Docker.
+2. Set `server.trustProxy` in `config.yaml` to the address the app sees the proxy connect from, so client IPs and HTTPS are detected: the Docker network's gateway, or the proxy container's address/CIDR.
 3. Keep `session.secureCookie: auto` (the default): the admin session cookie is then marked `Secure` for HTTPS requests.
 
-Only if the proxy runs on **another machine**, make the app listen where that proxy can reach it: set `server.host` to that interface's address (local installation), or change the published address in `docker-compose.yml` (for example `"192.0.2.10:8084:8084"`, Docker). Then restrict that port to the proxy's address with a firewall.
+Only if the proxy runs on **another machine**, change the published address in `docker-compose.yml` to one that proxy can reach (for example `"192.0.2.10:8084:8084"`). Then restrict that port to the proxy's address with a firewall.
 
 ### Upgrading
 
-Every release is a `vX.Y.Z` tag; [`CHANGELOG.md`](CHANGELOG.md) lists what changed. A new major version (the first number) may need action from you; minor and patch versions never do.
+Every release is a `dispatch-vX.Y.Z` tag; [`CHANGELOG.md`](CHANGELOG.md) lists what changed. A new major version (the first number) may need action from you; minor and patch versions never do.
 
 1. Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md) for every version between yours and the new one. The dashboard header shows the version you run.
 2. Download a backup (see [Backup & restore](#backup--restore)) and keep it until the new version works. You need it to roll back.
 3. Check out the new release tag and rebuild. Database migrations run automatically at startup.
 
-Docker Compose:
+In the `apps/dispatch` folder:
 
 ```bash
 git fetch --tags
-git checkout vX.Y.Z
+git checkout dispatch-vX.Y.Z
 docker compose up -d --build
-```
-
-Local installation:
-
-```bash
-cd /opt/agt-dispatch
-sudo git fetch --tags
-sudo git checkout vX.Y.Z
-sudo npm ci
-sudo npm run build
-sudo npm prune --omit=dev
-sudo systemctl restart agt-dispatch
 ```
 
 ### Rolling back
@@ -180,32 +110,23 @@ Downgrading in place is not supported: when the newer version has migrated the d
 
 1. Stop the app, check out the previous release tag and move the database aside. The files are kept in `rollback/` in the data directory, so nothing is deleted.
 
-   Docker Compose:
+   In the `apps/dispatch` folder:
 
    ```bash
    docker compose down
-   git checkout vX.Y.Z
+   git checkout dispatch-vX.Y.Z
    docker compose run --rm --no-deps --entrypoint sh dispatch -c 'mkdir -p /app/data/rollback && mv /app/data/agt-dispatch.sqlite* /app/data/rollback/'
-   ```
-
-   Local installation:
-
-   ```bash
-   sudo systemctl stop agt-dispatch
-   cd /opt/agt-dispatch
-   sudo git checkout vX.Y.Z
-   sudo -u agt-dispatch sh -c 'mkdir -p /var/lib/agt-dispatch/rollback && mv /var/lib/agt-dispatch/agt-dispatch.sqlite* /var/lib/agt-dispatch/rollback/'
    ```
 
    If the error names the log store (`Log store schema version …`), move `logs.sqlite*` aside the same way.
 
-2. Set `AGT_DISPATCH_SETUP_PASSWORD` in `.env` again and rebuild and start the previous version: `docker compose up -d --build`, or `sudo npm ci && sudo npm run build && sudo npm prune --omit=dev && sudo systemctl start agt-dispatch`.
+2. Set `AGT_DISPATCH_SETUP_PASSWORD` in `.env` again and rebuild and start the previous version: `docker compose up -d --build`.
 3. Create a temporary admin account at `/admin` (see [First run](#first-run)), then restore the backup under **Backup & restore → Restore** (see [Restore](#restore)). The restore brings back your data, settings and admin account.
 4. Remove `AGT_DISPATCH_SETUP_PASSWORD` from `.env` again and restart.
 
 ## First run
 
-1. Set a temporary setup password in `.env` (`/etc/agt-dispatch/.env` for a local installation):
+1. Set a temporary setup password in `.env`:
 
    ```dotenv
    AGT_DISPATCH_SETUP_PASSWORD=some-long-random-value
@@ -213,7 +134,7 @@ Downgrading in place is not supported: when the newer version has migrated the d
 
 2. Start the app and open `/admin`. Because no admin account exists yet, the dashboard shows a setup screen.
 3. Enter the setup password, then choose the admin **username** (1–64 characters; surrounding spaces are removed) and a **new** admin password (12–1024 characters). The setup password does not become the admin password and cannot be reused as it.
-4. **Remove `AGT_DISPATCH_SETUP_PASSWORD` from `.env` and restart**: `docker compose up -d` with Docker, or `sudo systemctl restart agt-dispatch` for a local installation.
+4. **Remove `AGT_DISPATCH_SETUP_PASSWORD` from `.env` and restart**: `docker compose up -d`.
 
 The setup password is used **only on first run**. Once the admin account exists it is ignored permanently and the setup endpoint is disabled, even if the variable is still set. While it is still set, the server logs a warning at every startup and the dashboard shows a reminder to remove it. If no admin exists and the variable is unset or empty, setup is refused with a message telling you to set it and restart.
 
@@ -223,18 +144,18 @@ There is exactly one admin account. Its password is stored only as a salted one-
 
 Configuration comes from three places:
 
-- **`config.yaml`** (mounted read-only with Docker; `/etc/agt-dispatch/config.yaml` for a local installation) for everything that is not secret. It is validated at startup against a schema: an invalid value or an unknown key stops the server with an error naming the bad key. A missing file means "all defaults".
-- **The process environment**, for the variables below only. `.env` holds the operator's secrets and bootstrap values; the others are set by the shipped `Dockerfile`, systemd unit or development tooling, and you change them only by editing those files.
+- **`config.yaml`** (mounted read-only) for everything that is not secret. It is validated at startup against a schema: an invalid value or an unknown key stops the server with an error naming the bad key. A missing file means "all defaults".
+- **The process environment**, for the variables below only. `.env` holds the operator's secrets and bootstrap values; the others are set by the shipped `Dockerfile` or development tooling, and you change them only by editing those files.
 - **Dashboard settings** for the keys in the second table below, unless `config.yaml` defines them.
 
 | Variable | Set by | Purpose |
 | --- | --- | --- |
 | `AGT_DISPATCH_SETUP_PASSWORD` | You, in `.env` | First-run setup only (see [First run](#first-run)). At most 1024 characters: while no admin exists, a longer value stops the server. |
 | `AGT_DISPATCH_IAM_API_KEY` | You, in `.env` | The API key of the App ID that `iam.appId` names, for [AGT sign-in](#agt-sign-in). Sent only to `iam.baseUrl`; never logged or returned. |
-| `AGT_DISPATCH_CONFIG_FILE` | `Dockerfile` / systemd unit | Path of `config.yaml` (default `./config.yaml`). |
+| `AGT_DISPATCH_CONFIG_FILE` | `Dockerfile` | Path of `config.yaml` (default `./config.yaml`). |
 | `AGT_DISPATCH_SERVER_HOST` | `Dockerfile` | Listen address when `server.host` is not in `config.yaml`. The Docker image sets `0.0.0.0`. |
 | `AGT_DISPATCH_STATIC_DIR` | Development only | Override path to the built `dist/`. |
-| `NODE_ENV` | `Dockerfile` / systemd unit | `production`. |
+| `NODE_ENV` | `Dockerfile` | `production`. |
 
 `.env` is git-ignored and never included in backups. `config.example.yaml` documents every key with its default.
 
@@ -713,7 +634,7 @@ Upload a backup under **Backup & restore → Restore** and review the preview. B
 
 While the restore runs, every API request gets `503` "Maintenance in progress" and the pages show a notice that retries automatically; `GET /api/health` answers `{ "status": "maintenance" }`, so Docker does not restart the container. The restore first waits up to 30 seconds for requests already in progress; if one is still running then, it is cancelled with "The server is busy. Try again." and nothing changes.
 
-Restoring replaces the database, uploads and dashboard settings, **including the admin account and the members**, and signs everyone out, members included. An automatic backup of the current state is saved first to `backups/pre-restore-backup-<timestamp>.zip` in the data directory (`/app/data` with Docker, `/var/lib/agt-dispatch` for a local installation) and kept. The new database and uploads are then put in place, the current ones are set aside as `<name>.restore-old-<timestamp>`, and the restored data is migrated and checked (integrity, references, schema version, and tables) before it is committed. If any of that fails, the set-aside files are put back and the restore reports "The restore failed and was rolled back. Nothing was changed."; your session stays valid. After a successful restore the set-aside files are deleted; any that cannot be deleted are listed in the result and the server log, for you to delete by hand (see [Troubleshooting](#leftover-restore-old--files)).
+Restoring replaces the database, uploads and dashboard settings, **including the admin account and the members**, and signs everyone out, members included. An automatic backup of the current state is saved first to `backups/pre-restore-backup-<timestamp>.zip` in the data directory (`/app/data`) and kept. The new database and uploads are then put in place, the current ones are set aside as `<name>.restore-old-<timestamp>`, and the restored data is migrated and checked (integrity, references, schema version, and tables) before it is committed. If any of that fails, the set-aside files are put back and the restore reports "The restore failed and was rolled back. Nothing was changed."; your session stays valid. After a successful restore the set-aside files are deleted; any that cannot be deleted are listed in the result and the server log, for you to delete by hand (see [Troubleshooting](#leftover-restore-old--files)).
 
 If even the rollback fails, the app stays in maintenance instead of serving data it cannot trust: see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance). Dashboard settings in the backup for keys that `config.yaml` now defines are ignored and listed in the report. The server log and audit log are not changed by a restore, and the restore is recorded in the audit log.
 
@@ -724,13 +645,6 @@ The app **never restores `config.yaml`**: it is mounted read-only, and restoring
 ```bash
 unzip -p agt-dispatch-backup-<timestamp>.zip config.yaml > config.yaml
 docker compose up -d --force-recreate
-```
-
-For a local installation:
-
-```bash
-sudo sh -c 'unzip -p agt-dispatch-backup-<timestamp>.zip config.yaml > /etc/agt-dispatch/config.yaml'
-sudo systemctl restart agt-dispatch
 ```
 
 ## Logs
@@ -768,7 +682,8 @@ Logs are **not** part of backups, and a restore leaves both logs untouched; the 
 Requirements: Node.js 26 LTS with npm 11.20 or newer (npm 11).
 
 ```bash
-npm ci
+npm ci               # once, in the repository's root
+cd apps/dispatch
 npm run check        # lint + all tests + build
 npm run dev:server   # API + built UI on http://localhost:8084 (uses ./config.yaml if present)
 npm run dev          # Vite dev server with hot reload; proxies /api to port 8084
@@ -801,7 +716,7 @@ Project layout:
 | Path | Purpose |
 | --- | --- |
 | `server/` | Fastify server: config, SQLite migrations (`server/migrations/*.sql`), auth, routes, OpenAPI (`openapi.ts`, `schemas.ts`), backup & restore, logs |
-| `deploy/` | systemd unit and Caddy example for local installations |
+| `deploy/` | Caddy example |
 | `docs/agt-webapp-spec.md` | Pinned copy of the AGT Web Application Specification (don't edit; changes go to the spec repository) |
 | `server/test/` | Server tests |
 | `src/` | Public pages (React) |
@@ -815,7 +730,7 @@ Start with the **Server log** tab in the admin dashboard: warnings and errors sh
 
 ### The server refuses to start
 
-Read the log: `docker compose logs dispatch` with Docker, or `journalctl -u agt-dispatch` for a local installation. An invalid `config.yaml` is reported with the offending key, for example `Invalid config.yaml: server.prot: Unexpected property`. While no admin exists, an `AGT_DISPATCH_SETUP_PASSWORD` longer than 1024 characters also stops the server: set a shorter value in `.env` and restart. While `restore-failed.json` exists in the data directory, the server refuses to start: see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance).
+Read the log: `docker compose logs dispatch`. An invalid `config.yaml` is reported with the offending key, for example `Invalid config.yaml: server.prot: Unexpected property`. While no admin exists, an `AGT_DISPATCH_SETUP_PASSWORD` longer than 1024 characters also stops the server: set a shorter value in `.env` and restart. While `restore-failed.json` exists in the data directory, the server refuses to start: see [A restore failed and the app stays in maintenance](#a-restore-failed-and-the-app-stays-in-maintenance).
 
 ### "Maintenance in progress"
 
@@ -827,23 +742,9 @@ If a restore fails and putting the previous data back fails too, the app keeps a
 
 **While the app is still running**, the admin who started the restore can repair it from the same browser session (until that session would have expired): open **Backup & restore**, choose a backup, preview it and restore it. The pre-restore backup named in the marker, in the `backups/` folder of the data directory, is the state before the failed restore; download it from the server first if you don't have a copy. This restore skips the automatic pre-restore backup, and if it succeeds, the marker is removed and the app returns to normal.
 
-**Otherwise, recover by hand.** The server refuses to start while `restore-failed.json` exists. Put the pre-restore backup's database and uploads in place, then delete the marker. Local installation (replace `<file>` with the name in the marker):
+**Otherwise, recover by hand.** The server refuses to start while `restore-failed.json` exists. Put the pre-restore backup's database and uploads in place, then delete the marker.
 
-```bash
-sudo systemctl stop agt-dispatch
-cd /var/lib/agt-dispatch
-sudo mkdir broken && sudo sh -c 'mv agt-dispatch.sqlite* uploads broken/ 2>/dev/null; true'
-sudo unzip backups/<file> -d restored
-sudo mkdir -p restored/uploads
-sudo mv restored/database.sqlite agt-dispatch.sqlite
-sudo mv restored/uploads uploads
-sudo rm -r restored
-sudo chown -R agt-dispatch:agt-dispatch agt-dispatch.sqlite uploads
-sudo rm restore-failed.json
-sudo systemctl start agt-dispatch
-```
-
-With Docker, the data is in the `dispatch-data` volume (its full name starts with the Compose project name: `docker volume ls | grep dispatch-data`). A throwaway `busybox` container does the same steps:
+The data is in the `dispatch-data` volume (its full name starts with the Compose project name, `agt_dispatch`; `docker volume ls | grep dispatch-data` shows it). A throwaway `busybox` container does the steps (replace `<project>`, and `<file>` with the name in the marker):
 
 ```bash
 docker compose down
@@ -855,7 +756,7 @@ Sign in, check the data, then delete the `broken` folder and any [leftover set-a
 
 ### Leftover `.restore-old-` files
 
-A restore sets the previous database and uploads aside as `agt-dispatch.sqlite.restore-old-<timestamp>` and `uploads.restore-old-<timestamp>` in the data directory, and deletes them once the restored data is live. If it could not delete them, the restore result and the server log list them. The app never deletes them later, because after a failed rollback they may hold the only copy of your data. Once you have checked the restored data, delete them by hand: `sudo rm -r /var/lib/agt-dispatch/*.restore-old-*` for a local installation, or `docker run --rm -v <project>_dispatch-data:/data busybox sh -c 'rm -r /data/*.restore-old-*'` with Docker.
+A restore sets the previous database and uploads aside as `agt-dispatch.sqlite.restore-old-<timestamp>` and `uploads.restore-old-<timestamp>` in the data directory, and deletes them once the restored data is live. If it could not delete them, the restore result and the server log list them. The app never deletes them later, because after a failed rollback they may hold the only copy of your data. Once you have checked the restored data, delete them by hand: `docker run --rm -v <project>_dispatch-data:/data busybox sh -c 'rm -r /data/*.restore-old-*'`.
 
 ### The app can't be reached from another machine
 
@@ -863,11 +764,11 @@ That is the default: the app is reachable only from the host it runs on, because
 
 ### Setup says AGT_DISPATCH_SETUP_PASSWORD is not set
 
-Set it in `.env` and restart so the app picks it up: `docker compose up -d` with Docker, or `sudo systemctl restart agt-dispatch` for a local installation.
+Set it in `.env` and restart so the app picks it up: `docker compose up -d`.
 
 ### I am locked out of the admin account
 
-Restore a backup that contains a known admin account. Otherwise stop the app, open the database (in the `dispatch-data` volume with Docker, or `/var/lib/agt-dispatch/agt-dispatch.sqlite` for a local installation) with the `sqlite3` command-line tool and run `DELETE FROM admin; DELETE FROM sessions;`, then set `AGT_DISPATCH_SETUP_PASSWORD` and start the app again to run first-run setup.
+Restore a backup that contains a known admin account. Otherwise stop the app, open the database (`agt-dispatch.sqlite` in the `dispatch-data` volume) with the `sqlite3` command-line tool and run `DELETE FROM admin; DELETE FROM sessions;`, then set `AGT_DISPATCH_SETUP_PASSWORD` and start the app again to run first-run setup.
 
 ### A member can't sign in
 

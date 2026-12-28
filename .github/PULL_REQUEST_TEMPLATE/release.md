@@ -1,12 +1,12 @@
 <!--
 Release PR checklist (AGT web app spec VER-12, TEST-6 to TEST-9). Open it with
-https://github.com/agtdarkshadow04/agt_dispatch/compare/main...<branch>?template=release.md
+https://github.com/agtdarkshadow04/agt_webapps/compare/main...<branch>?template=release.md
 The release PR only dates the version's CHANGELOG heading. Do not tag while any item below fails: fix it in a new PR first.
 -->
 
-# Release vX.Y.Z
+# Release <app>-vX.Y.Z
 
-Changes the `## [X.Y.Z] - Unreleased` heading in `CHANGELOG.md` to today's date, nothing else.
+Changes the `## [X.Y.Z] - Unreleased` heading in the app's `CHANGELOG.md` to today's date, nothing else.
 
 ## Dependency review (STACK-6)
 
@@ -29,14 +29,11 @@ Checked by, with browser and screen reader versions:
 
 ## Installation smoke tests (TEST-8), from a clean checkout of the release commit, following the README
 
-CI runs the first two on every pull request (the `docker` and `local-install` jobs): link their run on the release
-commit, or tick them after running them by hand.
+CI runs the first on every pull request (the `docker` job): link its run on the release commit.
 
 - [ ] **Docker Compose:** `config.yaml` and `.env` with a setup password, `docker compose up -d --build`, and `docker compose ps` reports `healthy`.
-  `curl -fsS http://127.0.0.1:8084/api/health` succeeds, `/api/setup/status` reports `{ "adminExists": false, "setupPasswordConfigured": true }`,
+  `curl -fsS http://127.0.0.1:<port>/api/health` succeeds, `/api/setup/status` reports `{ "adminExists": false, "setupPasswordConfigured": true }`,
   and the port is published on `127.0.0.1` only. Finished with `docker compose down -v`.
-- [ ] **Local installation** on Ubuntu 24.04 or Debian 12/13: `systemctl is-active agt-dispatch` reports `active`,
-  the same `curl` checks pass, and `journalctl -u agt-dispatch` shows no errors.
 - [ ] **Behind a proxy:** the server test for the `Secure` cookie with `server.trustProxy` passes (part of `npm run check`).
 
 Results (OS, Docker and Node versions, anything unexpected):

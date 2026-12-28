@@ -19,7 +19,7 @@ frame at `/embed`, its public read and its framing headers.
 **Database: SQLite** (`better-sqlite3`, DATA-2): a few article writes a day, one process, no need for PostgreSQL
 features. The server opens `storage.dataDir/storage.databaseFile` (default `data/agt-dispatch.sqlite`) and applies
 the migrations at startup. Deployment: Docker Compose (service `dispatch`, port 8084 on loopback, volume
-`dispatch-data`) or a systemd service on Ubuntu/Debian (`deploy/agt-dispatch.service`), with
+`dispatch-data`), with
 `deploy/Caddyfile.example` for TLS (README, Installation).
 
 This app follows the **[AGT Web Application Specification](docs/agt-webapp-spec.md) v8.1.0**
@@ -40,7 +40,7 @@ port members, AGT sign-in, uploads, revisions and the Discord client from `agtda
 ## Commands
 
 Requires Node.js 26 and npm 11.20 or newer within npm 11 (`engines`, `engine-strict=true` in `.npmrc`). Install with
-`npm ci`.
+`npm ci` in the suite's root; run the commands below in `apps/dispatch`.
 
 ```bash
 npm run check       # lint + test + build — run this before every commit
@@ -62,10 +62,9 @@ npx playwright test tests/e2e/pages.spec.ts -g "name"   # one browser test file,
 `npm run test:e2e` starts `node dist-server/index.mjs` itself on a fresh data directory with a test `config.yaml`
 (`playwright.config.ts`); it needs Chromium (`npx playwright install --with-deps chromium`, or
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` pointing at an installed one). CI (`.github/workflows/ci.yml`) runs `npm ci`, the
-install-script check (STACK-7) and `npm run check`, then `npm run test:e2e`, builds the image and starts the Compose
-stack until it is healthy, and runs the README's *Local installation (Ubuntu/Debian)* commands, taken from its four
-indented `bash` blocks, on a systemd runner (both TEST-8), on pull requests and pushes to `main`. A README change to
-those blocks must keep the `local-install` job's substitutions applying.
+install-script check (STACK-7) and `npm run check`, then `npm run test:e2e`, and builds the image and starts the Compose
+stack until it is healthy (TEST-8), on pull requests and pushes to `main`. `package-lock.json`, `.npmrc` and `.github/` are
+in the suite's root.
 Releases use `.github/PULL_REQUEST_TEMPLATE/release.md` (VER-12, TEST-6 to TEST-9).
 
 ## Where things live
@@ -121,7 +120,7 @@ Releases use `.github/PULL_REQUEST_TEMPLATE/release.md` (VER-12, TEST-6 to TEST-
 | `src/agt-base.css`, `src/styles.css` | The AGT base stylesheet, copied unmodified (UI-16), and the app's own rules |
 | `public/` | The AGT logo, the fonts and their licence files, copied unmodified from the spec's `assets/` (UI-15; `server/test/assets.test.ts` checks them by SHA-256) |
 | `tests/e2e/`, `playwright.config.ts` | Browser tests (TEST-6): `setup.e2e.ts` runs first-run setup; `fixtures.ts` fails a test on any console error or CSP violation; `fake-iam.ts` is a fake AGT IAM that `playwright.config.ts` starts on port 4182 for `iam.spec.ts` (IAM-11); `seed.ts` writes articles straight into the server's database with plain SQL (and their `articles_fts` rows) for `articles.spec.ts`; `images.spec.ts` (#9) covers Insert image, the cover, My images and the Images tab; `discovery.spec.ts` (#10) search, author pages, statistics and share links; `fake-discord.ts` is a fake Discord webhook (port 4183, `GET /messages` lists what it took) that the staff webhook posts to, and `discord.spec.ts` (#11) covers the Discord tab; `fake-directory.ts` is a fake civilization directory (port 4184, the fixture cut of the real one; `POST /fail` and `/recover`) that the test `config.yaml`'s `civilizations.sourceUrl` names, and `civilizations.spec.ts` (#11) covers the Civilizations tab; `embed.spec.ts` (#12, EMB-3) serves a host page on a loopback port that the test `config.yaml`'s `embed.allowedOrigins` lists (and one it does not), and checks the headlines, the options and their fallbacks, links in a new tab, no cookie, axe and 280 px at 2× text; its articles carry release dates in the year 4000 and are deleted afterwards, and it covers the footer's Embed headlines dialog (#36); the test `config.yaml` sets `site.publicUrl` to the test server; `export.spec.ts` (#33) covers Download as Markdown and the ZIP exports of a Reporter, an Editor and the Admin, and `import.spec.ts` (#33) the import of files and of a folder, its preview, a duplicate and another member's image; `all-articles.spec.ts` (#42) covers All articles with its status filter and Edit on the article page for each role; `list.spec.ts` (#55) the article list: the List for visitors and members, a saved Article layout ignored (#60), the Moderation toggle, pinning the toolbar, an Editor reading a submission read-only and downloading it, the Changes requested shortcut, pinning that moves the pin, messages cleared with their list, typed words kept by Filters, the sign-in prompt at a members' address for visitors, the 40-article export limit, the search field, the Filters dialog and its chips, rows that select when clicked, Edit and the More actions menu, the action bar's bulk actions, Export as `.md` or ZIP, sorting with `aria-sort`, the Moderation shortcut and the Categories dialog, two-line rows below 760 px, and the former links; `editor.spec.ts` (#48) the text's bar and its icons' dialogs, the preview beside the text, and images, check lists and headings in the visual editor |
-| `Dockerfile`, `docker-compose.yml`, `.env.example`, `deploy/` | DEP-1 image, DEP-2 Compose stack, the secrets template (DEP-4), the systemd unit (DEP-7) and the Caddy example (DEP-10) |
+| `Dockerfile`, `docker-compose.yml`, `.env.example`, `deploy/` | DEP-1 image, DEP-2 Compose stack, the secrets template (DEP-4), and the Caddy example (DEP-10). The image is built from the suite's root |
 
 ## Conventions and gotchas
 
@@ -221,4 +220,6 @@ This table is the only list of Dispatch's deviations (plan §11).
 
 | Rule | What differs | Why |
 | --- | --- | --- |
+| DEP-6 to DEP-9, TEST-8 | No local installation with systemd: Docker Compose is the only one | No installation uses it, and the suite supports one way to install (agt_webapps#14) |
+| REPO-1, VER-11 | Dispatch is a folder of a shared repository: the lock file, `.npmrc` and CI are in its root, and release tags are `dispatch-vX.Y.Z` | The suite keeps all apps and their shared code in one repository (agt_webapps#16) |
 | STACK-3, UI-9, A11Y-2 | `@mdxeditor/editor` (the **Visual** mode of the article text, #8) brings its own toolbar, select and link-dialog components (Radix-based) instead of `.button`/`.modal-*` classes and `useDialog`. Opening its block-type select makes Radix add two `<style>` elements, its scroll lock and a rule that hides the list's scroll bar, which the CSP blocks (`style-src-elem`): the select works, but the page keeps scrolling while it is open and the list may show a scroll bar. Its select keeps focus from returning to the trigger on close; `RichMarkdownEditor.tsx` puts it back after Escape | Rich Markdown editing is what Reporters asked for, and no reasonable plain-React replacement exists; ported from the AGT Knowledge Base, which lists the same row. Limits: used only inside the article form, which always offers plain Markdown too; headings (Heading 1–3 in its menu, stored as `##`–`####`, #48), bulleted, numbered and check lists, quotes, rules, links, bold, italic and images only (no tables, no underline); images only through Dispatch's `ImageDialog.tsx` (`RichImageDialog` in `RichMarkdownEditor.tsx`: the required description, the upload route, and Edit image for the description alone) and never resized, which would store HTML; `noTagImagesPlugin()` removes `imagePlugin()`'s importers of HTML and JSX `<img>` tags, so a text with one stays unsupported and falls back to plain Markdown, never parsed as HTML (SEC-11, SEC-12); its check lists' `<ul>` is marked `role="group"` (`useCheckListGroups()`), since Lexical makes their items checkboxes; styled with AGT tokens through its own CSS variables and public classes (`styles.css`), never by overriding UI-9 classes; its strings go through its `translation` prop (`mdx.*` in `src/translations.ts`, `src/lib/editorTranslation.ts`); its popovers must still pass the TEST-6 checks (keyboard opening, Escape closes, focus returns, axe WCAG 2.2 AA). `tests/e2e/writing.spec.ts` checks the CSP behaviour and the select's focus, and runs axe on the editor; `tests/e2e/editor.spec.ts` (#48) checks images, check lists and heading levels |

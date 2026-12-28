@@ -6,6 +6,40 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), as described in §21 of the
 [AGT Web Application Specification](docs/agt-webapp-spec.md).
 
+## [2.0.0] - Unreleased
+
+AGT Dispatch is now part of the AGT Web Application Suite, one repository with every AGT app. The app itself works as
+before. A major version (VER-3), because whoever runs it has to switch to the new repository, and because Docker Compose
+is now the only installation.
+
+### Upgrade notes
+
+With **Docker Compose**:
+
+1. Download a backup and keep it.
+2. In the old `agt_dispatch` folder, stop the app with `docker compose down`. Never add `-v`: it deletes the data.
+3. Clone the new repository and check out this release, as the README's *Installation* says. Copy `.env` and
+   `config.yaml` from the old folder to `apps/dispatch`.
+4. Start it there with `docker compose up -d --build`. It finds the existing data, because the Compose project is still
+   named `agt_dispatch`. If the old folder had another name, or `COMPOSE_PROJECT_NAME` was set, set
+   `COMPOSE_PROJECT_NAME` in `.env` to the first part of the volume's name in `docker volume ls`.
+
+To go back, stop the app and start the old folder again. If a later version has migrated the database, follow the
+README's *Rolling back* there.
+
+With a **local installation (systemd)**: download a backup, stop the service, install with Docker Compose, and restore
+the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/config.yaml`, without `storage`.
+
+### Changed
+
+- **The repository** is [`agt_webapps`](https://github.com/agtdarkshadow04/agt_webapps), with Dispatch in `apps/dispatch`. Its release
+  tags are `dispatch-vX.Y.Z`.
+
+### Removed
+
+- **The local installation with systemd**: `deploy/agt-dispatch.service` and its README steps
+  ([agt_webapps#14](https://github.com/agtdarkshadow04/agt_webapps/issues/14)).
+
 ## [1.3.0] - 2026-12-24
 
 ### Added
