@@ -5,14 +5,15 @@ import path from 'node:path';
 import { Writable } from 'node:stream';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { outcomeFor } from '../audit';
+import { outcomeFor } from '@agt/core/server/audit';
 import { parseConfigText, resolveConfig } from '../config';
+import { retentionLimits } from '../context';
 import type { AppContext } from '../context';
 import { OperationLock } from '../dataWrite';
 import { MIGRATIONS, openDatabase } from '../db';
-import type { Migration } from '../db';
-import { LOG_MIGRATIONS, LogStore, createLogger, csvCell, normalizeIp, runRetention } from '../logs';
-import type { NewAuditEntry } from '../logs';
+import type { Migration } from '@agt/core/server/sqlite';
+import { LOG_MIGRATIONS, LogStore, createLogger, runRetention } from '@agt/core/server/logs';
+import type { NewAuditEntry } from '@agt/core/server/logs';
 import { logStartup } from '../startup';
 import { openSafeZip } from '../zip';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, multipart, setupAdmin } from './helpers';
@@ -186,13 +187,6 @@ describe('audit log', () => {
     assert.deepEqual(entries.map((entry) => entry.count).sort(), [1, 2, 2]);
     const dump = logDump(test);
     for (const raw of ['203.0.113.7', '2001:db8', '127.0.0.1']) assert.equal(dump.includes(raw), false, `${raw} is not stored`);
-
-    assert.equal(normalizeIp('::ffff:203.0.113.7'), '203.0.113.7');
-    assert.equal(normalizeIp('2001:0db8:0001:0002:0000:0000:0000:0001'), '2001:db8:1:2::/64');
-    assert.equal(normalizeIp('2001:db8:1:2::1'), normalizeIp('2001:db8:1:2:ffff:ffff:ffff:ffff'));
-    assert.notEqual(normalizeIp('2001:db8:1:2::1'), normalizeIp('2001:db8:1:3::1'));
-    assert.equal(test.context.logs.ipHash('198.51.100.1'), test.context.logs.ipHash('::ffff:198.51.100.1'));
-    assert.equal(test.context.logs.ipHash(undefined), null);
   });
 
   it('never stores passwords, request bodies or the submitted values of failed fields', async () => {
@@ -424,15 +418,6 @@ describe('log API', () => {
   });
 
   it('exports JSON Lines and CSV, neutralizing spreadsheet formulas', async () => {
-    assert.equal(csvCell('=1+1'), "'=1+1");
-    assert.equal(csvCell('+1'), "'+1");
-    assert.equal(csvCell('-1'), "'-1");
-    assert.equal(csvCell('@SUM(A1)'), "'@SUM(A1)");
-    assert.equal(csvCell('\tx'), "'\tx");
-    assert.equal(csvCell('\rx'), '"\'\rx"');
-    assert.equal(csvCell('a,"b"'), '"a,""b"""');
-    assert.equal(csvCell(null), '');
-    assert.equal(csvCell({ a: 1 }), '"{""a"":1}"');
 
     const test = await server();
     const cookie = await setupAdmin(test);
@@ -473,7 +458,7 @@ describe('log retention', () => {
     logs.writeAudit(auditEntry({ action: 'ancient', at: old }));
     logs.writeServer({ level: 'info', source: 'test', message: 'recent' });
 
-    const result = runRetention(test.context, test.app.log)!;
+    const result = runRetention(logs, () => retentionLimits(test.context), test.app.log)!;
     assert.equal(result.server.byAge, 1);
     assert.equal(result.audit.byAge, 1);
     assert.equal(logs.listAudit({ action: 'ancient' }, 10).items.length, 0);
@@ -481,24 +466,8 @@ describe('log retention', () => {
     const recorded = logs.listServer({ source: 'retention' }, 10).items;
     assert.equal(recorded.length, 1, 'a run that deletes something is recorded');
     assert.match(recorded[0].message, /deleted 2 entries/);
-    assert.equal(runRetention(test.context, test.app.log)!.server.byAge, 0);
+    assert.equal(runRetention(logs, () => retentionLimits(test.context), test.app.log)!.server.byAge, 0);
     assert.equal(logs.listServer({ source: 'retention' }, 10).items.length, 1, 'a run that deletes nothing is not recorded');
-
-    logs.db.prepare('DELETE FROM audit_log').run();
-    for (let index = 1; index <= 3; index += 1) {
-      logs.writeAudit(auditEntry({ action: `ok${index}` }));
-      logs.writeAudit(auditEntry({ action: `failed${index}`, outcome: 'failure', statusCode: 400 }));
-    }
-    const limits = { serverRetentionDays: 30, serverMaxEntries: 1, auditRetentionDays: 365, auditMaxEntries: 4 };
-    let capped = logs.applyRetention(limits);
-    assert.equal(capped.audit.byCap, 2);
-    assert.deepEqual(logs.listAudit({}, 10).items.map((entry) => entry.action), ['failed3', 'ok3', 'ok2', 'ok1']);
-    assert.equal(logs.listServer({}, 10).items.length, 1);
-    assert.equal(logs.listServer({}, 10).items[0].source, 'retention', 'the newest server entries are kept');
-
-    capped = logs.applyRetention({ ...limits, auditMaxEntries: 2 });
-    assert.equal(capped.audit.byCap, 2);
-    assert.deepEqual(logs.listAudit({}, 10).items.map((entry) => entry.action), ['ok3', 'ok2']);
   });
 
   it('enforces the 30-day minimum for the audit log', async () => {

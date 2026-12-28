@@ -8,8 +8,10 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /suite
 COPY package.json package-lock.json .npmrc ./
+COPY core/package.json core/
 COPY apps/dispatch/package.json apps/dispatch/
 RUN npm ci
+COPY core core
 COPY apps/dispatch apps/dispatch
 RUN npm run build --workspace apps/dispatch && npm prune --omit=dev
 

@@ -26,16 +26,16 @@ import { registerImageRoutes } from './images';
 import { registerMemberRoutes } from './memberRoutes';
 import { applyRememberMeLimits } from './members';
 import { registerAuthentication } from './authentication';
-import { auditFailure, registerAudit, setAudit } from './audit';
+import { auditFailure, registerAudit, setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
-import { setting } from './context';
+import { retentionLimits, setting } from './context';
 import { registerOperationLock } from './dataWrite';
 import { HttpError, isLoopbackAddress } from './http';
-import { createLogger, scheduleRetention } from './logs';
+import { createLogger, scheduleRetention } from '@agt/core/server/logs';
 import { SECURITY, errorResponses, registerOpenApi } from './openapi';
 import { PublicSettingsSchema, SetupStatusSchema, UsernameSchema } from './schemas';
-import { isRecoveryRequest, requireCsrfHeader, startSession } from './session';
-import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, MIN_PASSWORD_LENGTH, checkAdminPassword, hashPassword, secretsEqual } from './passwords';
+import { SESSION_COOKIE, hasValidSession, isRecoveryRequest, requireCsrfHeader, startSession } from './session';
+import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, MIN_PASSWORD_LENGTH, checkAdminPassword, hashPassword, secretsEqual } from '@agt/core/server/passwords';
 import { createAdmin, getAdmin } from './repository';
 import { ZipRejectedError } from './zip';
 
@@ -150,8 +150,13 @@ export async function buildApp(context: AppContext, options: BuildOptions = {}):
   // After the lock, so no session is looked up during a restore.
   registerAuthentication(app, context);
   await registerOpenApi(app, context.version);
-  registerAudit(app, context);
-  scheduleRetention(app, context);
+  registerAudit(app, {
+    logs: context.logs,
+    adminName: (request) => (request.cookies?.[SESSION_COOKIE] && hasValidSession(context, request) ? getAdmin(context.db)?.username ?? null : null),
+  });
+  scheduleRetention(app, {
+    logs: context.logs, limits: () => retentionLimits(context), runJob: (job, run) => context.operation.runJob(job, run),
+  });
   scheduleArticleJob(app, context);
   await app.register(fastifyMultipart, { throwFileSizeLimit: true });
   await app.register(fastifyRateLimit, {

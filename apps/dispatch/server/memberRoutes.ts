@@ -5,7 +5,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { IamClient, iamStatus } from './iam';

@@ -7,7 +7,7 @@ they use the same core. Each app is installed and released on its own.
 | --- | --- | --- |
 | [AGT Dispatch](apps/dispatch/README.md), the community news feed | `apps/dispatch` | 8084 |
 
-The other AGT apps move in one at a time. The [roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
+The shared code is in `core/`. The other AGT apps move in one at a time. The [roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
 
 To install an app, follow its README.
 
@@ -17,7 +17,7 @@ Requires Node.js 26 and npm 11.20 or newer within npm 11.
 
 ```bash
 npm ci              # installs every app
-npm run check       # lint, tests and build of every app
+npm run check       # lint, tests and build of the core and every app
 npm run test:e2e    # browser tests (once before: npx playwright install --with-deps chromium)
 ```
 

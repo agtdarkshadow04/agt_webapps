@@ -5,11 +5,7 @@
  * Markdown bodies, file contents or the submitted values of failed fields.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { FieldError } from '../src/lib/validation';
-import type { AppContext } from './context';
-import type { ActorType, AuditOutcome } from './logs';
-import { getAdmin } from './repository';
-import { SESSION_COOKIE, hasValidSession } from './session';
+import type { ActorType, AuditOutcome, LogStore } from './logs';
 
 /** Sent by the app's own UI on every request (LOG-13). Informational only: never used for authorization. */
 export const CLIENT_HEADER = 'x-agt-client';
@@ -44,7 +40,7 @@ export function setAudit(request: FastifyRequest, info: AuditInfo): void {
 }
 
 /** Records why a request failed: the error code and the names (never the values) of failed fields. */
-export function auditFailure(request: FastifyRequest, code: string, fields?: FieldError[]): void {
+export function auditFailure(request: FastifyRequest, code: string, fields?: { field: string }[]): void {
   const failedFields = fields ? [...new Set(fields.map((field) => field.field))] : undefined;
   setAudit(request, { details: { error: code, ...(failedFields?.length ? { failedFields } : {}) } });
 }
@@ -76,14 +72,20 @@ export function changedFields(before: object, after: object, ignore: string[] = 
   return [...keys].filter((key) => !ignore.includes(key) && JSON.stringify(a[key]) !== JSON.stringify(b[key])).sort();
 }
 
-export function registerAudit(app: FastifyInstance, context: AppContext): void {
+export interface AuditOptions {
+  logs: LogStore;
+  /** The Admin's username when the request carries a valid Admin session, else null. */
+  adminName: (request: FastifyRequest) => string | null;
+}
+
+export function registerAudit(app: FastifyInstance, { logs, adminName }: AuditOptions): void {
   // Who made the request is decided before the handler runs: a logout or a
   // restore ends the session, and a login starts one.
   app.addHook('onRequest', async (request) => {
     // Member routes never consult the Admin cookie (MEM-5).
-    if (!request.url.startsWith('/api/') || request.url.startsWith('/api/member/') || !request.cookies?.[SESSION_COOKIE]) return;
+    if (!request.url.startsWith('/api/') || request.url.startsWith('/api/member/')) return;
     try {
-      request.auditAdmin = hasValidSession(context, request) ? getAdmin(context.db)?.username ?? null : null;
+      request.auditAdmin = adminName(request);
     } catch {
       request.auditAdmin = null;
     }
@@ -98,12 +100,12 @@ export function registerAudit(app: FastifyInstance, context: AppContext): void {
       const admin = request.auditAdmin ?? null;
       const actorType = audit.actorType ?? (admin !== null ? 'admin' : 'anonymous');
       const defaultActor = actorType === 'admin' ? admin : null;
-      context.logs.writeAudit({
+      logs.writeAudit({
         actorType,
         actor: audit.actor !== undefined ? audit.actor : defaultActor,
-        ipHash: context.logs.ipHash(request.ip),
+        ipHash: logs.ipHash(request.ip),
         client: request.headers[CLIENT_HEADER] === 'web' ? 'web' : 'api',
-        action: (request.routeOptions.schema?.operationId as string | undefined) ?? `${request.method} ${route}`,
+        action: (request.routeOptions.schema as { operationId?: string } | undefined)?.operationId ?? `${request.method} ${route}`,
         method: request.method,
         route: route!,
         targetType: audit.targetType ?? null,

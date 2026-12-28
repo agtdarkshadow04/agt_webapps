@@ -17,7 +17,7 @@ import { setting } from './context';
 import { HttpError } from './http';
 import { iamDisabled, iamStatus, iamUnavailable, invalidCredentials } from './iam';
 import type { IamTraveller, IamVerifier } from './iam';
-import { checkMemberPassword, hashPassword } from './passwords';
+import { checkMemberPassword, hashPassword } from '@agt/core/server/passwords';
 import * as repo from './repository';
 import { tokenHash } from './session';
 

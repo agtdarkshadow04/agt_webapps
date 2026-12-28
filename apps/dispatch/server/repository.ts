@@ -12,7 +12,7 @@ import { uploadPath } from '../src/lib/uploads';
 import { uploadIdsInMarkdown, uploadIdsInUrl } from './markdownUploads';
 import type { UploadExtension, UploadMimeType } from '../src/lib/uploads';
 import { nameKey } from '../src/lib/validation';
-import type { Db } from './db';
+import type { Db } from '@agt/core/server/sqlite';
 import { assertDataWrite } from './dataWrite';
 
 const now = () => new Date().toISOString();

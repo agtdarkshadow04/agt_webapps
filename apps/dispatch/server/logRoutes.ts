@@ -6,11 +6,11 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Readable } from 'node:stream';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { HttpError } from './http';
-import { AUDIT_LOG_COLUMNS, SERVER_LOG_COLUMNS, decodeCursor, exportFileName, exportStream } from './logs';
-import type { AuditLogFilters, ServerLogFilters } from './logs';
+import { AUDIT_LOG_COLUMNS, SERVER_LOG_COLUMNS, decodeCursor, exportFileName, exportStream } from '@agt/core/server/logs';
+import type { AuditLogFilters, ServerLogFilters } from '@agt/core/server/logs';
 import { SECURITY, errorResponses } from './openapi';
 import {
   AuditLogExportQuerySchema, AuditLogPageSchema, AuditLogQuerySchema, NoContent, ServerLogExportQuerySchema,
@@ -51,7 +51,7 @@ const usedFilters = (filters: object) =>
 
 function sendExport(reply: FastifyReply, kind: 'server' | 'audit', format: 'jsonl' | 'csv', stream: Readable) {
   reply.header('Content-Type', EXPORT_TYPES[format]);
-  reply.header('Content-Disposition', `attachment; filename="${exportFileName(kind, format)}"`);
+  reply.header('Content-Disposition', `attachment; filename="${exportFileName('agt-dispatch', kind, format)}"`);
   // A stream is sent as is; the response schema only documents it.
   return reply.send(stream as unknown as string);
 }

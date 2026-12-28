@@ -15,7 +15,7 @@ import { articleHref, writeHref } from '../src/lib/pages';
 import { FILE_EXTENSIONS, STORED_UPLOAD_NAME, UNUSED_UPLOAD_HOURS, UPLOAD_TYPES, uploadPath } from '../src/lib/uploads';
 import { isUuidV4 } from '../src/lib/validation';
 import type { UploadExtension, UploadMimeType } from '../src/lib/uploads';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import { UPLOAD_ROUTE } from './authentication';
 import type { AppContext } from './context';
 import { setting } from './context';

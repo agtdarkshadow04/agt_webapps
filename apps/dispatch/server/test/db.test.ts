@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { EXPECTED_TABLES, MIGRATIONS, SCHEMA_VERSION, missingTables, openDatabase, runMigrations, schemaVersion } from '../db';
+import { schemaVersion } from '@agt/core/server/sqlite';
+import { EXPECTED_TABLES, MIGRATIONS, SCHEMA_VERSION, missingTables, openDatabase, runMigrations } from '../db';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-db-test-'));
 after(() => rmSync(dir, { recursive: true, force: true }));

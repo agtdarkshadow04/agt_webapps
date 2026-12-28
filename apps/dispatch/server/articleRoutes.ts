@@ -14,7 +14,7 @@ import type { AdminMember } from '../src/lib/api';
 import { daysBefore, isIsoDate, utcToday } from '../src/lib/articles';
 import { fieldError } from '../src/lib/errors';
 import { categoryNameError, civilizationNameError, isUuidV4 } from '../src/lib/validation';
-import { setAudit } from './audit';
+import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from './http';

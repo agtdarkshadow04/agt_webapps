@@ -5,14 +5,16 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
 
 | Folder | What it holds |
 | --- | --- |
+| `core/` | `@agt/core`: what every app shares. `server/`: passwords, the server log and audit log, opening and migrating SQLite. Apps import `@agt/core/server/<file>`, and esbuild bundles it into their server |
 | `apps/dispatch/` | AGT Dispatch, the first app. The core is taken out of it step by step |
 | `.github/` | CI for every app, and the release checklist |
 
-`core/`, `libraries/`, `template/` and `docs/` appear with the first code that belongs there.
+`libraries/`, `template/` and `docs/` appear with the first code that belongs there.
 
 ## Rules
 
-1. An app never copies or changes core code. If something is missing, add it to the core.
+1. An app never copies or changes core code. If something is missing, add it to the core. The core never depends on an
+   app or names one: an app passes in what the core needs (`core/test/boundaries.test.ts` checks it).
 2. When a second app needs a feature, the feature moves into a library.
 3. An app overrides the shared look or behaviour only with a documented deviation.
 4. Before building a part: reuse working code from the current apps, else a well-maintained package, else build it.
