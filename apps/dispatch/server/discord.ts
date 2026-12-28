@@ -14,7 +14,7 @@ import type { AppContext } from './context';
 import { setting } from './context';
 import type { Db } from '@agt/core/server/sqlite';
 import { setAudit } from '@agt/core/server/audit';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { SECURITY, errorResponses } from './openapi';
 import * as repo from './repository';
 import { DiscordStatusSchema, DiscordTestBodySchema, DiscordTestResultSchema } from './schemas';

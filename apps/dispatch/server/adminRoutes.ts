@@ -3,21 +3,19 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
-import { Value } from '@sinclair/typebox/value';
 import { fieldError } from '../src/lib/errors';
 import { setAudit } from '@agt/core/server/audit';
 import { CSRF_HEADER, endSession, recoverySessionOf, startSession } from './session';
 import { discardBackup, downloadBackup, previewRestore, restoreBackup } from './backup';
-import { EDITABLE_SETTINGS, SETTING_KEYS } from './config';
-import type { SettingKey } from './config';
 import type { AppContext } from './context';
-import { isDefinedInConfig, setting, settingOrDefault, settingStates } from './context';
-import { HttpError, readMultipart } from './http';
+import { checkSettingChanges, setting, settingOrDefault, settingStates } from './context';
+import { HttpError, readMultipart } from '@agt/core/server/http';
 import { registerLogRoutes } from './logRoutes';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, checkAdminPassword, hashPassword } from '@agt/core/server/passwords';
 import { SECURITY, errorResponses } from './openapi';
 import { applyRememberMeLimits, rememberMeValues } from './members';
-import { deleteAllSessions, deleteIamMemberSessions, deleteSetting, getAdmin, setSetting, updateAdminPassword } from './repository';
+import { deleteAllSessions, deleteIamMemberSessions, getAdmin, updateAdminPassword } from './repository';
+import { deleteSetting, setSetting } from '@agt/core/server/repository/settings';
 import {
   binaryResponse, OkSchema, RestoreFormSchema, RestoreReportSchema, SessionSchema, SettingStateSchema, SettingsUpdateSchema,
 } from './schemas';
@@ -116,18 +114,7 @@ export async function registerAdminRoutes(fastify: FastifyInstance, context: App
     },
   }, async (request) => {
     const entries = Object.entries(request.body.values);
-    for (const [key, value] of entries) {
-      if (!(SETTING_KEYS as string[]).includes(key)) {
-        throw new HttpError(400, 'unknown_setting', `${key} is not a setting that can be changed from the dashboard.`);
-      }
-      if (isDefinedInConfig(context, key)) {
-        throw new HttpError(409, 'defined_in_config',
-          `${key} is defined in the configuration file and cannot be changed from the dashboard.`, undefined, { key });
-      }
-      if (value !== null && !Value.Check(EDITABLE_SETTINGS[key as SettingKey].schema, value)) {
-        throw new HttpError(400, 'invalid_setting', `${key} has an invalid value.`);
-      }
-    }
+    checkSettingChanges(context, request.body.values);
     const before = new Map(settingStates(context).map((state) => [state.key as string, state.value]));
     const rememberMeBefore = rememberMeValues(context);
     context.db.transaction(() => {

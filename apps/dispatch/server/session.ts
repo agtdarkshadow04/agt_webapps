@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AppContext } from './context';
-import { HttpError } from './http';
-import type { RecoverySession } from './dataWrite';
+import { HttpError } from '@agt/core/server/http';
+import type { RecoverySession } from '@agt/core/server/dataWrite';
 import { createSession, deleteSession, getAdmin, sessionExpiry, sessionValid } from './repository';
 
 /** The Admin's session cookie (NAME-2, AUTH-8). */

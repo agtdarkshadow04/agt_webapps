@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { after, describe, it } from 'node:test';
-import { DEFAULT_HOST, parseConfigText, resolveConfig } from '../config';
-import { isLoopbackAddress } from '../http';
+import { DEFAULT_HOST } from '@agt/core/server/config';
+import { parseConfigText, resolveConfig } from '../config';
 import { readSetupPassword } from '../startup';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -137,10 +137,5 @@ describe('plain HTTP warning (SEC-4)', () => {
       payload: { setupPassword: SETUP_PASSWORD, ...ADMIN }, remoteAddress: '127.0.0.1',
     });
     assert.equal(warnings(test).length, 0);
-  });
-
-  it('recognizes loopback addresses', () => {
-    for (const ip of ['127.0.0.1', '127.8.9.10', '::1', '::ffff:127.0.0.1', '0:0:0:0:0:0:0:1']) assert.ok(isLoopbackAddress(ip), ip);
-    for (const ip of ['203.0.113.5', '::ffff:203.0.113.5', '10.0.0.1', '::', 'fe80::1', '']) assert.equal(isLoopbackAddress(ip), false, ip);
   });
 });

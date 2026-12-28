@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { after, describe, it } from 'node:test';
 import type { SecurityLevel } from '../../src/lib/api';
 import { authMode } from '../authentication';
-import { asOperationOwner } from '../dataWrite';
+import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { STATS_TOP } from '../discoveryRoutes';
 import { ATOM_ENTRIES, xmlText } from '../atomFeed';
 import { deleteMember, listCategories, listCivilizations, updateArticle } from '../repository';

@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app';
 import { parseConfigText, resolveConfig } from '../config';
 import type { AppContext } from '../context';
-import { OperationLock, asOperationOwner } from '../dataWrite';
+import { OperationLock, asOperationOwner } from '@agt/core/server/dataWrite';
 import { openDatabase } from '../db';
 import { LogStore } from '@agt/core/server/logs';
 import { hashPassword } from '@agt/core/server/passwords';

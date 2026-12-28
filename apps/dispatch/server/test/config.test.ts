@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { ConfigError, DEFAULT_PORT, EDITABLE_SETTINGS, loadConfig, parseConfigText, resolveConfig } from '../config';
+import { ConfigError } from '@agt/core/server/config';
+import { DEFAULT_PORT, EDITABLE_SETTINGS, loadConfig, parseConfigText, resolveConfig } from '../config';
 
 describe('config.yaml validation', () => {
   it('names the bad key for unknown keys and invalid values', () => {

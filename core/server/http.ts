@@ -4,7 +4,15 @@ import { createWriteStream, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { FastifyRequest } from 'fastify';
-import type { FieldError } from '../src/lib/validation';
+import type {} from '@fastify/multipart';
+
+/** What is wrong with one field of a request (API-6). An app's own type may allow only its codes. */
+export interface FieldError {
+  field: string;
+  code: string;
+  message: string;
+  params?: Record<string, string | number | boolean>;
+}
 
 /** A byte count as megabytes for messages, e.g. `10 MB`. */
 export function formatMegabytes(bytes: number): string {

@@ -5,7 +5,7 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
 
 | Folder | What it holds |
 | --- | --- |
-| `core/` | `@agt/core`: what every app shares. `server/`: passwords, the server log and audit log, opening and migrating SQLite. Apps import `@agt/core/server/<file>`, and esbuild bundles it into their server |
+| `core/` | `@agt/core`: what every app shares. `server/`: passwords, `config.yaml` and the dashboard settings, the backup and restore lock, the server log and audit log, opening and migrating SQLite. Apps import `@agt/core/server/<file>`, and esbuild bundles it into their server |
 | `apps/dispatch/` | AGT Dispatch, the first app. The core is taken out of it step by step |
 | `.github/` | CI for every app, and the release checklist |
 

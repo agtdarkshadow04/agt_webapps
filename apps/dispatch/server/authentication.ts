@@ -13,7 +13,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { AdminMember } from '../src/lib/api';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { MemberAuthService } from './members';
 import { hasValidSession, memberToken, memberTokenHash, requireCsrfHeader, setMemberCookie, tokenHash } from './session';
 

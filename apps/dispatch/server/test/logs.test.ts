@@ -9,7 +9,7 @@ import { outcomeFor } from '@agt/core/server/audit';
 import { parseConfigText, resolveConfig } from '../config';
 import { retentionLimits } from '../context';
 import type { AppContext } from '../context';
-import { OperationLock } from '../dataWrite';
+import { OperationLock } from '@agt/core/server/dataWrite';
 import { MIGRATIONS, openDatabase } from '../db';
 import type { Migration } from '@agt/core/server/sqlite';
 import { LOG_MIGRATIONS, LogStore, createLogger, runRetention } from '@agt/core/server/logs';

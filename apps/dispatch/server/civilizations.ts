@@ -12,7 +12,7 @@ import type { DirectoryEntry } from '../src/lib/civilizations';
 import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { ListFetcher } from './listFetch';
 import type { FetchReason } from './listFetch';
 import { SECURITY, errorResponses } from './openapi';

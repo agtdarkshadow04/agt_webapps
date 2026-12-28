@@ -3,7 +3,7 @@ import { after, describe, it } from 'node:test';
 import type { MemberRole, SecurityLevel } from '../../src/lib/api';
 import { daysBefore, utcToday } from '../../src/lib/articles';
 import { ArticleService } from '../articleWorkflow';
-import { asOperationOwner } from '../dataWrite';
+import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { getArticleRecord, listCategories, listCivilizations } from '../repository';
 import { CSRF, createMember, createTestServer, memberCookie, seedArticle, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';

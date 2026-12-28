@@ -14,7 +14,7 @@ import {
 } from '../src/lib/validation';
 import type { AppContext } from './context';
 import { setting } from './context';
-import { HttpError } from './http';
+import { HttpError } from '@agt/core/server/http';
 import { iamDisabled, iamStatus, iamUnavailable, invalidCredentials } from './iam';
 import type { IamTraveller, IamVerifier } from './iam';
 import { checkMemberPassword, hashPassword } from '@agt/core/server/passwords';
