@@ -1,4 +1,4 @@
-/** Opening a SQLite file and migrating it: the same for an app's database and the log store (DATA-3, DATA-5). */
+/** Opening a SQLite file (DATA-5), and running one list of migrations. `schema.ts` has the lists of an app's database. */
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
@@ -40,18 +40,6 @@ export function openSqlite(file: string, options: { readonly?: boolean } = {}): 
   db.pragma('busy_timeout = 5000');
   db.pragma('foreign_keys = ON');
   if (!options.readonly) db.pragma('journal_mode = WAL');
-  return db;
-}
-
-/** Opens an app's database and runs its pending migrations; `onMigration` hears of each one. */
-export function openMigrated(file: string, migrations: Migration[], onMigration?: OnMigration): Db {
-  const db = openSqlite(file);
-  try {
-    runMigrations(db, migrations, onMigration);
-  } catch (error) {
-    db.close();
-    throw error;
-  }
   return db;
 }
 

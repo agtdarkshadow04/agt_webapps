@@ -6,7 +6,6 @@ import { downloadBlob, errorMessage, useAdmin } from './context';
 interface RestoreReport {
   createdAt: string;
   appVersion: string;
-  schemaVersion: number;
   counts: Record<string, number>;
   adminUsername: string | null;
   ignoredSettings: { key: string; reason: string }[];

@@ -24,8 +24,10 @@ With **Docker Compose**:
    named `agt_dispatch`. If the old folder had another name, or `COMPOSE_PROJECT_NAME` was set, set
    `COMPOSE_PROJECT_NAME` in `.env` to the first part of the volume's name in `docker volume ls`.
 
-To go back, stop the app and start the old folder again. If a later version has migrated the database, follow the
-README's *Rolling back* there.
+The first start upgrades the database, and before that it saves `backups/pre-upgrade-backup-<timestamp>.zip` in the data
+directory. Version 1.x can't open the upgraded database. To go back, copy that backup out with
+`docker compose cp dispatch:/app/data/backups .`, stop the app, and follow the README's *Rolling back* in the old folder
+to restore it there. Changes made since the upgrade are lost.
 
 With a **local installation (systemd)**: download a backup, stop the service, install with Docker Compose, and restore
 the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/config.yaml`, without `storage`.
@@ -34,6 +36,12 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 
 - **The repository** is [`agt_webapps`](https://github.com/agtdarkshadow04/agt_webapps), with Dispatch in `apps/dispatch`. Its release
   tags are `dispatch-vX.Y.Z`.
+- **The database records the shared core's migrations and Dispatch's own separately**, so that each can be updated without
+  the other. A 1.x database is upgraded at the first start.
+- **Backups have format version 2**, with those separate versions in `manifest.json`. Backups of 1.x can still be
+  restored; 1.x can't restore the new ones.
+- In the API, the report of a restore says `upgraded` (true or false) in place of `schemaVersion` and
+  `upgradedFromSchemaVersion`.
 - **Every write under `/api/` is checked for the `x-agt-request: 1` header first.** Without it, first-run setup and the
   Admin's sign-in now answer `403 csrf` before they look at the request, as the members' sign-in did, and such a request
   no longer counts towards their limit. An address without a route needs the header too.

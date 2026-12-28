@@ -91,13 +91,13 @@ describe('a started app (SRV-7)', () => {
     const entries = logs.listServer({}, 100).items;
     logs.close();
     const messages = entries.map((entry) => entry.message);
-    assert.ok(messages.includes('Applied database migration 0001_initial.'));
+    assert.ok(messages.includes('Applied database migration core/0001_initial.'));
     assert.ok(messages.includes('No admin account exists yet. Open /admin and use AGT_EXAMPLE_SETUP_PASSWORD to create it.'));
     assert.ok(messages.includes('Set AGT_EXAMPLE_API_KEY.'), "the app's own warning");
     assert.ok(messages.includes('Shutting down (SIGTERM).'));
     const startup = entries.find((entry) => entry.source === 'startup')!;
     assert.match(startup.message, /^AGT Example 4\.5\.6 started on http:\/\/127\.0\.0\.1:\d+ \(configuration from /);
-    assert.equal(startup.details.schemaVersion, 1);
+    assert.deepEqual(startup.details.schemaVersions, { core: 1, app: 1 });
   });
 
   it("refuses to start when the app's own variables are wrong", async () => {

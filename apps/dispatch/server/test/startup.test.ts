@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,8 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { build } from 'esbuild';
-import { SCHEMA_VERSION, openDatabase } from '../db';
+import { latestVersions, schemaVersions } from '@agt/core/server/schema';
+import { SCHEMA, openDatabase } from '../db';
 import { LOG_SCHEMA_VERSION } from '@agt/core/server/logs';
 import { restoreMarkerPath, saveRestoreMarkerId, writeRestoreMarker } from '@agt/core/server/restoreMarker';
 
@@ -58,10 +59,35 @@ describe('the server process (SRV-8)', () => {
   it('refuses a database schema newer than the app supports', async () => {
     const dataDir = path.join(dir, 'newer');
     mkdirSync(dataDir, { recursive: true });
-    const db = new Database(path.join(dataDir, 'agt-dispatch.sqlite'));
-    db.pragma(`user_version = ${SCHEMA_VERSION + 1}`);
+    const db = openDatabase(path.join(dataDir, 'agt-dispatch.sqlite'));
+    db.prepare("UPDATE schema_owners SET version = version + 1 WHERE owner = 'app'").run();
     db.close();
     assertRefused(await start('newer', ''), /newer than this application supports/);
+  });
+
+  it('makes one backup before it upgrades a 1.x database', async () => {
+    const dataDir = path.join(dir, 'upgrade');
+    mkdirSync(dataDir, { recursive: true });
+    const file = path.join(dataDir, 'agt-dispatch.sqlite');
+    const old = new Database(file);
+    for (const migration of SCHEMA.earlier!.migrations) old.exec(migration.sql);
+    old.pragma('user_version = 7');
+    old.close();
+    const blocker = createServer();
+    await new Promise<void>((resolve) => blocker.listen(0, '127.0.0.1', resolve));
+    const { port } = blocker.address() as AddressInfo;
+    try {
+      // The first start upgrades the database; the second finds nothing to do.
+      for (let run = 0; run < 2; run += 1) assertRefused(await start('upgrade', `server:\n  host: 127.0.0.1\n  port: ${port}\n`), /cannot listen on/);
+    } finally {
+      blocker.close();
+    }
+    const backups = readdirSync(path.join(dataDir, 'backups'));
+    assert.equal(backups.length, 1);
+    assert.match(backups[0], /^pre-upgrade-backup-.*\.zip$/);
+    const db = new Database(file, { readonly: true });
+    assert.deepEqual(schemaVersions(db), latestVersions(SCHEMA));
+    db.close();
   });
 
   it('refuses a log store schema newer than the app supports', async () => {
