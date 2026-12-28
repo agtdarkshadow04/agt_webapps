@@ -28,6 +28,8 @@ import { applyRememberMeLimits } from './members';
 import { registerAdminAuth } from '@agt/core/server/adminAuth';
 import { registerAuthentication } from '@agt/core/server/authentication';
 import { memberAuthentication } from './authentication';
+import { registerBackupRoutes } from '@agt/core/server/backupRoutes';
+import { BACKUP } from './backup';
 import { auditFailure, registerAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { retentionLimits, setting } from './context';
@@ -38,7 +40,7 @@ import { SECURITY, registerOpenApi } from '@agt/core/server/openapi';
 import { isRecoveryRequest, signedInAdmin } from '@agt/core/server/session';
 import { API_DESCRIPTION, errorResponses } from './openapi';
 import { PublicSettingsSchema } from './schemas';
-import { ZipRejectedError } from './zip';
+import { ZipRejectedError } from '@agt/core/server/zip';
 
 /**
  * The Content-Security-Policy sent with every response (SEC-1), unchanged from the spec. Scripts may only come from
@@ -263,6 +265,7 @@ export async function buildApp(context: AppContext, options: BuildOptions = {}):
   await registerAdminAuth(app, context, { errorResponses, fieldError });
 
   await app.register(async (admin) => registerAdminRoutes(admin, context));
+  registerBackupRoutes(app, context, BACKUP, { errorResponses });
   registerMemberRoutes(app, context);
   registerArticleRoutes(app, context);
   registerDiscoveryRoutes(app, context);

@@ -17,25 +17,28 @@ import { assertDataWrite } from '@agt/core/server/dataWrite';
 
 const now = () => new Date().toISOString();
 
-// ---------------------------------------------------------------- secrets
+// ---------------------------------------------------------------- backup & restore
 
-/** Stores a generated secret unless one with this name exists. Called at startup and after a restore only (SEC-8). */
-export function createSecretIfMissing(db: Db, name: string, create: () => string): boolean {
-  assertDataWrite('createSecretIfMissing()');
-  if (getSecret(db, name) !== null) return false;
-  const timestamp = now();
-  return db.prepare('INSERT OR IGNORE INTO app_secrets (name, value, created_at, updated_at) VALUES (?, ?, ?, ?)')
-    .run(name, create(), timestamp, timestamp).changes > 0;
-}
-
-export function getSecret(db: Db, name: string): string | null {
-  return (db.prepare('SELECT value FROM app_secrets WHERE name = ?').get(name) as { value: string } | undefined)?.value ?? null;
-}
-
-/** Rows per content table, for the restore report. Articles join with step 5 (#7). */
+/** Rows per content table, for the restore report. */
 export function contentCounts(db: Db): Record<string, number> {
   const count = (table: string) => (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
   return { members: count('members'), articles: count('articles') };
+}
+
+/** Deletes uploads' rows from a backup's snapshot, with their uses and the covers that show them. */
+export function removeUploadRows(db: Db, uploadIds: string[]): void {
+  assertDataWrite('removeUploadRows()');
+  const ids = JSON.stringify(uploadIds);
+  db.prepare(`UPDATE articles SET cover_upload_id = NULL, cover_alt = ''
+    WHERE cover_upload_id IN (SELECT value FROM json_each(?))`).run(ids);
+  db.prepare('DELETE FROM upload_uses WHERE upload_id IN (SELECT value FROM json_each(?))').run(ids);
+  db.prepare('DELETE FROM uploads WHERE id IN (SELECT value FROM json_each(?))').run(ids);
+}
+
+/** Gives up every Discord message still waiting to be sent. */
+export function cancelPendingDiscordMessages(db: Db, reason: string): void {
+  assertDataWrite('cancelPendingDiscordMessages()');
+  db.prepare("UPDATE discord_outbox SET status = 'failed', last_error = ?, updated_at = ? WHERE status = 'pending'").run(reason, now());
 }
 
 // ---------------------------------------------------------------- members (#6, spec §9.4, §9.5)

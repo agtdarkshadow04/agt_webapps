@@ -118,10 +118,14 @@ export interface RecoverySession {
 
 /** Failure injection for the restore tests (TEST-4). Never set outside tests. */
 export interface RestoreTestHooks {
+  /** With the live files set aside and the new ones not yet in place (BAK-4 step 4). */
+  midSwap?: () => void;
   /** After the new files are in place and reopened, before the health check (BAK-4 step 5). */
   afterSwap?: () => void | Promise<void>;
   /** Inside the step 6.1 transaction, after its deletes. */
   inCommit?: () => void;
+  /** With the restored data committed, or the previous data put back, before the marker is deleted (step 6.2). */
+  beforeMarkerDelete?: () => void;
   /** Before each set-aside path is deleted (step 6.2). */
   cleanup?: (setAsidePath: string) => void;
   /** During a rollback, after the files are renamed back (BAK-10). */

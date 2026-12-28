@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import { downloadBackup, restoreFailedMarkerPath } from '../backup';
-import { restoreFailedError } from '../startup';
+import { downloadBackup } from '@agt/core/server/backup';
+import { restoreMarkerPath, restoreRefusal } from '@agt/core/server/restoreMarker';
+import { BACKUP } from '../backup';
 import { ADMIN, CSRF, cookieFrom, createTestServer, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
@@ -62,7 +63,7 @@ describe('restore rollback (BAK-4, BAK-10)', () => {
     assert.equal(test.lock.state, 'idle');
     assert.equal(test.lock.recovery, null);
     assert.deepEqual(test.leftovers(), []);
-    assert.equal(existsSync(restoreFailedMarkerPath(test.context.config.dataDir)), false);
+    assert.equal(existsSync(restoreMarkerPath(test.context.config.dataDir)), false);
     assert.ok(readdirSync(test.context.config.backupsDir).some((name) => name.startsWith('pre-restore-backup-')), 'pre-restore backup kept');
     assert.ok(test.serverLog('backup').some((entry) => entry.level === 'error' && /rolled back/.test(entry.message)));
   });
@@ -119,15 +120,15 @@ describe('failed restore (BAK-11)', () => {
     assert.deepEqual(test.response.json(), { error: 'internal', message: 'The restore failed. The app stays in maintenance.' });
     assert.equal(test.lock.state, 'restore_failed');
 
-    const markerFile = restoreFailedMarkerPath(test.context.config.dataDir);
-    const marker = JSON.parse(readFileSync(markerFile, 'utf8')) as { preRestoreBackup: string; failedAt: string };
-    assert.deepEqual(Object.keys(marker).sort(), ['failedAt', 'preRestoreBackup']);
+    const markerFile = restoreMarkerPath(test.context.config.dataDir);
+    const marker = JSON.parse(readFileSync(markerFile, 'utf8')) as { id: string; preRestoreBackup: string; failedAt: string };
+    assert.deepEqual(Object.keys(marker).sort(), ['failedAt', 'id', 'preRestoreBackup']);
     assert.match(marker.preRestoreBackup, /^pre-restore-backup-.*\.zip$/);
     assert.ok(existsSync(path.join(test.context.config.backupsDir, marker.preRestoreBackup)));
     const error = test.serverLog('backup').find((entry) => entry.level === 'error')!;
     assert.ok(error.message.includes(marker.preRestoreBackup), 'the server log names the pre-restore backup');
 
-    const refusal = restoreFailedError(test.context.config.dataDir);
+    const refusal = restoreRefusal(test.context.config);
     assert.ok(refusal?.includes(marker.preRestoreBackup));
     assert.match(refusal!, /README \(Troubleshooting: "A restore failed and the app stays in maintenance"\)/);
 
@@ -135,7 +136,7 @@ describe('failed restore (BAK-11)', () => {
     assert.equal((await test.app.inject({ method: 'GET', url: '/api/settings/public' })).statusCode, 503);
     assert.equal((await test.app.inject({ method: 'POST', url: '/api/admin/login', headers: CSRF, payload: ADMIN })).statusCode, 503);
     // A normal operation does not start from restore_failed.
-    await assert.rejects(downloadBackup(test.context), (rejection: { statusCode?: number }) => rejection.statusCode === 409);
+    await assert.rejects(downloadBackup(BACKUP, test.context), (rejection: { statusCode?: number }) => rejection.statusCode === 409);
     await assert.rejects(test.lock.run('restore', async () => 'restored'), (rejection: { statusCode?: number }) => rejection.statusCode === 409);
     assert.equal(test.lock.state, 'restore_failed');
   });
@@ -161,7 +162,7 @@ describe('failed restore (BAK-11)', () => {
     assert.equal(test.lock.state, 'restore_failed', 'a preview changes nothing');
 
     // A failed recovery restore leaves everything as it was: no rollback, same marker and recovery session.
-    const markerFile = restoreFailedMarkerPath(test.context.config.dataDir);
+    const markerFile = restoreMarkerPath(test.context.config.dataDir);
     const marker = readFileSync(markerFile, 'utf8');
     test.lock.restoreHooks.inCommit = () => { throw new Error('Simulated commit failure'); };
     const failed = await test.restore(test.zip, 'restore');
@@ -180,7 +181,7 @@ describe('failed restore (BAK-11)', () => {
     assert.equal(test.lock.state, 'idle');
     assert.equal(test.lock.recovery, null);
     assert.equal(existsSync(markerFile), false);
-    assert.equal(restoreFailedError(test.context.config.dataDir), null);
+    assert.equal(restoreRefusal(test.context.config), null);
     assert.deepEqual((await test.app.inject({ method: 'GET', url: '/api/health' })).json(), { status: 'ok' });
     assert.equal(test.stored(), 'In the backup', 'the backup is live');
     for (const cookie of [test.headers.cookie, test.other]) {

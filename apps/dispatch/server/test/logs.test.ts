@@ -15,7 +15,7 @@ import type { Migration } from '@agt/core/server/sqlite';
 import { LOG_MIGRATIONS, LogStore, createLogger, runRetention } from '@agt/core/server/logs';
 import type { NewAuditEntry } from '@agt/core/server/logs';
 import { logStartup } from '../startup';
-import { openSafeZip } from '../zip';
+import { openSafeZip } from '@agt/core/server/zip';
 import { ADMIN, CSRF, SETUP_PASSWORD, createTestServer, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 

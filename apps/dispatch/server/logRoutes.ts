@@ -11,11 +11,11 @@ import type { AppContext } from './context';
 import { HttpError } from '@agt/core/server/http';
 import { AUDIT_LOG_COLUMNS, SERVER_LOG_COLUMNS, decodeCursor, exportFileName, exportStream } from '@agt/core/server/logs';
 import type { AuditLogFilters, ServerLogFilters } from '@agt/core/server/logs';
-import { SECURITY } from '@agt/core/server/openapi';
+import { SECURITY, binaryResponse } from '@agt/core/server/openapi';
 import { errorResponses } from './openapi';
 import {
   AuditLogExportQuerySchema, AuditLogPageSchema, AuditLogQuerySchema, NoContent, ServerLogExportQuerySchema,
-  ServerLogPageSchema, ServerLogQuerySchema, ServerLogSummarySchema, binaryResponse,
+  ServerLogPageSchema, ServerLogQuerySchema, ServerLogSummarySchema,
 } from './schemas';
 
 const EXPORT_TYPES = { jsonl: 'application/x-ndjson; charset=utf-8', csv: 'text/csv; charset=utf-8' } as const;

@@ -19,12 +19,12 @@ import { setAudit } from '@agt/core/server/audit';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY } from '@agt/core/server/openapi';
+import { SECURITY, binaryResponse } from '@agt/core/server/openapi';
 import { errorResponses } from './openapi';
 import { exportArticleRecords } from './repository';
 import type { ArticleRecord } from './repository';
-import { ExportQuery, IdParams, binaryResponse } from './schemas';
-import { zipBuffer } from './zip';
+import { ExportQuery, IdParams } from './schemas';
+import { zipBuffer } from '@agt/core/server/zip';
 
 /** The ZIP of `records`, with absolute upload links on `base`. */
 export async function articlesZip(records: ArticleRecord[], base: string): Promise<Buffer> {

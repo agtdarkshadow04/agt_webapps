@@ -12,7 +12,7 @@ import { LogStore } from '@agt/core/server/logs';
 import { hashPassword } from '@agt/core/server/passwords';
 import { insertArticle, insertLocalMember, listCategories } from '../repository';
 import type { NewArticle } from '../repository';
-import { writeZip } from '../zip';
+import { writeZip } from '@agt/core/server/zip';
 import type { AdminMember, MemberRole, SecurityLevel } from '../../src/lib/api';
 
 export const SETUP_PASSWORD = 'temporary-setup-password';

@@ -17,10 +17,10 @@ import { ATOM_ENTRIES, atomFeed } from './atomFeed';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
-import { SECURITY } from '@agt/core/server/openapi';
+import { SECURITY, binaryResponse } from '@agt/core/server/openapi';
 import { errorResponses } from './openapi';
 import * as repo from './repository';
-import { ArticleSearchQuery, ArticleSearchSchema, ArticleStatsSchema, AuthorPageQuery, AuthorPageSchema, SearchChoicesSchema, binaryResponse } from './schemas';
+import { ArticleSearchQuery, ArticleSearchSchema, ArticleStatsSchema, AuthorPageQuery, AuthorPageSchema, SearchChoicesSchema } from './schemas';
 
 /** How many civilizations and authors the statistics list; the rest are counted in `distinct`. */
 export const STATS_TOP = 50;

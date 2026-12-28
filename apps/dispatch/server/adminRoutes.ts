@@ -1,23 +1,16 @@
-import { createReadStream, statSync } from 'node:fs';
-import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 import { setAudit } from '@agt/core/server/audit';
-import { endSession, recoverySessionOf } from '@agt/core/server/session';
-import { discardBackup, downloadBackup, previewRestore, restoreBackup } from './backup';
 import type { AppContext } from './context';
-import { checkSettingChanges, setting, settingOrDefault, settingStates } from './context';
-import { HttpError, readMultipart } from '@agt/core/server/http';
+import { checkSettingChanges, setting, settingStates } from './context';
 import { registerLogRoutes } from './logRoutes';
 import { SECURITY } from '@agt/core/server/openapi';
 import { errorResponses } from './openapi';
 import { applyRememberMeLimits, rememberMeValues } from './members';
 import { deleteIamMemberSessions } from './repository';
 import { deleteSetting, setSetting } from '@agt/core/server/repository/settings';
-import {
-  binaryResponse, RestoreFormSchema, RestoreReportSchema, SettingStateSchema, SettingsUpdateSchema,
-} from './schemas';
+import { SettingStateSchema, SettingsUpdateSchema } from './schemas';
 
 /** OpenAPI metadata shared by admin routes. */
 const read = (operationId: string, tags: string[], summary: string) =>
@@ -79,70 +72,6 @@ export async function registerAdminRoutes(fastify: FastifyInstance, context: App
       },
     });
     return after;
-  });
-
-  // ------------------------------------------------------------- backup & restore
-
-  app.get('/api/admin/backup', {
-    config: { writesData: false, audit: true },
-    schema: {
-      ...read('downloadBackup', ['backup'], 'Downloads a backup ZIP (database, uploads, config.yaml, manifest).'),
-      response: { 200: binaryResponse('The backup ZIP.', ['application/zip']), ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const backup = await downloadBackup(context);
-    const stream = createReadStream(backup.path);
-    stream.on('close', () => discardBackup(backup.path));
-    setAudit(request, { targetType: 'backup', details: { fileName: backup.fileName, sizeBytes: statSync(backup.path).size } });
-    reply.header('Content-Type', 'application/zip');
-    reply.header('Content-Disposition', `attachment; filename="${path.basename(backup.fileName)}"`);
-    // A stream is sent as is; the response schema only documents it.
-    return reply.send(stream as unknown as string);
-  });
-
-  app.post('/api/admin/restore', {
-    config: { writesData: false, multipartBody: RestoreFormSchema },
-    schema: {
-      ...write('restoreBackup', ['backup'],
-        'Previews or restores a backup. A restore replaces all data and the admin account, and ends every session.'),
-      response: { 200: RestoreReportSchema, ...errorResponses },
-    },
-  }, async (request, reply) => {
-    const form = await readMultipart(request, {
-      fileFields: ['backup'],
-      maxFileBytes: settingOrDefault(context, 'backup.maxZipBytes'),
-      toDisk: context.config.backupsDir,
-    });
-    try {
-      const file = form.files.get('backup');
-      if (!file?.path) throw new HttpError(400, 'file_required', 'Choose the backup ZIP file to upload.');
-      const action = form.fields.action ?? 'preview';
-      if (action !== 'preview' && action !== 'restore') throw new HttpError(400, 'invalid_request', 'action must be preview or restore.');
-      setAudit(request, { targetType: 'backup', details: { action, fileSizeBytes: statSync(file.path).size } });
-      const report = action === 'preview' ? await previewRestore(context, file.path) : await restoreBackup(context, file.path, {
-          ownActivity: 1,
-          // Recorded when the restore starts; a recovery restore keeps the one already recorded (BAK-11).
-          session: context.operation.state === 'restore_failed' ? null : recoverySessionOf(context, request),
-          log: request.log,
-        });
-      setAudit(request, {
-        details: {
-          backupCreatedAt: report.createdAt,
-          backupAppVersion: report.appVersion,
-          upgradedFromSchemaVersion: report.upgradedFromSchemaVersion,
-          counts: report.counts,
-          ignoredSettings: report.ignoredSettings.map((item) => item.key),
-          droppedFiles: report.droppedFiles.length,
-          configIncluded: report.config.included,
-          preRestoreBackup: report.preRestoreBackup,
-          warnings: report.warnings.length,
-        },
-      });
-      if (action === 'restore') endSession(context, request, reply);
-      return report;
-    } finally {
-      form.cleanup();
-    }
   });
 
   // ------------------------------------------------------------- logs

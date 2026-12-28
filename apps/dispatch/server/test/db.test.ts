@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { schemaVersion } from '@agt/core/server/sqlite';
-import { EXPECTED_TABLES, MIGRATIONS, SCHEMA_VERSION, missingTables, openDatabase, runMigrations } from '../db';
+import { missingTables, runMigrations, schemaVersion } from '@agt/core/server/sqlite';
+import { EXPECTED_TABLES, MIGRATIONS, SCHEMA_VERSION, openDatabase } from '../db';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'dispatch-db-test-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -20,7 +20,7 @@ describe('database migrations', () => {
     const db = openDatabase(path.join(dir, 'empty.sqlite'));
     try {
       assert.equal(schemaVersion(db), SCHEMA_VERSION);
-      assert.deepEqual(missingTables(db), []);
+      assert.deepEqual(missingTables(db, EXPECTED_TABLES), []);
       assert.ok(EXPECTED_TABLES.length > 0);
     } finally {
       db.close();
@@ -36,8 +36,8 @@ describe('database migrations', () => {
         db.pragma(`user_version = ${from}`);
         db.prepare(`INSERT INTO settings (key, value, created_at, updated_at)
           VALUES ('site.title', '"Kept"', '2024-02-02T00:00:00.000Z', '2024-02-02T00:00:00.000Z')`).run();
-        assert.equal(runMigrations(db), SCHEMA_VERSION);
-        assert.deepEqual(missingTables(db), []);
+        assert.equal(runMigrations(db, MIGRATIONS), SCHEMA_VERSION);
+        assert.deepEqual(missingTables(db, EXPECTED_TABLES), []);
         assert.deepEqual(db.prepare('SELECT value FROM settings').get(), { value: '"Kept"' });
       } finally {
         db.close();
@@ -67,7 +67,7 @@ describe('database migrations', () => {
     const db = new Database(path.join(dir, 'newer.sqlite'));
     try {
       db.pragma(`user_version = ${SCHEMA_VERSION + 1}`);
-      assert.throws(() => runMigrations(db), /newer than this application supports/);
+      assert.throws(() => runMigrations(db, MIGRATIONS), /newer than this application supports/);
     } finally {
       db.close();
     }
