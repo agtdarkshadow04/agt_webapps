@@ -108,7 +108,7 @@
   # title: HTF Operations Log
   # The support link in the footer.
   # supportUrl: https://www.nms-agt.com/support
-  # The AGT History App, linked from every log.
+  # The AGT History App, linked from the header and every log.
   # historyAppUrl: https://history.nms-agt.com
   # The website of the HTF, linked from the footer.
   # htfUrl: https://www.nms-htf.com

@@ -11,7 +11,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 2 | Search and filters, the pages of travellers and civilizations, timeline, statistics, Atom feed | Done |
 | 3 | Writing with images, review, proposed changes, history, and the Managers' page | Done |
 | 4 | Discord announcements, and the dashboard's Operations logs tab | Done |
-| 5 | Comparing old and new on a copy of the data, then the first beta | |
+| 5 | [Comparing old and new](#the-comparison) on a copy of the data, then the first beta | The maintainer compares |
 
 ## What it does today
 
@@ -35,6 +35,32 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Discord | Announces a log when it is first published | Yes. What 1.x announced is kept, so nothing is announced twice |
 | Members | Local and AGT accounts | Yes, with Remember me and signing out everywhere |
 | Dashboard | Operations logs, Members, Settings, Server log, Audit log, Import, Backup & restore, Account | Yes, with an Images and a Discord tab. Import does not move in |
+
+## The comparison
+
+Start [a trial beside the live site](../README.md#a-trial-beside-the-live-site) with a backup of it. Open both side by side, and
+look as a visitor, a Traveller, an Archivist and a Manager. Before the first beta there is no tag to check out: stay on `main`.
+AGT members cannot sign in to the trial, so create a local member for each role in its **Members** tab.
+
+First the CSV, which the AGT History App reads. With the live site's address in place of `logs.example.org`, this prints nothing
+if both are the same:
+
+```bash
+cmp <(curl -fsS https://logs.example.org/api/published-logs.csv) <(curl -fsS http://localhost:8183/api/published-logs.csv)
+```
+
+| Look at | It should be |
+| --- | --- |
+| The archive as a visitor | The same logs in the same order, with the same number of them |
+| Your longest logs, and those with images, coordinates or many names | The same text, images, portal glyphs, names and links |
+| Search, filters, a traveller's page, the timeline and the statistics | The same logs and numbers |
+| **Filters** with the author **Me** as a Traveller, in place of My logs | The same logs with the same status, note and history |
+| **Moderation** as an Archivist, in place of Review | The same logs and proposed changes |
+| **Filters** with **All statuses** as a Manager, in place of Manage | The same logs |
+| The dashboard's Operations logs, Members, Images and Settings tabs | The same. A member's name of more than 42 characters is shorter |
+| Writing: write a log with an image, submit, send back, publish, propose a change, delete | It works. Nothing here reaches the live site |
+
+Anything that differs and is not in the next list is a mistake: please report it before you switch.
 
 ## What changes on purpose
 

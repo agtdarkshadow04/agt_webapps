@@ -39,7 +39,7 @@ type ConfigFile = Static<typeof ConfigFileSchema>;
 /** What the Admin can change in the dashboard while `config.yaml` does not set it. `config.example.yaml` lists them all. */
 export const EDITABLE_SETTINGS = {
   ...siteSettings(APP_TITLE),
-  'site.historyAppUrl': { schema: Address, default: 'https://history.nms-agt.com', description: 'The AGT History App, linked from every log and the footer.' },
+  'site.historyAppUrl': { schema: Address, default: 'https://history.nms-agt.com', description: 'The AGT History App, linked from the header and every log.' },
   'site.htfUrl': { schema: Address, default: 'https://www.nms-htf.com', description: 'The website of the HTF, linked from the footer.' },
   'site.maintainerName': { schema: MaintainerName, default: 'HTF Internal Records Division', description: 'Who maintains the archive, shown in the footer as "Maintained by …". Empty hides it.' },
   'site.maintainerUrl': { schema: Address, default: 'https://www.nms-htf.com/about/divisions/internal-records', description: 'Where that credit leads.' },

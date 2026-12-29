@@ -11,8 +11,24 @@ HTF Operations Log becomes part of the AGT Web Application Suite, one repository
 
 ### Upgrade notes
 
-The first start upgrades the data of 1.x in place, and a backup of 1.x can be restored too. An older version can't open the
-data afterwards, so make a backup in the dashboard first.
+With **Docker Compose**:
+
+1. Download a backup in the dashboard and keep it.
+2. In the old `agt_htf_operations_log` folder, stop the app with `docker compose down`. Never add `-v`: it deletes the data.
+3. Clone the new repository and check out this release, as the README's *Installation* says. Copy `.env` and `config.yaml` from
+   the old folder to `apps/htf-operations-log`, and change the Discord names in them as below.
+4. Start it there with `docker compose up -d --build`. It finds the existing data, because the Compose project is still named
+   `agt_htf_operations_log`. If the old folder had another name, or `COMPOSE_PROJECT_NAME` was set, set `COMPOSE_PROJECT_NAME` in
+   `.env` to the first part of the volume's name in `docker volume ls`.
+
+The first start upgrades the data, and before that it saves `backups/pre-upgrade-backup-<timestamp>.zip` in the data directory, which
+1.x can restore. Version 1 can't open the upgraded data: the README's *Going back* says how to return.
+
+With a **local installation (systemd)**, which version 2 no longer has: download a backup, stop the service, install with Docker
+Compose, and restore the backup. Copy the values of `/etc/agt-htf-operations-log/.env` and
+`/etc/agt-htf-operations-log/config.yaml`, without `storage`.
+
+What else changes:
 
 - Members' names have at most 42 characters, and each name exists once. A longer one is shortened, and a second one gets a
   number, such as `Ana (2)`. AGT members get their name from AGT IAM at every sign-in, as before.
@@ -45,3 +61,4 @@ data afterwards, so make a backup in the dashboard first.
 ### Removed
 
 - The import of the HTF's sheet: the archive is in the app.
+- The local installation with systemd: Docker Compose is the only one, as for every AGT app.
