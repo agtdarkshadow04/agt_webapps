@@ -29,7 +29,7 @@ interface FiltersDialogProps {
 /** The filters of a list. The list changes with Done, not with each choice. */
 export function FiltersDialog({ t, children, onClear, onApply, onClose }: FiltersDialogProps) {
   return (
-    <Dialog t={t} id={DIALOG} title={t.filtersHeading} icon={<FilterIcon />} size="small" onClose={onClose}>
+    <Dialog t={t} id={DIALOG} title={t.filtersButton} icon={<FilterIcon />} size="small" onClose={onClose}>
       <form className="filters-form" noValidate onSubmit={(event) => { event.preventDefault(); onApply(); }}>
         {children}
         <div className="form-actions">

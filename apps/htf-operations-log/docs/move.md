@@ -8,7 +8,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Step | What it brings | State |
 | --- | --- | --- |
 | 1 | The archive and a log's page, the published CSV, and the upgrade of 1.x's data | Done |
-| 2 | Search and filters, the pages of travellers and civilizations, timeline, statistics, Atom feed | |
+| 2 | Search and filters, the pages of travellers and civilizations, timeline, statistics, Atom feed | Done |
 | 3 | Writing with images, review, proposed changes, history, and the Managers' page | |
 | 4 | Discord announcements, and the dashboard's Operations logs tab | |
 | 5 | Comparing old and new on a copy of the data, then the first beta | |
@@ -18,14 +18,14 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Feature | Details | Here |
 | --- | --- | --- |
 | Archive | Every published log as a card, the newest start date first | Yes |
-| A log's page | Dates with the AGT stardate, places, coordinates, portal glyphs, names, links, and up to three images with caption and credit | Yes. The names lead to their pages in step 2 |
+| A log's page | Dates with the AGT stardate, places, coordinates, portal glyphs, names, links, and up to three images with caption and credit | Yes |
 | Published CSV | Byte for byte what the HTF's sheet published, for the AGT History App. Uploaded images have absolute addresses | Yes |
 | AGT History App | Links in the header, the archive and every log | In the header and on every log |
 | Footer | CSV, HTF website, who maintains the archive | Yes |
-| Search and filters | Words, dates, significance, event type, places, names, in the address | Step 2 |
-| Travellers and civilizations | A page for each name, with its record | Step 2 |
-| Timeline and statistics | By year, significance, event type, region and traveller | Step 2 |
-| Atom feed | The most recently published logs | Step 2 |
+| Search and filters | Words, dates, significance, event type, places, names, in the address | Yes, in a Filters dialog as in every app |
+| Travellers and civilizations | A page for each name, with its record | Yes |
+| Timeline and statistics | By year, significance, event type, region and traveller | Yes. The statistics are a dialog |
+| Atom feed | The most recently published logs | Yes |
 | Roles | Travellers write. Archivists also review and publish. Managers also edit published logs directly | The accounts; what they can do in step 3 |
 | Writing | A form with a preview, a character counter, drafts that save themselves, and a notice about similar logs | Step 3 |
 | Review | Submit, withdraw, publish, request changes, reject, unpublish, delete, each in the log's history | Step 3 |

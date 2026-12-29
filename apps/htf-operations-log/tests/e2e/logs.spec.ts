@@ -103,6 +103,105 @@ test.describe.serial('the archive', () => {
   });
 });
 
+test.describe('finding logs', () => {
+  const cards = (page: Page) => page.locator('.card');
+
+  test('searches words, and keeps them in the address', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('searchbox', { name: 'Search the logs' }).fill('embas');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\?q=embas$/);
+    await expect(cards(page)).toHaveCount(1);
+    await expect(page.getByText('Logs: 1', { exact: true })).toBeVisible();
+    await page.getByRole('searchbox').fill('nothing like this');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('No published log matches this search.')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('searchbox')).toHaveValue('embas');
+    await expect(cards(page)).toHaveCount(1);
+  });
+
+  test('filters, says what is wrong with a filter, and shows what is active', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Filters' });
+    await expect(dialog.getByLabel('Traveller', { exact: true })).toHaveAccessibleDescription('Reported the log or is mentioned in it.');
+    await expect(dialog.locator('datalist option[value="Umuiri Cloud"]')).toHaveCount(1);
+    await dialog.getByLabel('Event type').selectOption('Lore');
+    await dialog.getByLabel('Galaxy').fill('Andromeda');
+    await dialog.getByLabel('Starting from').fill('2024-01-10');
+    await dialog.getByLabel('Starting until').fill('2024-01-09');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(dialog.getByText('Galaxy has a value that is not allowed.')).toBeVisible();
+    await expect(dialog.getByText('Starting until is outside the allowed range.')).toBeVisible();
+    await expectGoodPage(page, 'the filters');
+    await dialog.getByLabel('Galaxy').fill('hyades');
+    await dialog.getByLabel('Starting until').fill('2024-01-12');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page).toHaveURL(/\?eventType=Lore&galaxy=Hyades&from=2024-01-10&to=2024-01-12$/);
+    await expect(cards(page)).toHaveCount(3);
+    const active = page.getByRole('list', { name: 'Active filters' });
+    await expect(active.getByRole('listitem')).toHaveText(['Event type: Lore', 'Galaxy: Hyades', 'Starting from: Jan 10, 2024', 'Starting until: Jan 12, 2024']);
+    await expectGoodPage(page, 'the filtered archive');
+    await active.getByRole('button', { name: /Starting until/ }).click();
+    await expect(cards(page)).toHaveCount(16);
+  });
+
+  test('a name leads to its page, from a card and from a log', async ({ page }) => {
+    await page.goto('/');
+    await cards(page).first().getByRole('link', { name: 'AGTDarkShadow04' }).click();
+    await expect(page).toHaveURL(/\?traveller=AGTDarkShadow04$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'AGTDarkShadow04' })).toBeFocused();
+    await expect(page.locator('.title-bar-facts')).toContainText('Reported26');
+    await cards(page).first().getByRole('link', { name: 'HTF/ITF Embassy Exchange' }).click();
+    await page.getByRole('link', { name: 'Isdoraijung Travellers Foundation', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Isdoraijung Travellers Foundation' })).toBeFocused();
+    await expect(page.locator('.title-bar')).toContainText('Civilization');
+    await expect(page.locator('.title-bar-facts')).toContainText('Jun 13, 2026');
+    await expect(cards(page)).toHaveCount(1);
+    await expectGoodPage(page, 'a civilization');
+    await page.goto('/?traveller=nobody');
+    await expect(page.getByText('No published log names nobody.')).toBeVisible();
+  });
+
+  test('the timeline has every log by year', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('banner').getByRole('link', { name: 'Timeline' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Timeline' })).toBeFocused();
+    await expect(page.locator('.timeline-logs > li')).toHaveCount(26);
+    await page.getByRole('navigation', { name: 'Years' }).getByRole('link', { name: '2024' }).click();
+    await expect(page.getByRole('heading', { name: '2024 · Stardate 3740' })).toBeInViewport();
+    await expectGoodPage(page, 'the timeline');
+    await page.getByRole('link', { name: 'Survey 25' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Survey 25' })).toBeFocused();
+  });
+
+  test('the statistics count the logs and open them', async ({ page }) => {
+    await page.goto('/?page=timeline');
+    await page.getByRole('button', { name: 'Statistics' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Statistics' });
+    await expect(dialog.getByText('Published logs: 26')).toBeVisible();
+    await expectGoodPage(page, 'the statistics');
+    await dialog.getByRole('table', { name: 'Logs per year' }).getByRole('link', { name: '2024' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\?from=2024-01-01&to=2024-12-31$/);
+    await expect(page.getByText('Logs: 25', { exact: true })).toBeVisible();
+    await page.goto('/?page=stats');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(cards(page)).toHaveCount(24);
+  });
+
+  test('the footer leads to the Atom feed', async ({ page, request }) => {
+    await page.goto('/');
+    const footer = page.locator('.site-footer');
+    await footer.getByRole('button').first().click();
+    await expect(footer.getByRole('link', { name: 'Atom feed' })).toHaveAttribute('href', '/api/published-logs.atom');
+    expect((await (await request.get('/api/published-logs.atom')).text()).split('<entry>')).toHaveLength(27);
+  });
+});
+
 test('the Admin creates an Archivist, who finds their images from the account', async ({ browser, page }) => {
   const context = await browser.newContext({ storageState: ADMIN_STATE });
   const admin = await context.newPage();

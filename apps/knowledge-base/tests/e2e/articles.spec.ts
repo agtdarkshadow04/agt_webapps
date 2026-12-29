@@ -249,7 +249,7 @@ test.describe.serial('articles', () => {
     await page.goto('/');
     await expect(cards(page)).toHaveCount(3);
     await page.getByRole('button', { name: 'Filters' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Filter articles' });
+    const dialog = page.getByRole('dialog', { name: 'Filters' });
     await expect(dialog.getByLabel('Security level').locator('option')).toHaveCount(4);
     await dialog.getByLabel('Tag').selectOption({ label: 'Teleporters' });
     await dialog.getByLabel('Pinned').selectOption({ label: 'No' });

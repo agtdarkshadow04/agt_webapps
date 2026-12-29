@@ -16,7 +16,7 @@ The app: the operations logs of the HTF, which Travellers write, Archivists revi
 | `src/lib/processedLogsCsv.ts` | The published CSV. It must stay byte for byte what the HTF's sheet published: `tests/fixtures/sheet/ProcessedLogs.csv`, which is never edited |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about logs to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
-| `src/lib/` | Shared with the server: roles (`api.ts`), a log's fields (`logFields.ts`), who may do what with one (`logRules.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
+| `src/lib/` | Shared with the server: roles (`api.ts`), a log's fields (`logFields.ts`), who may do what with one (`logRules.ts`), addresses (`pages.ts`), the search and filters (`logSearch.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |

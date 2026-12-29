@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [2.0.0-beta.2] - Unreleased
 
+### Changed
+
+- The dialog that filters the articles is called Filters, as in every AGT app.
+
 ### Fixed
 
 - A long name below an article's title wraps, instead of running out of a narrow page with large text.
