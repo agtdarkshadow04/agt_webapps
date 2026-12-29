@@ -13,8 +13,8 @@ import type { Conversion } from '../convert';
 import { idsOf, readDump, timeOf } from '../dump';
 import { moveText } from '../text';
 
-// Made by AGT Knowledge Base 3.1.1 from made-up articles and members, all with this password. The `.sql` is what
-// `pg_restore` prints of its database, so the tests need no PostgreSQL. CI runs the real command.
+// Made by AGT Knowledge Base 3.1.1 and 3.0.0 from made-up articles and members, all with this password. Each `.sql` is what
+// `pg_restore` prints of the database, so the tests need no PostgreSQL. CI runs the real command.
 const BACKUP = 'move/test/knowledge-base-3.1.1.zip';
 const PASSWORD = 'Example-password-1!';
 const printDump = () => readFileSync('move/test/knowledge-base-3.1.1.sql', 'utf8');
@@ -166,6 +166,48 @@ describe('a backup of 3.1 in this version', () => {
     await assert.rejects(altered('database.dump', Buffer.from('x')), /database\.dump is missing from the backup or damaged/);
     await assert.rejects(altered('manifest.json', Buffer.from(JSON.stringify({ ...manifest, appVersion: '2.1.0', schemaVersion: 21 }))), /is from version 2\.1\.0\. Update/);
     await assert.rejects(convert(made.file, folder, { printDump }), /needs no conversion/);
+  });
+});
+
+describe('a backup of 3.0.0', () => {
+  it('restores like one of 3.1.1, only without the thumbnails and answers it never had', async () => {
+    const made = await convert('move/test/knowledge-base-3.0.0.zip', folder, { printDump: () => readFileSync('move/test/knowledge-base-3.0.0.sql', 'utf8'), site: SITE });
+    assert.deepEqual(made.counts, { articles: 5, versions: 11, tags: 2, members: 6, images: 4 });
+    const test = await createTestServer();
+    try {
+      const temporary = await setupAdmin(test);
+      const form = multipart({ action: 'restore' }, [{ name: 'backup', fileName: 'backup.zip', contentType: 'application/zip', data: readFileSync(made.file) }]);
+      const restored = await test.app.inject({ method: 'POST', url: '/api/admin/restore', headers: { ...CSRF, cookie: temporary, ...form.headers }, payload: form.payload });
+      assert.equal(restored.statusCode, 200, restored.body);
+      assert.deepEqual([restored.json().ignoredSettings, restored.json().droppedFiles], [[], []]);
+      const signIn = async (url: string, username: string) => cookieFrom(await test.app.inject({ method: 'POST', url, headers: CSRF, payload: { username, password: PASSWORD } }));
+      const [admin, vega] = [await signIn('/api/admin/login', 'admin'), await signIn('/api/member/login', 'vega')];
+      const get = async (url: string, cookie: string) => (await test.app.inject({ method: 'GET', url, headers: { cookie } })).json();
+
+      const { items } = await get('/api/articles', vega) as { items: ArticleListItem[] };
+      assert.deepEqual(Object.fromEntries(items.map(({ title, securityLevel, thumbnail, createdBy }) => [title, [securityLevel, thumbnail, createdBy]])), {
+        'Portal Guide: 门户 🚀': [0, null, 'Vega'],
+        'Internal field notes': [1, null, 'Rigel (2)'],
+        'Council minutes': [1, null, 'Vega'],
+        'What the old hand knew': [3, null, 'Old Hand'],
+        'Naming ships': [0, null, 'The Extremely Long Traveller Name of the O'],
+      });
+      const guide = items.find((item) => item.title.startsWith('Portal Guide'))!;
+      const versions = await get(`/api/member/articles/${guide.id}/versions`, vega) as VersionPage;
+      assert.deepEqual(versions.items.map((item) => item.version), [5, 4, 3, 2, 1]);
+      const { body } = await get(`/api/articles/${guide.id}`, vega) as Article;
+      const image = /!\[A map\]\((\/uploads\/[0-9a-f-]+\.png)\)/.exec(body)![1];
+      assert.equal((await test.app.inject({ method: 'GET', url: image })).statusCode, 200);
+
+      // Two images are in a version of the guide. The others were waiting to be used.
+      const { items: images } = await get('/api/admin/images', admin) as { items: { width: number; unusedSince: string | null }[] };
+      assert.deepEqual(images.map((item) => [item.width, item.unusedSince === null]).sort(), [[1, false], [32, true], [64, true], [8, false]]);
+      assert.deepEqual((await get('/api/member/feedback', vega) as { items: unknown[] }).items, []);
+      const settings = await get('/api/admin/settings', admin) as { key: string; value: unknown }[];
+      assert.equal(settings.find((setting) => setting.key === 'articles.defaultLevel')!.value, 1);
+    } finally {
+      await test.close();
+    }
   });
 });
 
