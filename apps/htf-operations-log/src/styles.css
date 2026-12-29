@@ -56,12 +56,6 @@
   margin: 0.2rem 0 0;
 }
 
-/* The twelve glyphs of an address fit on one line, on the smallest phone too. */
-.log-glyphs {
-  display: block;
-  font-size: min(1rem, 3.6vw);
-}
-
 .log-note {
   display: block;
   color: var(--muted);

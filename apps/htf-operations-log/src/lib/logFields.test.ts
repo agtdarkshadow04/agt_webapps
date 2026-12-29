@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { agtStardate, canonicalGalaxy, EVENT_TYPES, GALAXIES, isGalacticCoordinates, isIsoDate, isPortalCode, normalizeName, portalCode, SIGNIFICANCES, splitNames } from './logFields';
+import { agtStardate, canonicalGalaxy, EVENT_TYPES, GALAXIES, isGalacticCoordinates, isIsoDate, normalizeName, portalCode, SIGNIFICANCES, splitNames } from './logFields';
 
 describe('log fields', () => {
   it('computes the AGT stardate as the sheet does: year + 1716, then day and month', () => {
@@ -69,11 +69,5 @@ describe('portal codes', () => {
       assert.equal(portalCode(coordinates), null, coordinates);
     }
     for (const planet of [-1, 16, 1.5]) assert.equal(portalCode('042F:0079:0D55:006D', planet), null, String(planet));
-  });
-
-  it('recognizes a portal code as exactly 12 hexadecimal digits', () => {
-    assert.ok(isPortalCode('006DFA556C30'));
-    assert.ok(isPortalCode(' 006dfa556c30 '));
-    for (const value of ['', 'TBA', '006DFA556C3', '006DFA556C30A', '006DFA556C3G', '006D FA556C30']) assert.ok(!isPortalCode(value), value);
   });
 });

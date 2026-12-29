@@ -29,17 +29,17 @@ describe('separate lists of migrations (MIG-1)', () => {
   it('end the same whichever was updated first', () => {
     const fresh = memory();
     const applied: string[] = [];
-    migrate(fresh, APP, ({ owner, version }) => applied.push(`${owner} ${version}`), nextCore);
+    migrate(fresh, APP, { onApplied: ({ owner, version }) => applied.push(`${owner} ${version}`), core: nextCore });
     assert.deepEqual(applied, [...nextCore.map(({ version }) => `core ${version}`), 'app 1', 'app 2']);
 
     const appFirst = memory();
     migrate(appFirst, olderApp);
     migrate(appFirst, APP);
-    migrate(appFirst, APP, undefined, nextCore);
+    migrate(appFirst, APP, { core: nextCore });
     const coreFirst = memory();
     migrate(coreFirst, olderApp);
-    migrate(coreFirst, olderApp, undefined, nextCore);
-    migrate(coreFirst, APP, undefined, nextCore);
+    migrate(coreFirst, olderApp, { core: nextCore });
+    migrate(coreFirst, APP, { core: nextCore });
     for (const db of [appFirst, coreFirst]) {
       assert.deepEqual(objects(db), objects(fresh));
       assert.deepEqual(schemaVersions(db), { core: NEXT, app: 2 });
@@ -51,7 +51,7 @@ describe('separate lists of migrations (MIG-1)', () => {
     const withLibrary: AppSchema = { ...APP, libraries: [library] };
     const applied: string[] = [];
     const fresh = memory();
-    migrate(fresh, withLibrary, ({ owner, version }) => applied.push(`${owner} ${version}`));
+    migrate(fresh, withLibrary, { onApplied: ({ owner, version }) => applied.push(`${owner} ${version}`) });
     assert.deepEqual(applied.slice(-3), ['badges 1', 'app 1', 'app 2']);
     assert.deepEqual(missingTables(fresh, expectedTables(withLibrary)), []);
     const later = memory();
@@ -78,11 +78,11 @@ describe('separate lists of migrations (MIG-1)', () => {
 
   it('refuse a database that is newer in any part (DATA-4)', () => {
     const db = memory();
-    migrate(db, APP, undefined, nextCore);
+    migrate(db, APP, { core: nextCore });
     assert.throws(() => migrate(db, APP), new RegExp(`^Error: Database schema version ${NEXT} is newer than this application supports \\(${NEXT - 1}\\)\\.$`));
-    assert.throws(() => migrate(db, olderApp, undefined, nextCore), /schema version 2 is newer/);
+    assert.throws(() => migrate(db, olderApp, { core: nextCore }), /schema version 2 is newer/);
     db.prepare("INSERT INTO schema_owners VALUES ('discord', 1)").run();
-    assert.throws(() => migrate(db, APP, undefined, nextCore), /does not know \(discord\)/);
+    assert.throws(() => migrate(db, APP, { core: nextCore }), /does not know \(discord\)/);
   });
 });
 
@@ -147,6 +147,16 @@ describe('a database from before the core', () => {
     assert.deepEqual(inCode.prepare('SELECT * FROM members').all(), db.prepare('SELECT * FROM members').all());
     assert.deepEqual(schemaVersions(inCode), schemaVersions(db));
 
+    // An image's bytes say what the old tables did not. Nobody may forget to pass them.
+    const read: (string | undefined)[] = [];
+    const reading: AppSchema = {
+      ...withReshape('true'),
+      earlier: { ...withReshape('true').earlier!, reshape: (old, readUpload) => { read.push(readUpload('a.png')?.toString()); old.exec(reshape as string); } },
+    };
+    assert.throws(() => migrate(earlier(), reading), /pass `readUpload`/);
+    migrate(earlier(), reading, { readUpload: (name) => Buffer.from(`bytes of ${name}`) });
+    assert.deepEqual(read, ['bytes of a.png']);
+
     const broken = earlier();
     assert.throws(() => migrate(broken, withReshape('false')), /left 1 broken reference\(s\), the first in posts\. Nothing was changed\./);
     assert.deepEqual(broken.prepare('SELECT * FROM members').all(), [{ id: '1', nick: 'Ana' }]);
@@ -165,13 +175,13 @@ describe('a database from before the core', () => {
   it('gets one backup its own version can restore, however often the start is tried', async () => {
     const app: BackupDefinition = { ...NOTES, schema };
     // Neither version has the core's member tables, whose sessions a backup leaves out.
-    for (const from of [2, 3]) {
-      const config = notesConfig(path.join(dir, `from-${from}`));
+    for (const [from, table] of [[2, 'uploads'], [3, 'uploads'], [3, 'images']] as const) {
+      const config = notesConfig(path.join(dir, `from-${from}-${table}`));
       const db = openSqlite(config.databaseFile);
       runMigrations(db, single.slice(0, from));
       db.prepare("INSERT INTO sessions VALUES ('hash', 'then', 'later')").run();
-      // An uploads table of the app's own, without the core's columns: every stored file goes in.
-      db.exec("CREATE TABLE uploads (id TEXT, size INTEGER); INSERT INTO uploads VALUES ('one', 3)");
+      // A table of the app's own, without the core's columns or its name: every stored file goes in.
+      db.exec(`CREATE TABLE ${table} (id TEXT, size INTEGER); INSERT INTO ${table} VALUES ('one', 3)`);
       const upload = '3f2b8c1e-9d4a-4f6b-8a2c-1e5d7f9b0a3c.png';
       mkdirSync(config.uploadsDir, { recursive: true });
       writeFileSync(path.join(config.uploadsDir, upload), 'map');

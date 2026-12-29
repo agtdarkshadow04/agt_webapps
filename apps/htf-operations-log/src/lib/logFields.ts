@@ -101,9 +101,6 @@ export function splitNames(value: string): string[] {
 /** A name as matched across logs: trimmed, inner spaces collapsed, lowercased. */
 export const normalizeName = (name: string): string => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** A portal code: exactly 12 hexadecimal digits after trimming and uppercasing. */
-export const isPortalCode = (value: string): boolean => /^[0-9A-F]{12}$/.test(value.trim().toUpperCase());
-
 /** The largest planet index a portal code can carry (one hexadecimal digit). */
 export const MAX_PLANET_INDEX = 15;
 

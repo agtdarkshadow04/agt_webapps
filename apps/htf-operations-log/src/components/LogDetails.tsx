@@ -1,11 +1,11 @@
 import { safeHttpUrl } from '@agt/core/lib/urls';
+import { PortalAddress } from '@agt/core/ui/PortalAddress';
 import { portalCode } from '../lib/logFields';
 import type { NamePage } from '../lib/logSearch';
 import type { OperationsLog } from '../lib/logs';
 import { logPlaces } from '../lib/logView';
 import type { Translations } from '../translations';
 import { NameLinks } from './NameLinks';
-import { PortalAddress } from './PortalAddress';
 
 interface LogDetailsProps {
   t: Translations;

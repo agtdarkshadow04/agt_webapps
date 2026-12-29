@@ -44,10 +44,10 @@ export function insertUpload(db: Db, upload: Omit<UploadRecord, 'unusedSince' | 
 export const getUpload = (db: Db, id: string): UploadRecord | null =>
   (db.prepare(`SELECT ${COLUMNS} FROM uploads u WHERE u.id = ?`).get(id) as UploadRecord | undefined) ?? null;
 
-/** Whether the table of a database from before the core says what `UploadRecord` does. */
+/** Whether a database from before the core has this table, and it says what `UploadRecord` does. */
 export const readsUploads = (db: Db): boolean => {
   const columns = db.prepare("SELECT name FROM pragma_table_info('uploads')").pluck().all() as string[];
-  return columns.length === 0 || ['uploader_type', 'uploaded_by', 'size_bytes', 'unused_since'].every((name) => columns.includes(name));
+  return ['uploader_type', 'uploaded_by', 'size_bytes', 'unused_since'].every((name) => columns.includes(name));
 };
 
 /** Every upload (backups: each needs its file, BAK-3). */
