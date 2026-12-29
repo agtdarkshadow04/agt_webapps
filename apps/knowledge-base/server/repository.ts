@@ -116,16 +116,14 @@ export function listArticles(db: Db, { level, match, filters, sort: { sort, orde
 export const imagesShown = (db: Db, id: string, level: number): Set<string> => new Set((db.prepare(`SELECT DISTINCT image.value AS id
   FROM article_revisions r, json_each(r.images) image WHERE r.article_id = ? AND r.security_level <= ?`).all(id, level) as { id: string }[]).map((row) => row.id));
 
-/** After every write of an article: keeps its version, and records which images it and its earlier versions show. */
-function keepVersion(db: Db, id: string): Article {
-  const article = getArticle(db, id, 5)!;
-  const inText = uploadIdsInMarkdown(article.body);
-  const thumbnail = thumbnailIdOf(article);
-  const images = thumbnail === null || inText.includes(thumbnail) ? inText : [...inText, thumbnail];
-  db.prepare(`INSERT INTO article_revisions (article_id, version, title, body, thumbnail, images, tags, security_level, pinned, protected, verified,
-      revised_by, revised_by_name, created_at)
-    SELECT id, version, title, body, thumbnail, ?, ?, security_level, pinned, protected, verified, updated_by, updated_by_name, updated_at FROM articles WHERE id = ?`)
-    .run(JSON.stringify(images), JSON.stringify(article.tags.map((tag) => tag.id)), id);
+/** The images a version shows, in its text and as its thumbnail. */
+export function imagesOf(body: string, thumbnail: string | null): string[] {
+  const inText = uploadIdsInMarkdown(body);
+  return thumbnail === null || inText.includes(thumbnail) ? inText : [...inText, thumbnail];
+}
+
+/** Records which images an article (`images`) and its earlier versions show. */
+export function recordShownImages(db: Db, id: string, images: string[]): void {
   recordImageUses(db, { targetType: ARTICLE, targetId: id }, images);
   // An image that the article still shows needs no second entry: whoever reads its history reads the article too.
   const earlier = db.prepare(`SELECT DISTINCT image.value AS id FROM article_revisions r, json_each(r.images) image
@@ -134,6 +132,17 @@ function keepVersion(db: Db, id: string): Article {
     const ids = (earlier.all(id, level) as { id: string }[]).map((row) => row.id).filter((image) => !images.includes(image));
     recordImageUses(db, { targetType: HISTORY, targetId: historyTarget(id, level) }, ids);
   }
+}
+
+/** After every write of an article: keeps its version, and records which images it and its earlier versions show. */
+function keepVersion(db: Db, id: string): Article {
+  const article = getArticle(db, id, 5)!;
+  const images = imagesOf(article.body, thumbnailIdOf(article));
+  db.prepare(`INSERT INTO article_revisions (article_id, version, title, body, thumbnail, images, tags, security_level, pinned, protected, verified,
+      revised_by, revised_by_name, created_at)
+    SELECT id, version, title, body, thumbnail, ?, ?, security_level, pinned, protected, verified, updated_by, updated_by_name, updated_at FROM articles WHERE id = ?`)
+    .run(JSON.stringify(images), JSON.stringify(article.tags.map((tag) => tag.id)), id);
+  recordShownImages(db, id, images);
   return article;
 }
 
@@ -158,14 +167,14 @@ export function getVersion(db: Db, id: string, version: number, level: number): 
   return row ? { ...itemOf(row), current: row.current === 1 } : null;
 }
 
-const EXCERPT_LENGTH = 240;
+export const EXCERPT_LENGTH = 240;
 
-function indexWords(db: Db, id: string, { title, body }: Pick<ArticleInput, 'title' | 'body'>) {
+export function indexWords(db: Db, id: string, { title, body }: Pick<ArticleInput, 'title' | 'body'>) {
   db.prepare('DELETE FROM articles_fts WHERE article_id = ?').run(id);
   db.prepare('INSERT INTO articles_fts (article_id, title, body) VALUES (?, ?, ?)').run(id, title, body);
 }
 
-function setTags(db: Db, id: string, tagIds: string[]) {
+export function setTags(db: Db, id: string, tagIds: string[]) {
   db.prepare('DELETE FROM article_tags WHERE article_id = ?').run(id);
   const insert = db.prepare('INSERT INTO article_tags (article_id, tag_id, position) VALUES (?, ?, ?)');
   tagIds.forEach((tagId, position) => insert.run(id, tagId, position));
