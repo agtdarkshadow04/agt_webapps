@@ -2,6 +2,9 @@
 
 > **AI Disclosure:** This software was created using generative AI.
 
+> **Beta.** Version 2 is being tested. Live sites stay on [version 1](https://github.com/agtdarkshadow04/agt_dispatch) until
+> 2.0.0 is released. To test it, follow [A trial beside the live site](#a-trial-beside-the-live-site).
+
 AGT Dispatch is the community news feed of the Alliance of Galactic Travellers (AGT) in No Man's Sky: members write
 articles, Editors approve them, and readers see the news newest first, each article only at or below the reader's AGT
 security level.
@@ -123,6 +126,30 @@ Downgrading in place is not supported: when the newer version has migrated the d
 2. Set `AGT_DISPATCH_SETUP_PASSWORD` in `.env` again and rebuild and start the previous version: `docker compose up -d --build`.
 3. Create a temporary admin account at `/admin` (see [First run](#first-run)), then restore the backup under **Backup & restore → Restore** (see [Restore](#restore)). The restore brings back your data, settings and admin account.
 4. Remove `AGT_DISPATCH_SETUP_PASSWORD` from `.env` again and restart.
+
+### A trial beside the live site
+
+A trial has its own port, data and image, so the live site keeps running and is not touched. Don't follow the upgrade notes
+for it: they move the live data. It needs Docker Compose 2.24 or newer.
+
+1. Download a backup from the live site. Clone this repository and check out the version to test, as in
+   [Docker Compose](#docker-compose) above, with the two `cp` commands.
+2. In `.env`, set only `AGT_DISPATCH_SETUP_PASSWORD`. Without the other values the trial contacts neither AGT IAM nor Discord.
+3. In the `apps/dispatch` folder, start it:
+
+   ```bash
+   docker compose -p dispatch-trial -f docker-compose.yml -f trial.yml up -d --build
+   ```
+
+4. Open `http://localhost:8184/admin` in a **private window**. A normal one could sign you out of the live site if that runs on
+   the same computer. Create any Admin account, restore the backup in **Backup & restore**, and sign in with the Admin
+   account of the live site.
+5. For the next beta, download a backup of the trial, check out the new tag and repeat step 3: the data stays.
+6. When you are done, delete the trial with its data:
+
+   ```bash
+   docker compose -p dispatch-trial -f docker-compose.yml -f trial.yml down -v
+   ```
 
 ## First run
 

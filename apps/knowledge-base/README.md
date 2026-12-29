@@ -5,8 +5,9 @@
 The guides, procedures and field notes of the Alliance of Galactic Travellers. Members write them in Markdown, and each
 article is for readers at or above its security level.
 
-> **Not ready to install.** The Knowledge Base is moving into this suite. Until its version 4.0.0 is released, use
-> [the current one](https://github.com/agtdarkshadow04/agt_knowledge_base). [What has moved](docs/move.md) shows where we are.
+> **Beta.** Version 4 is being tested. Live sites stay on
+> [version 3](https://github.com/agtdarkshadow04/agt_knowledge_base) until 4.0.0 is released. To test with a copy of your
+> data, follow [Try it beside the old one](move/README.md#2-try-it-beside-the-old-one).
 
 It runs completely locally with **Docker Compose**: a Fastify server with a SQLite database serves the public pages and
 an admin dashboard. There are no cloud services and no third-party CDNs. The server makes no outbound requests, except
@@ -14,7 +15,15 @@ to AGT IAM while [AGT sign-in](#agt-sign-in) is on (off by default).
 
 ## Installation
 
-Requirements: Docker with the Compose plugin. In this folder:
+Requirements: Docker with the Compose plugin. Installations run released versions, never `main`. Replace
+`knowledge-base-vX.Y.Z` with one from the [releases page](https://github.com/agtdarkshadow04/agt_webapps/releases):
+
+```bash
+git clone https://github.com/agtdarkshadow04/agt_webapps.git
+cd agt_webapps
+git checkout knowledge-base-vX.Y.Z
+cd apps/knowledge-base
+```
 
 ```bash
 cp config.example.yaml config.yaml
@@ -65,6 +74,19 @@ cannot be changed in the dashboard. Secrets are in `.env` only.
 The dashboard's **Backup & restore** tab downloads everything (data, settings and images) as one ZIP file, and restores
 one. A backup holds password hashes: keep it private. Before every restore the app saves a backup of its own in
 `backups/` in the data directory.
+
+## Upgrading
+
+Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md), and download a backup. Then, in this folder:
+
+```bash
+git fetch --tags
+git checkout knowledge-base-vX.Y.Z
+docker compose up -d --build
+```
+
+An older version can't open the data of a newer one. To go back, check out the earlier tag, start it with an empty data
+volume and `AGT_KNOWLEDGE_BASE_SETUP_PASSWORD` set, create any Admin account and restore that backup.
 
 ## Coming from version 3
 

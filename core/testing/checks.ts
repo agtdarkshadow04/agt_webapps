@@ -49,8 +49,10 @@ function changelogSections(): Section[] {
 }
 
 const compare = (a: string, b: string) => {
-  const [pa, pb] = [a, b].map((version) => version.split('-')[0].split('.').map(Number));
-  return pa[0] - pb[0] || pa[1] - pb[1] || pa[2] - pb[2];
+  // A final version comes after its stages, and the stages' names are in alphabetical order.
+  const [pa, pb] = [a, b].map((version) => version.split(/[.-]/)).map(([major, minor, patch, stage = 'z', n = '0']) => ({ numbers: [major, minor, patch].map(Number), stage, n: Number(n) }));
+  return pa.numbers[0] - pb.numbers[0] || pa.numbers[1] - pb.numbers[1] || pa.numbers[2] - pb.numbers[2]
+    || Number(pa.stage > pb.stage) - Number(pa.stage < pb.stage) || pa.n - pb.n;
 };
 
 /** The app's version is the same everywhere, and `CHANGELOG.md` is in order (§21). */
@@ -87,11 +89,12 @@ export function checkVersions(createServer: CreateServer): void {
       });
     });
 
-    it('every major version has Upgrade notes, and only major versions do', () => {
+    it('every major version has Upgrade notes, a stage before one may have them, and no other version does', () => {
       for (const section of changelogSections()) {
         const [major, minor, patch] = section.version.split('-')[0].split('.').map(Number);
         const isMajor = major >= 1 && minor === 0 && patch === 0 && section.version !== '1.0.0';
         const hasNotes = section.groups.includes('Upgrade notes');
+        if (isMajor && section.version.includes('-')) continue;
         if (isMajor) assert.ok(hasNotes, `${section.version} is a major version without Upgrade notes`);
         else assert.ok(!hasNotes, `${section.version} is not a major version but has Upgrade notes`);
       }
