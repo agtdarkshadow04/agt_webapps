@@ -4,6 +4,8 @@ import { resolveTimeZone } from '@agt/core/lib/displaySettings';
 import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
+import { HeaderButton } from '@agt/core/ui/HeaderButton';
+import { HistoryIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -17,6 +19,7 @@ import { useMemberSession } from '@agt/core/ui/useMemberSession';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
 import { useView } from '@agt/core/ui/useView';
+import { BRAND } from './brand';
 import { LogList } from './components/LogList';
 import { LogPage } from './components/LogPage';
 import type { PublicSettings } from './lib/api';
@@ -42,6 +45,7 @@ function App() {
   const t = getTranslations(settings.locale);
   const { locale } = settings;
   const { offsetMinutes } = resolveTimeZone(settings.timeZone);
+  const historyAppUrl = safeHttpUrl(publicSettings.historyAppUrl);
   const iamUrl = safeHttpUrl(publicSettings.iam.url ?? '');
 
   useEffect(() => { document.title = publicSettings.siteTitle || t.productName; }, [publicSettings.siteTitle, t.productName]);
@@ -75,7 +79,7 @@ function App() {
       case 'log':
         return (
           <LogPage key={view.id} t={t} locale={locale} id={view.id} {...toolbar} onHome={openHome}
-            historyAppUrl={safeHttpUrl(publicSettings.historyAppUrl)} publicUrl={publicSettings.publicUrl} />
+            historyAppUrl={historyAppUrl} publicUrl={publicSettings.publicUrl} />
         );
       case 'login':
         return (
@@ -111,8 +115,9 @@ function App() {
   }
 
   return (
-    <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
+    <SiteFrame t={t} productName={t.productName} brand={BRAND} onHome={openHome} account={account} view={viewHref(view)}
       supportUrl={safeHttpUrl(publicSettings.supportUrl)} footerEntries={footer}
+      buttons={historyAppUrl && <HeaderButton icon={<HistoryIcon />} label={t.historyApp} href={historyAppUrl} />}
       settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
       dialogs={(
         <>

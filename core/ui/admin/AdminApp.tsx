@@ -170,7 +170,7 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
     <AdminContext.Provider value={context}>
       <div className="app-shell">
         <a className="skip-link" href="#main-content">{pt.skipToContent}</a>
-        <HeaderFrame t={pt} productName={productName} onHome={openSite}>
+        <HeaderFrame t={pt} productName={productName} brand={definition.brand} onHome={openSite}>
           {phase.kind === 'dashboard' && unseen > 0 && shown !== 'serverLog' && (
             <HeaderButton icon={<AlertIcon />} label={formatTranslation(t.unseenServerLog, { count: unseen })} count={unseen}
               onClick={() => setShown('serverLog')} />

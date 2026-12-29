@@ -7,6 +7,7 @@ import type { FieldError } from '../../lib/errors';
 import type { ImageUse } from '../../lib/imageApi';
 import type { AdminMember, MemberRole } from '../../lib/members';
 import type { CoreTranslations, Locale } from '../../lib/translations';
+import type { Brand } from '../SiteHeader';
 
 /** One of an app's own tabs. */
 export interface AdminTab<T extends CoreAdminTranslations> {
@@ -55,6 +56,8 @@ export interface AdminDefinition<T extends CoreAdminTranslations = CoreAdminTran
   /** The app's package name, such as `agt-example`: its variables and downloaded files are named after it. */
   slug: string;
   productName: (pt: P) => string;
+  /** The header's name and logo, as on the public pages. */
+  brand?: Brand;
   /** The environment variable of the setup password (AUTH-5). */
   setupPasswordVariable: string;
   /** The display settings, which the public pages share. */

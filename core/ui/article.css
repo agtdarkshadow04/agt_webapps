@@ -389,7 +389,7 @@
 
 .diff-lines del {
   color: #ff8b86;
-  background: rgba(255, 5, 0, 0.12);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 .diff-lines ins {

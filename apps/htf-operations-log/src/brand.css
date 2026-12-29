@@ -1,0 +1,6 @@
+/* The HTF's accents in the place of the AGT's (deviations.json). Every other colour is the core's. */
+:root {
+  --agt-orange: #4fd1c5;     /* 10.6:1 on the page */
+  --agt-red-orange: #0f766e; /* white text on it is 5.5:1 */
+  --agt-red: #2dd4bf;
+}

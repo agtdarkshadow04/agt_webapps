@@ -1,4 +1,5 @@
 @import '@agt/core/ui/styles.css';
+@import './brand.css';
 
 /* The app's own rules only: the look every app shares is the core's, and nothing here changes it. */
 

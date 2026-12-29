@@ -297,7 +297,7 @@
 }
 
 .search-field input[aria-invalid='true'] {
-  border-color: var(--agt-red);
+  border-color: var(--danger);
 }
 
 .search-field-icon {

@@ -54,6 +54,11 @@ describe('the shared look', () => {
     for (const file of appStyles) {
       const css = read(file);
       assert.doesNotMatch(css, /@font-face/, `${file} declares a font`);
+      if (path.basename(file) === 'brand.css') {
+        assert.match(css.trim(), /^:root \{\s*(--agt-(orange|red-orange|red): #[0-9a-f]{6};\s*){3}\}$/, `${file} sets the three accents, and nothing else`);
+        assert.match(readFileSync(path.join(path.dirname(file), '../deviations.json'), 'utf8'), /accent colours/, `${file} is a deviation to write down`);
+        continue;
+      }
       for (const [, name] of css.matchAll(/(--[\w-]+)\s*:/g)) assert.ok(!tokens.has(name), `${file} redefines ${name}`);
       for (const name of classesIn(css)) assert.ok(!frame.has(name), `${file} restyles .${name}, which is the core's`);
     }

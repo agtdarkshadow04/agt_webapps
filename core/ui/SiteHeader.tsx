@@ -18,6 +18,8 @@ export type HeaderAccount =
 export interface SiteHeaderProps {
   t: CoreTranslations;
   productName: string;
+  /** Left out by an app under the AGT's own name. */
+  brand?: Brand;
   /** Opens the front page in place. */
   onHome: () => void;
   /** The app's own `HeaderButton`s, before the standard ones. */
@@ -45,9 +47,13 @@ function AccountButton({ t, account }: { t: CoreTranslations; account: SignedIn 
   );
 }
 
+/** The name and the logo in the header, of an app that is not under the AGT's own. */
+export interface Brand { name: string; logo: string }
+
 interface HeaderFrameProps {
   t: CoreTranslations;
   productName: string;
+  brand?: Brand;
   /** Opens the front page. */
   onHome: () => void;
   /** The row of buttons on the right. */
@@ -55,7 +61,7 @@ interface HeaderFrameProps {
 }
 
 /** The header with the brand, which links home, a row of buttons, and the page's messages directly below. */
-export function HeaderFrame({ t, productName, onHome, children }: HeaderFrameProps) {
+export function HeaderFrame({ t, productName, brand, onHome, children }: HeaderFrameProps) {
   const headerRef = useRef<HTMLElement>(null);
   // `--header-height` places what stays below the header while the page scrolls: it wraps and grows with the text size.
   useEffect(() => {
@@ -71,9 +77,9 @@ export function HeaderFrame({ t, productName, onHome, children }: HeaderFramePro
     <header className="site-header" ref={headerRef}>
       <div className="header-content">
         <NavLink className="brand-lockup" href="/" onNavigate={onHome}>
-          <img className="agt-emblem" src="/AgtOfficialLogo.webp" alt="" aria-hidden="true" />
+          <img className="agt-emblem" src={brand?.logo ?? '/AgtOfficialLogo.webp'} alt="" aria-hidden="true" />
           <span className="brand-text">
-            <span className="brand-name">{t.brandName}</span>
+            <span className="brand-name">{brand?.name ?? t.brandName}</span>
             <span className="product-name">{productName}</span>
             <span className="sr-only">{t.homeLink}</span>
           </span>
@@ -90,9 +96,9 @@ export function HeaderFrame({ t, productName, onHome, children }: HeaderFramePro
  * The header of every public page: the app's own buttons first, and always last Account, Bug report and Settings, in
  * this order.
  */
-export function SiteHeader({ t, productName, onHome, buttons, account, supportUrl, settings }: SiteHeaderProps) {
+export function SiteHeader({ t, productName, brand, onHome, buttons, account, supportUrl, settings }: SiteHeaderProps) {
   return (
-    <HeaderFrame t={t} productName={productName} onHome={onHome}>
+    <HeaderFrame t={t} productName={productName} brand={brand} onHome={onHome}>
       {buttons}
       {account && ('name' in account ? (
         <AccountButton t={t} account={account} />

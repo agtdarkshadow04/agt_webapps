@@ -21,7 +21,7 @@ a {
 .eyebrow {
   margin: 0;
   text-transform: uppercase;
-  color: rgba(255, 180, 81, 0.67);
+  color: color-mix(in srgb, var(--agt-orange) 67%, transparent);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.62rem;
   font-weight: 800;

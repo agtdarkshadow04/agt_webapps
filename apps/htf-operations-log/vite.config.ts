@@ -8,6 +8,8 @@ export default defineConfig({
   publicDir: resolve(import.meta.dirname, '../../core/public'),
   build: {
     outDir: 'dist',
+    // An inlined icon would be a data: address, which the security policy refuses.
+    assetsInlineLimit: 0,
     sourcemap: true,
     rolldownOptions: {
       input: {
