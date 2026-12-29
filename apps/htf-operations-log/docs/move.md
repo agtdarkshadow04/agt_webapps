@@ -20,7 +20,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Archive | Every published log as a card, the newest start date first | Yes |
 | A log's page | Dates with the AGT stardate, places, coordinates, portal glyphs, names, links, and up to three images with caption and credit | Yes. The names lead to their pages in step 2 |
 | Published CSV | Byte for byte what the HTF's sheet published, for the AGT History App. Uploaded images have absolute addresses | Yes |
-| AGT History App | Links in the header, the archive and every log | On every log. The others: see below |
+| AGT History App | Links in the header, the archive and every log | In the header and on every log |
 | Footer | CSV, HTF website, who maintains the archive | Yes |
 | Search and filters | Words, dates, significance, event type, places, names, in the address | Step 2 |
 | Travellers and civilizations | A page for each name, with its record | Step 2 |
@@ -34,7 +34,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Images | PNG, JPEG, WebP and GIF up to 10 MB. Until a log is published, only its author, Archivists and the Admin see its images | Seeing them, My images and the dashboard's Images tab. Uploading in step 3 |
 | Discord | Announces a log when it is first published | Step 4. What 1.x announced is kept, so nothing is announced twice |
 | Members | Local and AGT accounts | Yes, with Remember me and signing out everywhere |
-| Dashboard | Operations logs, Members, Settings, Server log, Audit log, Import, Backup & restore, Account | All but Operations logs (step 4) and Import (see below) |
+| Dashboard | Operations logs, Members, Settings, Server log, Audit log, Import, Backup & restore, Account | All but Operations logs (step 4). Import does not move in |
 
 ## What changes on purpose
 
@@ -42,11 +42,6 @@ current app keeps running, untouched, until the maintainer switches. This file g
   names where it must.
 - A log's text stays plain text, without the suite's Markdown editor: the CSV gives it to the AGT History App as it is.
 - The installation without Docker is gone, as in every app of the suite.
-
-## Open questions
-
-| Question | Recommendation | Until it is decided |
-| --- | --- | --- |
-| Does the app keep the HTF's teal colours and its logo? | Yes, as this app's one documented, permanent deviation. The core would let an app name its logo and accent colours, and everything else stays shared | The standard AGT look |
-| Does the import of the HTF's sheet move in? | No. The archive has been imported, and members write logs in the app | Not here |
-| Does the History App keep its link in the header and its panel above the archive? | A header button, but no panel: it fits the shared header, and the log's page has the link too | Only on every log |
+- The import of the HTF's sheet is gone: the archive has been imported, and members write logs in the app.
+- The AGT History App has a button in the header, without the panel above the archive.
+- The HTF keeps its logo, name and teal colours. Everything else looks like the other AGT apps, without 1.x's magenta details.

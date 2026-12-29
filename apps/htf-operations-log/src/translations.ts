@@ -4,7 +4,7 @@ import { CORE_TRANSLATIONS } from '@agt/core/lib/translations';
 import type { Locale } from '@agt/core/lib/translations';
 
 /** Names that are the same in every language. */
-const COMMON = { productName: 'HTF Operations Log' } as const;
+const COMMON = { productName: 'HTF Operations Log', historyApp: 'AGT History App' } as const;
 
 // The core's and the libraries' strings come last in every table, so the compiler refuses a string here that replaces one.
 const english = {

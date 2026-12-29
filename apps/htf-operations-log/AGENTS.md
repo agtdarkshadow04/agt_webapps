@@ -39,4 +39,4 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
 
 ## Deviations
 
-None from the shared look or behaviour. Each one would be in [`deviations.json`](deviations.json).
+The HTF's logo, name and three accent colours (`src/brand.ts`, `src/brand.css`), written down in [`deviations.json`](deviations.json). Nothing else differs.

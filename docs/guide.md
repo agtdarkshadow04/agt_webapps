@@ -206,7 +206,8 @@ the app:
 here** and **Deviations**. It never repeats this guide or what the core does. Details go in files in the app's `docs/`.
 
 `deviations.json` lists where the app differs from the shared look or behaviour, and is `[]` if it does not. An entry says
-`what` differs, `why`, and whether it is `permanent`; one that is not names the `issue` that ends it.
+`what` differs, `why`, and whether it is `permanent`; one that is not names the `issue` that ends it. An app of another
+organization may show its name and logo in the header (`brand`), and set the three accent colours in `src/brand.css` ✓.
 
 The README is for the people who run the app. It starts with the line about AI (`> **AI Disclosure:** This software was created
 using generative AI.`), what the app is, and what it never does (cloud, CDNs, outbound requests). Then, in this order, what

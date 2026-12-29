@@ -30,6 +30,10 @@ test.describe.serial('the archive', () => {
 
   test('lists the published logs, the newest first, a page at a time', async ({ page }) => {
     await page.goto('/');
+    const header = page.getByRole('banner');
+    await expect(header).toContainText('Hyades Travellers Foundation');
+    await expect(header.locator('img')).toHaveJSProperty('naturalWidth', 256);
+    await expect(header.getByRole('link', { name: 'AGT History App' })).toHaveAttribute('href', 'https://history.nms-agt.com/');
     const cards = page.locator('.card');
     await expect(cards).toHaveCount(24);
     await expect(page.getByText('Logs: 26')).toBeVisible();

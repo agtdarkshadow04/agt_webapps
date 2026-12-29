@@ -21,7 +21,7 @@
   border: 2px solid var(--agt-red);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: 0 0 60px rgba(255, 5, 0, 0.24), 0 30px 80px rgba(0, 0, 0, 0.78);
+  box-shadow: 0 0 60px color-mix(in srgb, var(--agt-red) 24%, transparent), 0 30px 80px rgba(0, 0, 0, 0.78);
   animation: dialog-in 0.16s ease-out;
 }
 
@@ -136,7 +136,7 @@
   min-height: 2.75rem;
   padding: 0 0.8rem;
   color: #fff;
-  border: 1px solid rgba(255, 5, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--agt-red) 35%, transparent);
   border-radius: var(--radius-sm);
   background: rgba(0, 0, 0, 0.42);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -150,7 +150,7 @@
 
 .settings-field select:focus-visible {
   border-color: var(--agt-red);
-  outline: 2px solid rgba(255, 5, 0, 0.32);
+  outline: 2px solid color-mix(in srgb, var(--agt-red) 32%, transparent);
   outline-offset: 2px;
 }
 

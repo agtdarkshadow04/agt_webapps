@@ -392,7 +392,7 @@
   font-size: 0.875rem;
 }
 .import-problems {
-  color: var(--agt-red);
+  color: var(--danger);
 }
 
 /* Discovery (#10): search, author pages and statistics. */
@@ -518,7 +518,7 @@
   background: rgba(255, 255, 255, 0.025);
 }
 .article-table tr.selected-row td {
-  background: rgba(255, 180, 81, 0.08);
+  background: color-mix(in srgb, var(--agt-orange) 8%, transparent);
 }
 .list-table td {
   vertical-align: middle;

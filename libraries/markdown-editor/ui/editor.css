@@ -44,7 +44,7 @@
   min-height: 0;
   padding: 1rem;
   flex: 1;
-  border: 1px solid rgba(255, 5, 0, 0.3);
+  border: 1px solid color-mix(in srgb, var(--agt-red) 30%, transparent);
   border-radius: 0.7rem;
   color: var(--text);
   background: var(--surface);
@@ -57,11 +57,11 @@
 .markdown-editor-text textarea:focus {
   border-color: var(--agt-red);
   outline: none;
-  box-shadow: 0 0 15px rgba(255, 5, 0, 0.16);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--agt-red) 16%, transparent);
 }
 
 .markdown-editor-text textarea[aria-invalid='true'] {
-  border-color: var(--agt-red);
+  border-color: var(--danger);
 }
 
 .markdown-editor-preview {

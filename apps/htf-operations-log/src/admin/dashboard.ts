@@ -1,5 +1,6 @@
 import type { AdminDefinition } from '@agt/core/ui/admin/context';
 import { agtAccountsAdmin, agtSignInSettingNotes } from '@agt/agt-sign-in/ui/agtSignInAdmin';
+import { BRAND } from '../brand';
 import { MEMBER_ROLES } from '../lib/api';
 import { settingsStore } from '../lib/settings';
 import type { AppSettings } from '../lib/settings';
@@ -12,6 +13,7 @@ import type { AdminTranslations } from './i18n';
 export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSettings> = {
   slug: 'agt-htf-operations-log',
   productName: (pt) => pt.productName,
+  brand: BRAND,
   setupPasswordVariable: 'AGT_HTF_OPERATIONS_LOG_SETUP_PASSWORD',
   settingsStore,
   strings: getAdminTranslations,

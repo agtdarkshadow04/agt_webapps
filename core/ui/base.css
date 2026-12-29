@@ -1,19 +1,19 @@
 /*
  * The AGT look every app shares: the tokens, the fonts, the page background and the shared parts such as buttons,
  * fields, dialogs and notes. An app imports it first and only adds to it: it never redefines a token
- * (core/test/look.test.ts).
+ * (core/test/look.test.ts). An app of another organization may set the three accents, `--agt-*`, in its `src/brand.css`.
  */
 
 :root {
   color-scheme: dark;
   font-family: 'NMS Futura', Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #ffb451;
+  color: var(--agt-orange);
   background: #0a0a0a;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --agt-orange: #ffb451;      /* primary text accent, links, focus ring */
   --agt-red-orange: #cb4c2b;  /* primary buttons, scrollbar; white text on it is 4.56:1 */
-  --agt-red: #ff0500;         /* borders of primary/selected elements, danger */
+  --agt-red: #ff0500;         /* borders of primary/selected elements */
   --bg: #0a0a0a;              /* page background */
   --surface: #111111;         /* panels, cards */
   --surface-raised: #161616;  /* headers, buttons, inputs */
@@ -21,11 +21,12 @@
   --heading: #fff;            /* headings, field values, emphasized text */
   --text: #f7f3ee;            /* body text */
   --muted: #a39c93;           /* secondary text, help text */
-  --footer-bg: #ffb451;       /* the AGT Links bar */
+  --footer-bg: var(--agt-orange); /* the AGT Links bar */
   --footer-text: #050505;     /* text on it: 11.55:1 */
-  --line: rgba(255, 5, 0, 0.22);        /* default borders */
-  --line-strong: rgba(255, 5, 0, 0.55); /* emphasized borders, button borders */
+  --line: color-mix(in srgb, var(--agt-red) 22%, transparent);        /* default borders */
+  --line-strong: color-mix(in srgb, var(--agt-red) 55%, transparent); /* emphasized borders, button borders */
   --line-soft: rgba(247, 243, 238, 0.14); /* neutral lines: action bars, menus */
+  --danger: #ff0500;          /* borders of what is wrong or dangerous */
   --error-text: #ff6b5e;      /* errors and dangerous actions as text */
   --notice-text: #ffcc66;     /* warnings, and what waits for someone */
   --success-text: #7bdba8;    /* confirmations, and what is published or on */
@@ -76,8 +77,8 @@ body {
   min-width: 300px;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 8% 12%, rgba(226, 85, 48, 0.1), transparent 24rem),
-    radial-gradient(circle at 91% 32%, rgba(255, 180, 81, 0.045), transparent 28rem),
+    radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--agt-red-orange) 11%, transparent), transparent 24rem),
+    radial-gradient(circle at 91% 32%, color-mix(in srgb, var(--agt-orange) 4.5%, transparent), transparent 28rem),
     var(--bg);
 }
 
@@ -86,8 +87,8 @@ body::before {
   inset: 0;
   z-index: -1;
   background-image:
-    linear-gradient(rgba(255, 180, 81, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 180, 81, 0.018) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--agt-orange) 1.8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--agt-orange) 1.8%, transparent) 1px, transparent 1px);
   background-size: 40px 40px;
   content: '';
   mask-image: linear-gradient(to bottom, black, transparent 80%);
@@ -159,8 +160,8 @@ summary:focus-visible {
 .button:hover:not(:disabled) {
   color: #fff;
   border-color: var(--agt-red);
-  background: rgba(255, 5, 0, 0.12);
-  box-shadow: 0 0 16px rgba(255, 5, 0, 0.1);
+  background: color-mix(in srgb, var(--agt-red) 12%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--agt-red) 10%, transparent);
 }
 
 .button:active:not(:disabled) {
@@ -202,7 +203,7 @@ summary:focus-visible {
 }
 
 .field > span {
-  color: rgba(255, 180, 81, 0.72);
+  color: color-mix(in srgb, var(--agt-orange) 72%, transparent);
   font-size: 0.58rem;
   font-weight: 900;
   letter-spacing: 0.14em;
@@ -214,7 +215,7 @@ summary:focus-visible {
 .field select {
   width: 100%;
   min-height: 2.75rem;
-  border: 1px solid rgba(255, 5, 0, 0.3);
+  border: 1px solid color-mix(in srgb, var(--agt-red) 30%, transparent);
   border-radius: var(--radius-sm);
   color: #fff;
   background: rgba(0, 0, 0, 0.42);
@@ -236,7 +237,7 @@ summary:focus-visible {
 .field select:focus {
   border-color: var(--agt-red);
   outline: none;
-  box-shadow: 0 0 15px rgba(255, 5, 0, 0.16);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--agt-red) 16%, transparent);
 }
 
 .field select option {
@@ -285,7 +286,7 @@ summary:focus-visible {
 .field textarea {
   width: 100%;
   padding: 0.7rem 0.8rem;
-  border: 1px solid rgba(255, 5, 0, 0.3);
+  border: 1px solid color-mix(in srgb, var(--agt-red) 30%, transparent);
   border-radius: var(--radius-sm);
   color: #fff;
   background: rgba(0, 0, 0, 0.42);
@@ -298,7 +299,7 @@ summary:focus-visible {
 .field textarea:focus {
   border-color: var(--agt-red);
   outline: none;
-  box-shadow: 0 0 15px rgba(255, 5, 0, 0.16);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--agt-red) 16%, transparent);
 }
 
 .field input[type='file'] {
@@ -306,7 +307,7 @@ summary:focus-visible {
 }
 
 .field [aria-invalid='true'] {
-  border-color: var(--agt-red);
+  border-color: var(--danger);
 }
 
 .field-help {
@@ -345,14 +346,14 @@ summary:focus-visible {
 }
 
 .admin-notice.danger {
-  border-color: var(--line-strong);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
   color: var(--error-text);
-  background: rgba(255, 5, 0, 0.08);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 /* A destructive action: a red border and red text. */
 .button.danger {
-  border-color: var(--agt-red);
+  border-color: var(--danger);
   color: var(--error-text);
 }
 

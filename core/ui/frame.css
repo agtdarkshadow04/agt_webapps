@@ -48,7 +48,7 @@
 .header-divider {
   height: 1px;
   background: var(--agt-red);
-  box-shadow: 0 0 12px rgba(255, 5, 0, 0.42);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--agt-red) 42%, transparent);
 }
 
 .brand-lockup {
@@ -81,7 +81,7 @@ a.brand-lockup {
   height: 2.8rem;
   flex: 0 0 auto;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px rgba(255, 5, 0, 0.32));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--agt-red) 32%, transparent));
 }
 
 .brand-name {
@@ -99,7 +99,7 @@ a.brand-lockup {
 .product-name {
   margin: 0.18rem 0 0;
   overflow: hidden;
-  color: rgba(255, 180, 81, 0.72);
+  color: color-mix(in srgb, var(--agt-orange) 72%, transparent);
   font-size: 0.55rem;
   font-weight: 800;
   letter-spacing: 0.28em;
