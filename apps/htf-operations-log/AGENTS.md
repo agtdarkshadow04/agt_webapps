@@ -2,7 +2,7 @@
 
 Read the suite's [`AGENTS.md`](../../AGENTS.md) and its [guide](../../docs/guide.md) first: their rules hold here. This file has only what is the app's own.
 
-The app: the operations logs of the HTF, which Travellers write, Archivists review and everyone reads. A log is plain text, because its CSV is what the AGT History App reads. It is moving in from [its former repository](https://github.com/agtdarkshadow04/agt_htf_operations_log): [`docs/move.md`](docs/move.md) says what is here. Port **8083**, variables `AGT_HTF_OPERATIONS_LOG_*`.
+The app: the operations logs of the HTF, which Travellers write, Archivists review and everyone reads. A log is plain text, because its CSV is what the AGT History App reads. Version 1 is in [its former repository](https://github.com/agtdarkshadow04/agt_htf_operations_log). Port **8083**, variables `AGT_HTF_OPERATIONS_LOG_*`.
 
 ## Where things live
 
