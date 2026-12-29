@@ -6,7 +6,16 @@ import type { Database as SqliteDatabase } from 'better-sqlite3';
 
 export type Db = SqliteDatabase;
 
-export interface Migration { version: number; name: string; sql: string }
+export interface Migration {
+  version: number;
+  name: string;
+  sql: string;
+  /**
+   * For one that puts a rebuilt table in the place of one that others refer to: dropping the old table must not touch
+   * their rows. Every reference is checked before it is kept.
+   */
+  foreignKeysOff?: boolean;
+}
 
 export function schemaVersion(db: Db): number {
   return db.pragma('user_version', { simple: true }) as number;
@@ -14,6 +23,35 @@ export function schemaVersion(db: Db): number {
 
 /** Called for every migration applied, so the server log can record it. */
 export type OnMigration = (migration: Migration) => void;
+
+/** Runs `work` without foreign keys, whose rules SQLite would apply to the rows of a dropped table. */
+export function withoutForeignKeys(db: Db, work: () => void): void {
+  // SQLite ignores this setting inside a transaction, so `work` starts its own.
+  const before = db.pragma('foreign_keys', { simple: true }) as number;
+  db.pragma('foreign_keys = OFF');
+  try {
+    work();
+  } finally {
+    db.pragma(`foreign_keys = ${before}`);
+  }
+}
+
+/** Throws, inside the transaction of a change made without foreign keys, if a row refers to one that is gone. */
+export function checkReferences(db: Db): void {
+  const broken = db.pragma('foreign_key_check') as { table: string }[];
+  if (broken.length > 0) throw new Error(`The upgrade left ${broken.length} broken reference(s), the first in ${broken[0].table}. Nothing was changed.`);
+}
+
+/** Runs one migration, and `record` to note its number, in one transaction. */
+export function applyMigration(db: Db, migration: Migration, record: () => void): void {
+  const run = db.transaction(() => {
+    db.exec(migration.sql);
+    if (migration.foreignKeysOff) checkReferences(db);
+    record();
+  });
+  if (migration.foreignKeysOff) withoutForeignKeys(db, run);
+  else run();
+}
 
 /** Runs pending migrations, each in its own transaction, and records the version in `PRAGMA user_version`. */
 export function runMigrations(db: Db, migrations: Migration[], onApplied?: OnMigration, label = 'Database'): number {
@@ -24,10 +62,7 @@ export function runMigrations(db: Db, migrations: Migration[], onApplied?: OnMig
   }
   for (const migration of migrations) {
     if (migration.version <= current) continue;
-    db.transaction(() => {
-      db.exec(migration.sql);
-      db.pragma(`user_version = ${migration.version}`);
-    })();
+    applyMigration(db, migration, () => db.pragma(`user_version = ${migration.version}`));
     onApplied?.(migration);
   }
   return schemaVersion(db);

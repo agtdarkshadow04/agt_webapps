@@ -27,6 +27,30 @@ describe('SQLite migrations', () => {
     db.close();
   });
 
+  it('can rebuild a table that others refer to', () => {
+    const rebuild = (keep: string): Migration => ({
+      version: 2, name: '0002_rebuild', foreignKeysOff: true,
+      sql: `CREATE TABLE new_people (id TEXT PRIMARY KEY, role TEXT) STRICT; INSERT INTO new_people SELECT id, 'Writer' FROM people WHERE ${keep};
+        DROP TABLE people; ALTER TABLE new_people RENAME TO people;`,
+    });
+    const people: Migration = {
+      version: 1, name: '0001_people',
+      sql: `CREATE TABLE people (id TEXT PRIMARY KEY) STRICT; CREATE TABLE posts (author TEXT REFERENCES people (id) ON DELETE SET NULL) STRICT;
+        INSERT INTO people VALUES ('1'); INSERT INTO posts VALUES ('1');`,
+    };
+    const db = openSqlite(':memory:');
+    runMigrations(db, [people, rebuild('true')]);
+    assert.deepEqual(db.prepare('SELECT author, role FROM posts JOIN people ON people.id = author').get(), { author: '1', role: 'Writer' });
+    assert.equal(db.pragma('foreign_keys', { simple: true }), 1, 'foreign keys are checked again');
+    db.close();
+
+    const broken = openSqlite(':memory:');
+    assert.throws(() => runMigrations(broken, [people, rebuild('false')]), /left 1 broken reference\(s\), the first in posts\. Nothing was changed\./);
+    assert.equal(schemaVersion(broken), 1);
+    assert.equal(broken.pragma('foreign_keys', { simple: true }), 1);
+    broken.close();
+  });
+
   it('refuses a newer schema', () => {
     const db = openSqlite(':memory:');
     db.pragma('user_version = 3');

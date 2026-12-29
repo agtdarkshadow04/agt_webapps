@@ -3,7 +3,7 @@ import { formatTranslation } from '../lib/translations';
 import type { CoreTranslations } from '../lib/translations';
 import { ChevronDownIcon, ChevronUpIcon } from './Icons';
 
-/** One of the app's own entries after the AGT links: an address of the app, or a button that opens a dialog. */
+/** One of the app's own entries after the AGT links: an address of the app, one of another site (it opens a new tab), or a button that opens a dialog. */
 export type FooterEntry =
   | { label: string; href: string; /** The media type of a feed. */ type?: string }
   | { label: string; dialog: { id: string; open: boolean }; onClick: () => void };
@@ -82,7 +82,9 @@ export function SiteFooter({ t, supportUrl, entries = [], view }: SiteFooterProp
             {entries.map((entry) => (
               <Fragment key={entry.label}>
                 {separator}
-                {'href' in entry ? <a href={entry.href} type={entry.type}>{entry.label}</a> : (
+                {'href' in entry ? (
+                  <a href={entry.href} type={entry.type} {...(/^https?:/.test(entry.href) && { target: '_blank', rel: 'noopener noreferrer' })}>{entry.label}</a>
+                ) : (
                   <button className="footer-link-button" type="button" onClick={entry.onClick} aria-haspopup="dialog"
                     aria-expanded={entry.dialog.open} aria-controls={entry.dialog.id}>{entry.label}</button>
                 )}

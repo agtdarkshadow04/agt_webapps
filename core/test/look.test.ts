@@ -24,9 +24,9 @@ const base = read('ui/base.css');
 const tokens = new Set([...base.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((match) => match[1]));
 /** Names an app may use in its own selectors too. */
 const general = new Set(['icon', 'is-open', 'button', 'button-primary', 'danger', 'field', 'field-help', 'error-note']);
-/** The classes of the page, the frame, the dialogs, the actions, the messages, the chips, the reading page, the members, the images, the dashboard and the Markdown editor, without the general names. */
+/** The classes of the page, the frame, the dialogs, the actions, the messages, the chips, the reading page, the cards, the members, the images, the dashboard and the Markdown editor, without the general names. */
 const frame = new Set([...classesIn(read('ui/page.css')), ...classesIn(read('ui/frame.css')), ...classesIn(read('ui/dialog.css')), ...classesIn(read('ui/actions.css')),
-  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/members.css')), ...classesIn(read('ui/images.css')), ...classesIn(read('ui/admin/admin.css')),
+  ...classesIn(read('ui/messages.css')), ...classesIn(read('ui/article.css')), ...classesIn(read('ui/cards.css')), ...classesIn(read('ui/members.css')), ...classesIn(read('ui/images.css')), ...classesIn(read('ui/admin/admin.css')),
   ...classesIn(read('../libraries/markdown-editor/ui/editor.css'))]
   .filter((name) => !general.has(name)));
 

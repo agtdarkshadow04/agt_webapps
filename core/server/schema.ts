@@ -9,7 +9,7 @@
 import coreTables from './migrations/core/0001_initial.sql';
 import memberTables from './migrations/core/0002_members.sql';
 import imageTables from './migrations/core/0003_images.sql';
-import { openSqlite, runMigrations, schemaVersion } from './sqlite';
+import { applyMigration, checkReferences, openSqlite, runMigrations, schemaVersion, withoutForeignKeys } from './sqlite';
 import type { Db, Migration } from './sqlite';
 
 /** The tables of a library, such as AGT sign-in, that an app uses. */
@@ -37,8 +37,9 @@ export interface AppSchema {
     /**
      * Moves the data of that list's last version into the tables the separate lists would have made. It runs once,
      * after the list, with foreign keys off, so it can put another table in the place of one that others refer to.
+     * SQL, or a function where SQL is not enough.
      */
-    reshape?: string;
+    reshape?: string | ((db: Db) => void);
   };
 }
 
@@ -116,31 +117,21 @@ export function migrate(db: Db, app: AppSchema, onApplied?: OnOwnedMigration, co
     if (earlier) runMigrations(db, earlier.migrations, (migration) => onApplied?.({ ...migration, owner: 'app' }));
     const separate = db.transaction(() => {
       if (earlier?.reshape) {
-        db.exec(earlier.reshape);
-        const broken = db.pragma('foreign_key_check') as { table: string }[];
-        if (broken.length > 0) throw new Error(`The upgrade left ${broken.length} broken reference(s), the first in ${broken[0].table}. Nothing was changed.`);
+        if (typeof earlier.reshape === 'string') db.exec(earlier.reshape);
+        else earlier.reshape(db);
+        checkReferences(db);
       }
       db.exec('CREATE TABLE schema_owners (owner TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL) STRICT');
       for (const [owner] of lists(app, core)) setVersion(db, owner, earlier?.versions[owner] ?? 0);
       db.pragma(`user_version = ${SEPARATE_LISTS}`);
     });
-    // SQLite ignores this setting inside a transaction.
-    const foreignKeys = db.pragma('foreign_keys', { simple: true }) as number;
-    db.pragma('foreign_keys = OFF');
-    try {
-      separate();
-    } finally {
-      db.pragma(`foreign_keys = ${foreignKeys}`);
-    }
+    withoutForeignKeys(db, separate);
   }
   const reached = schemaVersions(db);
   for (const [owner, migrations] of lists(app, core)) {
     for (const migration of migrations) {
       if (migration.version <= (reached[owner] ?? 0)) continue;
-      db.transaction(() => {
-        db.exec(migration.sql);
-        setVersion(db, owner, migration.version);
-      })();
+      applyMigration(db, migration, () => setVersion(db, owner, migration.version));
       onApplied?.({ ...migration, owner });
     }
   }

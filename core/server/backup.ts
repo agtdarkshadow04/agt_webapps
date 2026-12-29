@@ -14,7 +14,7 @@ import { syncDirectories, syncFile } from './durable';
 import type { ImageLinks } from './images';
 import { parseStoredHash } from './passwords';
 import { getAdmin } from './repository/admin';
-import { deleteUploadRows, storedUploads } from './repository/uploads';
+import { deleteUploadRows, readsUploads, storedUploads } from './repository/uploads';
 import type { UploadRecord } from './repository/uploads';
 import type { AppSettings } from './settings';
 import { earlierVersion, expectedTables, migrate, schemaVersions, unsupportedSchema } from './schema';
@@ -187,7 +187,7 @@ export async function createBackup(
       const absent = missingTables(snapshotDb, SESSION_TABLES);
       for (const table of SESSION_TABLES) if (!absent.includes(table)) snapshotDb.prepare(`DELETE FROM ${table}`).run();
       // A database from before the app recorded uploads the way it does now: every stored file goes in.
-      const readable = earlier === null || earlier === app.schema.earlier?.migrations.at(-1)?.version;
+      const readable = earlier === null || (earlier === app.schema.earlier?.migrations.at(-1)?.version && readsUploads(snapshotDb));
       const missing = readable ? dropMissingUploads(app, snapshotDb, context.config.uploadsDir) : [];
       if (missing.length > 0) {
         context.logs.writeServer({

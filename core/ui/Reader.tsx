@@ -6,6 +6,7 @@ import { ActionBar, ActionBarSeparator } from './ActionBar';
 import { ContentsPane, addressedId, useCurrentHeading } from './ContentsPane';
 import { ContentsIcon } from './Icons';
 import { Markdown } from './Markdown';
+import { PlainText } from './PlainText';
 import { QuietButton } from './QuietButton';
 import { TitleBar } from './TitleBar';
 import type { TitleBarProps } from './TitleBar';
@@ -17,6 +18,8 @@ interface ReaderProps extends TitleBarProps {
   t: CoreTranslations;
   /** The article's Markdown. */
   text: string;
+  /** The text is no Markdown: only its paragraphs count. */
+  plain?: boolean;
   /** The app's own buttons in the action bar, after Contents. */
   actions?: ReactNode;
   /** Whether the action bar stays below the header. The app keeps the choice in its settings. */
@@ -32,8 +35,8 @@ interface ReaderProps extends TitleBarProps {
  * The page of one article: the title bar, the action bar, and the contents pane beside the text. The pane starts open,
  * except on a phone, where it is above the text and closes once a heading is chosen. Closed, it takes no space.
  */
-export function Reader({ t, text, actions, pinned, onPin, cover, children, ...title }: ReaderProps) {
-  const headings = useMemo(() => headingsOf(text), [text]);
+export function Reader({ t, text, plain = false, actions, pinned, onPin, cover, children, ...title }: ReaderProps) {
+  const headings = useMemo(() => (plain ? [] : headingsOf(text)), [plain, text]);
   const current = useCurrentHeading(headings);
   const [open, setOpen] = useState(() => !window.matchMedia(NARROW).matches);
   const shown = open && headings.length > 0;
@@ -65,7 +68,7 @@ export function Reader({ t, text, actions, pinned, onPin, cover, children, ...ti
         )}
         <div className="reader-text">
           {cover}
-          <Markdown t={t}>{text}</Markdown>
+          {plain ? <PlainText>{text}</PlainText> : <Markdown t={t}>{text}</Markdown>}
           {children}
         </div>
       </div>

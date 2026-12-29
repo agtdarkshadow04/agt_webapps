@@ -1,0 +1,2 @@
+# The golden CSV is compared byte for byte.
+tests/fixtures/sheet/*.csv -text
