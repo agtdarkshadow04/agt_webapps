@@ -19,7 +19,7 @@ import { FormField } from '@agt/core/ui/FormField';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { RevisionDiff } from './RevisionDiff';
 import { TextField } from '@agt/core/ui/TextField';
-import { Chip } from '@agt/core/ui/Chip';
+import { Chip, SecurityLevelChip } from '@agt/core/ui/Chip';
 import type { ChipTone } from '@agt/core/ui/Chip';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
@@ -369,7 +369,7 @@ export function ApproveDialog({ article, maxLevel, source, translations: t, onCa
     <ConfirmDialog title={t.approve} text={formatTranslation(t.approveText, { title: article.title || t.untitled })} confirmLabel={t.approve}
       cancelLabel={t.cancel} tone="primary" onConfirm={() => void approve()} onCancel={onCancel}>
       {problem && <p className="error-note" role="alert">{problem}</p>}
-      <FormField label={t.columnLevel} error={fields.securityLevel} help={formatTranslation(t.suggestedLevelValue, { level: article.suggestedLevel })}>
+      <FormField label={t.columnLevel} error={fields.securityLevel} help={suggestedLevelText(article.suggestedLevel, t)}>
         {(control) => (
           <select {...control} value={approval.securityLevel}
             onChange={(event) => {
@@ -429,18 +429,21 @@ export const revisionStatus = ({ status }: NonNullable<ManagedArticle['revision'
   draft: t.revisionDraft, submitted: t.revisionWaiting, changes_requested: t.revisionChangesRequested,
 })[status];
 
+/** The level a writer suggests, in words. */
+export const suggestedLevelText = (level: number, t: Translations): string =>
+  formatTranslation(t.suggestedLevelValue, { level: `${level} · ${t[`securityLevel.${level}` as keyof Translations]}` });
+
 /** An article's status, proposed edit, deletion request, pin and level, as chips. */
 export function ArticleBadges({ article, translations: t }: { article: ManagedArticle; translations: Translations }) {
-  const level = article.securityLevel === null
-    ? formatTranslation(t.suggestedLevelValue, { level: article.suggestedLevel })
-    : formatTranslation(t.levelValue, { level: article.securityLevel });
   return (
     <p className="chips article-badges">
       <StatusChip article={article} translations={t} />
       {article.revision && <Chip tone="warning">{revisionStatus(article.revision, t)}</Chip>}
       {article.deletionRequest?.status === 'open' && <Chip tone="warning">{t.deletionRequestOpen}</Chip>}
       {article.pinned && <Chip>{t.pinnedLabel}</Chip>}
-      <Chip>{level}</Chip>
+      {article.securityLevel === null
+        ? <SecurityLevelChip t={t} level={article.suggestedLevel}>{suggestedLevelText(article.suggestedLevel, t)}</SecurityLevelChip>
+        : <SecurityLevelChip t={t} level={article.securityLevel} />}
     </p>
   );
 }

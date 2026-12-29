@@ -8,6 +8,7 @@ import { headerCheckbox } from '../lib/articleList';
 import { ariaSort } from '../lib/articleSort';
 import type { ArticleSort, ListSort } from '../lib/articleSort';
 import type { Translations } from '../translations';
+import { SecurityLevelChip } from '@agt/core/ui/Chip';
 import { NavLink } from '@agt/core/ui/NavLink';
 
 export interface ArticleListProps {
@@ -118,7 +119,7 @@ export function ArticleTable({ articles, labelledBy, translations, locale, showL
             <td data-label={translations.columnCategory}>{article.category.name}</td>
             <td data-label={translations.columnLocation}>{article.location || '–'}</td>
             <td data-label={translations.columnAuthor}><Byline article={article} translations={translations} onOpenAuthor={onOpenAuthor} /></td>
-            {showLevel && <td data-label={translations.columnLevel}>{article.securityLevel}</td>}
+            {showLevel && <td data-label={translations.columnLevel}><SecurityLevelChip t={translations} level={article.securityLevel} /></td>}
           </tr>
         ))}
       </tbody>

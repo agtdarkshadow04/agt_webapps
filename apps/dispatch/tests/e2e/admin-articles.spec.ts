@@ -88,7 +88,7 @@ test('the Admin approves at level 5, sends back, deletes, restores and declines 
   // Published: delete it, then restore it from Deleted.
   await show.selectOption((await show.locator('option', { hasText: /^Published/ }).getAttribute('value')) ?? '');
   const published = card(page, approved);
-  await expect(published).toContainText('Level 5');
+  await expect(published).toContainText('SCC Restricted');
   await published.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('alertdialog', { name: 'Delete' }).getByRole('button', { name: 'Delete' }).click();
   await expect(published).toHaveCount(0);

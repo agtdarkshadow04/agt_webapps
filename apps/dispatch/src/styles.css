@@ -547,11 +547,6 @@
   width: 0.95rem;
   height: 0.95rem;
 }
-.level-mark {
-  color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.75rem;
-}
 .list-table .date-cell {
   white-space: nowrap;
 }

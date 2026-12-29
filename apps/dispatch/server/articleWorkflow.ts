@@ -7,6 +7,7 @@
  * do what lives once in `src/lib/articleRules.ts`; an article the actor may not see answers `404`, exactly as one that
  * does not exist, so neither its level nor someone else's draft is revealed (plan §3).
  */
+import type { SecurityLevel } from '@agt/core/lib/members';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { AdminMember } from '@agt/core/lib/members';
 import { roleAtLeast } from '../src/lib/api';
@@ -98,7 +99,7 @@ export function checkNote(note: string | undefined, required: boolean, field = '
 
 /** What an approver decides (plan §4). */
 export interface ApprovalInput {
-  securityLevel: number;
+  securityLevel: SecurityLevel;
   releaseDate: string;
   categoryId: string;
   civilizationId: string | null;

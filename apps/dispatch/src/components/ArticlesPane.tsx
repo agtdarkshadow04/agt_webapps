@@ -45,7 +45,7 @@ import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePagedArticles } from './usePagedArticles';
-import { Chip } from '@agt/core/ui/Chip';
+import { Chip, SecurityLevelChip } from '@agt/core/ui/Chip';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 
 interface ArticlesPaneProps extends ArticleListProps {
@@ -721,12 +721,7 @@ function MemberList({
                         {article.revision?.status === 'draft' && <Chip>{t.revisionDraft}</Chip>}
                         {article.revision?.status === 'changes_requested' && <Chip tone="warning">{t.revisionChangesRequested}</Chip>}
                         {article.deletionRequest?.status === 'open' && <Chip tone="danger">{t['listStatus.deletion_requested']}</Chip>}
-                        {showLevel && (
-                          <span className="level-mark" title={formatTranslation(t.levelValue, { level })}>
-                            <span aria-hidden="true">{formatTranslation(t.levelShort, { level })}</span>
-                            <span className="sr-only">{formatTranslation(t.levelValue, { level })}</span>
-                          </span>
-                        )}
+                        {showLevel && <SecurityLevelChip t={t} level={level} />}
                       </span>
                       <span className="row-meta" aria-hidden="true">
                         {formatReleaseDate(article.releaseDate, locale)} · {article.category.name}
