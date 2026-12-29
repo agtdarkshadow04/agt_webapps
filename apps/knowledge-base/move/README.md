@@ -51,7 +51,9 @@ The trial has its own port, data and image. The old installation keeps running a
    runs on the same computer. Create any Admin account.
 5. Restore the converted file in **Backup & restore**, then sign in with the Admin account of the old installation.
 6. Go through [the comparison](#the-comparison).
-7. When you are done, delete the trial with its data:
+7. To keep testing, leave the trial running. For the next beta, download a backup, check out its tag and repeat step 3: the
+   data stays.
+8. When you are done, delete the trial with its data:
 
    ```bash
    docker compose -p kb-trial -f docker-compose.yml -f move/trial.yml down -v

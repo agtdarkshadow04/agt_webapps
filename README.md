@@ -6,9 +6,10 @@ they use the same core. Each app is installed and released on its own.
 | App | Folder | Port |
 | --- | --- | --- |
 | [AGT Dispatch](apps/dispatch/README.md), the community news feed | `apps/dispatch` | 8084 |
-| [AGT Knowledge Base](apps/knowledge-base/README.md), guides and procedures (moving in: not ready to install) | `apps/knowledge-base` | 8081 |
+| [AGT Knowledge Base](apps/knowledge-base/README.md), guides and procedures | `apps/knowledge-base` | 8081 |
 
-The shared code is in `core/`, and features that only some apps have are in `libraries/`. The other AGT apps
+The shared code is in `core/`, and features that only some apps have are in `libraries/`. Both apps are in beta: live sites keep
+the versions from the apps' former repositories until the final ones are released. The other AGT apps
 move in one at a time. The
 [roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
 

@@ -1,0 +1,8 @@
+# A trial beside the live site (README.md): its own port, and an image name of its own, because the live site also calls its
+# image agt-dispatch:latest and would start this one at its next `docker compose up`.
+services:
+  dispatch:
+    image: agt-dispatch:trial
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:8184:8084"

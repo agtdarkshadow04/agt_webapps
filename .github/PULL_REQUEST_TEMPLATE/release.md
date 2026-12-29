@@ -8,6 +8,8 @@ The release PR only dates the version's CHANGELOG heading. Do not tag while any 
 
 Changes the `## [X.Y.Z] - Unreleased` heading in the app's `CHANGELOG.md` to today's date, nothing else.
 
+For a beta, the manual accessibility check can wait for the final version. Say so there.
+
 ## Dependency review
 
 - `package-lock.json` changes since the previous release (new packages, major version changes):

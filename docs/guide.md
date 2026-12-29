@@ -100,8 +100,8 @@ is in the way of something that is really needed, stop and ask the maintainer.
 
 - SQLite, with one process per data directory. All SQL is in the app's repository, with parameters ✓. That is
   `server/repository.ts`, or one file per area in `server/repository/` when it gets long.
-- The app has its own numbered list of migrations and touches only its own tables. Never edit or renumber a released
-  migration: add one. A backup of any earlier version has to survive it.
+- The app has its own numbered list of migrations and touches only its own tables. Never edit or renumber a migration
+  that was in a released version, betas included, also in the core and the libraries: add one. A backup of any earlier version has to survive it.
 - Tables are `STRICT`, with IDs from `randomUUID()`, UTC times as ISO text ending in `Z`, and `created_at` and
   `updated_at`.
 - Every function that writes calls `assertDataWrite()` first, and so fails in a test when a route or job forgot to
@@ -194,7 +194,9 @@ the app:
 - The newest heading is `## [X.Y.Z] - Unreleased`, and the version is the same in `package.json` ✓. A major version has
   **Upgrade notes** that say exactly what to do ✓.
 - Before it is final, a version can be `-alpha.N` (incomplete), `-beta.N` (complete, can still change) or `-rc.N` (only
-  corrections). Live sites run only final versions. A new app starts at `0.1.0` and becomes `1.0.0` when it goes live.
+  corrections). Live sites run only final versions. Each stage has its own `CHANGELOG.md` section with what is new since
+  the one before, and the final version's section combines them and replaces them.
+- An update from one beta to the next keeps the data, as between final versions. A new app starts at `0.1.0` and becomes `1.0.0` when it goes live.
 - Only the maintainer decides on a release. The release pull request follows the
   [checklist](../.github/PULL_REQUEST_TEMPLATE/release.md). The tag is `<name>-vX.Y.Z`, and is never moved or deleted.
 
