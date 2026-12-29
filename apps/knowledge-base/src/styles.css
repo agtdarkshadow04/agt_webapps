@@ -355,6 +355,68 @@
   }
 }
 
+/* "Was this helpful?" below an article, before its share links. */
+.article-answer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.article-answer h2 {
+  font-size: 1.1rem;
+}
+
+.article-answer-choices {
+  margin: 0.75rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.article-answer-choices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.article-answer-choices button[aria-pressed='true'] {
+  border-color: var(--agt-orange);
+  color: var(--agt-orange);
+  outline: 1px solid var(--agt-orange);
+}
+
+.feedback-table {
+  width: 100%;
+  max-width: 48rem;
+  margin-bottom: 1.2rem;
+  border-collapse: collapse;
+  color: var(--text);
+}
+
+.feedback-table th,
+.feedback-table td {
+  padding: 0.6rem 0.6rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.feedback-table thead th {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.feedback-table tbody th {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* In the dashboard's table, which scrolls on a phone: wide enough that no chip breaks within a word. */
+.inventory-chips {
+  min-width: 10rem;
+}
+
 /*
  * An article as a PDF is dark on white, for paper. This goes before every other style of the text, also because the library
  * that draws it stops at colours it does not know, such as color-mix().

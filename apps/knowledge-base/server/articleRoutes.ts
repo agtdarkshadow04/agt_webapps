@@ -1,4 +1,5 @@
 /** Reading, writing and moderating articles. An article above the reader's level is not found, whatever they ask for. */
+import type { Static } from '@sinclair/typebox';
 import type { FastifyRequest } from 'fastify';
 import { coreFieldError } from '@agt/core/lib/errors';
 import type { AdminMember, SecurityLevel } from '@agt/core/lib/members';
@@ -21,7 +22,7 @@ import type { AppContext } from './context';
 import * as repo from './repository';
 import {
   ArticleCreateSchema, ArticleListQuery, ArticlePageSchema, IdParams, ArticleReplaceSchema, ArticleSchema, ArticleVersion, ArticleVersionSchema,
-  SavedArticleSchema, VersionListQuery, VersionPageSchema, VersionParams,
+  InventoryPageSchema, SavedArticleSchema, StatisticsSchema, VersionListQuery, VersionPageSchema, VersionParams,
 } from './schemas';
 
 const PAGE_SIZE = 12;
@@ -75,6 +76,20 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     return input;
   }
 
+  /** A page of the articles up to this level. */
+  function listed(level: number, { q = '', sort, order, cursor, limit = PAGE_SIZE, ...filters }: Static<typeof ArticleListQuery>) {
+    if ((sort === undefined) !== (order === undefined) || (sort && order && !isListSort({ sort, order }, q))) {
+      throw new HttpError(400, 'invalid_request', 'This order is not one of the list\'s.');
+    }
+    const listSort: ListSort = sortOf({ q, sort: sort && order ? { sort, order } : null });
+    const after = decodeSortedCursor(cursor, listSort);
+    const match = ftsQuery(q);
+    // A search for nothing but signs finds nothing, rather than everything.
+    if (q.trim() && !match) return { items: [], nextCursor: null, total: 0 };
+    const { items, next, total } = repo.listArticles(context.db, { level, match, filters, sort: listSort, limit, after });
+    return { items, nextCursor: next && encodeSortedCursor(listSort, next), total };
+  }
+
   const audited = (request: FastifyRequest, { id, title }: Article, details: Record<string, unknown> = {}) =>
     setAudit(request, { targetType: repo.ARTICLE, targetId: id, details: { title, ...details } });
 
@@ -98,20 +113,21 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
       method: 'GET', url: '/api/articles', auth: 'viewer', writesData: false,
       operationId: 'listArticles', tag: 'articles', summary: 'Lists, searches or filters the articles the reader may read, pinned ones first unless sorted by relevance.',
       schema: { querystring: ArticleListQuery, response: { 200: ArticlePageSchema } },
-      handler: async (request) => {
-        const { q = '', sort, order, cursor, limit = PAGE_SIZE, ...filters } = request.query;
-        const level = readerLevel(context, request);
-        if ((sort === undefined) !== (order === undefined) || (sort && order && !isListSort({ sort, order }, q))) {
-          throw new HttpError(400, 'invalid_request', 'This order is not one of the list\'s.');
-        }
-        const listSort: ListSort = sortOf({ q, sort: sort && order ? { sort, order } : null });
-        const after = decodeSortedCursor(cursor, listSort);
-        const match = ftsQuery(q);
-        // A search for nothing but signs finds nothing, rather than everything.
-        if (q.trim() && !match) return { items: [], nextCursor: null, total: 0 };
-        const { items, next, total } = repo.listArticles(context.db, { level, match, filters, sort: listSort, limit, after });
-        return { items, nextCursor: next && encodeSortedCursor(listSort, next), total };
-      },
+      handler: async (request) => listed(readerLevel(context, request), request.query),
+    }),
+
+    route({
+      method: 'GET', url: '/api/admin/articles', auth: 'admin', writesData: false,
+      operationId: 'listInventory', tag: 'admin', summary: 'Lists, searches or filters the articles of every security level, without their text.',
+      schema: { querystring: ArticleListQuery, response: { 200: InventoryPageSchema } },
+      handler: async (request) => listed(5, request.query),
+    }),
+
+    route({
+      method: 'GET', url: '/api/admin/statistics', auth: 'admin', writesData: false,
+      operationId: 'getStatistics', tag: 'admin', summary: 'Counts the articles, their versions and the tags.',
+      schema: { response: { 200: StatisticsSchema } },
+      handler: async () => repo.statistics(context.db),
     }),
 
     route({

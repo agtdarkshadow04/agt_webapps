@@ -43,10 +43,11 @@ site. They read and write articles up to their own security level (0–5), whate
 
 | Role | What they can do |
 | --- | --- |
-| Editor | Write articles, see and compare their versions, change those that are not protected, choose their tags and thumbnail, and upload images |
-| Moderator | Also pin, protect, verify, restore and delete articles, change protected ones, and manage the tags |
+| Editor | Write articles, see and compare their versions, change those that are not protected, choose their tags and thumbnail, upload images, and say whether an article was helpful |
+| Moderator | Also pin, protect, verify, restore and delete articles, change protected ones, manage the tags, and see on the **Feedback** page how many members found each article helpful, but not who |
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
+The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member. Its **Data** tab counts
+the articles and lists them all, at every level, without their text.
 
 ### AGT sign-in
 

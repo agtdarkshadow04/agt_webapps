@@ -30,3 +30,4 @@ This version can't be installed over 3.x yet. How to bring the data along comes 
   other sites.
 - In a Markdown download, links to images start with the site's address, so they work outside it.
 - A PDF of a long article is made much faster.
+- The dashboard's **Data** tab counts the articles of each security level, and shows when each article was last changed.

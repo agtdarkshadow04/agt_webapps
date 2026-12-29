@@ -9,9 +9,10 @@ import { uploadIdsInMarkdown } from '@agt/core/server/markdownUploads';
 import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
 import { nameKey } from '@agt/core/lib/validation';
-import type { ArticleSort, ListFilters, ListSort } from '../src/lib/articleList';
+import type { ArticleSort, ListFilters, ListSort, Statistics } from '../src/lib/articleList';
 import { thumbnailIdOf } from '../src/lib/articles';
 import type { Article, ArticleInput, ArticleListItem, ArticleVersion, Flag, VersionItem } from '../src/lib/articles';
+import type { Answer, FeedbackItem } from '../src/lib/feedback';
 import type { Tag, TagInput } from '../src/lib/tags';
 
 /** What an image belongs to: an article as it is, or only its earlier versions of one security level. */
@@ -34,7 +35,7 @@ type Row<Item extends Record<Flag, boolean>> = Omit<Item, Flag | 'tags'> & Flags
 /** The address of a thumbnail whose image still exists. */
 const thumbnailOf = (alias: string) => `(SELECT '/uploads/' || u.id || '.' || u.extension FROM uploads u WHERE u.id = ${alias}.thumbnail) AS thumbnail`;
 
-const LIST_COLUMNS = `a.id, a.title, a.security_level AS securityLevel, a.pinned, a.protected, a.verified,
+const LIST_COLUMNS = `a.id, a.title, a.version, a.security_level AS securityLevel, a.pinned, a.protected, a.verified,
   ${thumbnailOf('a')}, a.created_by_name AS createdBy, a.updated_by_name AS updatedBy, a.created_at AS createdAt, a.updated_at AS updatedAt,
   (SELECT json_group_array(json_object('id', t.id, 'name', t.name, 'color', t.color) ORDER BY has.position)
     FROM article_tags has JOIN tags t ON t.id = has.tag_id WHERE has.article_id = a.id) AS tags`;
@@ -45,7 +46,7 @@ const itemOf = <Item extends Flags & { tags: string }>({ tags, pinned, protected
 
 /** An article that a reader of this level may read. */
 export function getArticle(db: Db, id: string, level: number): Article | null {
-  const row = db.prepare(`SELECT ${LIST_COLUMNS}, a.body, a.version FROM articles a WHERE a.id = ? AND a.security_level <= ?`)
+  const row = db.prepare(`SELECT ${LIST_COLUMNS}, a.body FROM articles a WHERE a.id = ? AND a.security_level <= ?`)
     .get(id, level) as Row<Article> | undefined;
   return row ? itemOf(row) : null;
 }
@@ -78,7 +79,7 @@ const FILTERS: Record<keyof ListFilters, string> = {
 
 /** A page of the articles that a reader of this level may read: pinned ones first, unless the best match is. */
 export function listArticles(db: Db, { level, match, filters, sort: { sort, order }, limit, after }: ListOptions):
-  { items: ArticleListItem[]; next: SortedPosition | null; total: number } {
+  { items: (ArticleListItem & Pick<Article, 'version'>)[]; next: SortedPosition | null; total: number } {
   // A word in the title counts ten times as much as one in the text. bm25() is lower for a better match.
   const found = match === null ? '' : `WITH found AS MATERIALIZED (
     SELECT article_id, -bm25(articles_fts, 0.0, 10.0, 1.0) AS relevance FROM articles_fts WHERE articles_fts MATCH @match)`;
@@ -101,7 +102,7 @@ export function listArticles(db: Db, { level, match, filters, sort: { sort, orde
     .all({
       ...values, take: limit + 1,
       ...(after && { pinned: after.pinned, key: relevance ? Number(after.key) : after.key, id: after.id }),
-    }) as (Row<ArticleListItem> & { sortKey: string | number; sortPinned: number })[];
+    }) as (Row<ArticleListItem & Pick<Article, 'version'>> & { sortKey: string | number; sortPinned: number })[];
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
@@ -272,4 +273,43 @@ export function updateTag(db: Db, { id, name, color }: Tag): Tag {
 export function deleteTag(db: Db, id: string): void {
   assertDataWrite('deleteTag');
   db.prepare('DELETE FROM tags WHERE id = ?').run(id);
+}
+
+export const getAnswer = (db: Db, articleId: string, memberId: string): Answer | null =>
+  (db.prepare('SELECT answer FROM article_answers WHERE article_id = ? AND member_id = ?').get(articleId, memberId) as { answer: Answer } | undefined)?.answer ?? null;
+
+export function setAnswer(db: Db, articleId: string, memberId: string, answer: Answer): void {
+  assertDataWrite('setAnswer');
+  db.prepare(`INSERT INTO article_answers (article_id, member_id, answer, created_at, updated_at) VALUES (@articleId, @memberId, @answer, @now, @now)
+    ON CONFLICT (article_id, member_id) DO UPDATE SET answer = excluded.answer, updated_at = excluded.updated_at WHERE answer <> excluded.answer`)
+    .run({ articleId, memberId, answer, now: new Date().toISOString() });
+}
+
+export function deleteAnswer(db: Db, articleId: string, memberId: string): void {
+  assertDataWrite('deleteAnswer');
+  db.prepare('DELETE FROM article_answers WHERE article_id = ? AND member_id = ?').run(articleId, memberId);
+}
+
+/** The answered articles that a reader of this level may read: most No first, then fewest Yes. */
+export function listFeedback(db: Db, { level, limit, after }: { level: number; limit: number; after: SortedPosition | null }): { items: FeedbackItem[]; next: SortedPosition | null } {
+  // Both counts as one number to sort by. There are never a million members.
+  const rows = db.prepare(`WITH counted AS (
+      SELECT a.id, a.title, sum(given.answer = 'yes') AS yes, sum(given.answer = 'no') AS no
+      FROM article_answers given JOIN articles a ON a.id = given.article_id WHERE a.security_level <= @level GROUP BY a.id
+    ), ranked AS (SELECT *, no * 1000000 - yes AS rank FROM counted)
+    SELECT * FROM ranked ${after ? 'WHERE rank < @rank OR (rank = @rank AND id < @id)' : ''} ORDER BY rank DESC, id DESC LIMIT @take`)
+    .all({ level, take: limit + 1, ...(after && { rank: Number(after.key), id: after.id }) }) as (FeedbackItem & { rank: number })[];
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ rank: _rank, ...item }) => item),
+    next: rows.length > limit && last ? { pinned: 0, key: String(last.rank), id: last.id } : null,
+  };
+}
+
+export function statistics(db: Db): Statistics {
+  const levels = db.prepare('SELECT security_level AS level, count(*) AS count FROM articles GROUP BY security_level').all() as { level: number; count: number }[];
+  const sums = db.prepare(`SELECT count(*) AS articles, total(pinned) AS pinned, total(protected) AS protected, total(verified) AS verified,
+    (SELECT count(*) FROM article_revisions) AS versions, (SELECT count(*) FROM tags) AS tags FROM articles`).get() as Omit<Statistics, 'levels'>;
+  return { ...sums, levels: SECURITY_LEVELS.map((level) => levels.find((row) => row.level === level)?.count ?? 0) };
 }

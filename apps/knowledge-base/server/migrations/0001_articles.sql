@@ -63,5 +63,16 @@ CREATE TABLE article_revisions (
 ) STRICT;
 CREATE INDEX article_revisions_revised_by ON article_revisions (revised_by);
 
+-- What members answered to "Was this helpful?", once for each article.
+CREATE TABLE article_answers (
+  article_id TEXT NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
+  member_id TEXT NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+  answer TEXT NOT NULL CHECK (answer IN ('yes', 'no')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (article_id, member_id)
+) STRICT;
+CREATE INDEX article_answers_member ON article_answers (member_id);
+
 -- The words of the current versions. The repository keeps it in step.
 CREATE VIRTUAL TABLE articles_fts USING fts5 (article_id UNINDEXED, title, body);
