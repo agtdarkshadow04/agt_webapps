@@ -1,5 +1,6 @@
 /** The shapes of the app's requests and answers. An answer holds only the fields its schema names. */
 import { Type } from '@sinclair/typebox';
+import type { TInteger } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { Nullable, NoticeSchema, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
@@ -129,6 +130,7 @@ const CONTENT = {
 };
 const Version = Type.Integer({ minimum: 1, description: 'The log\'s version that the caller has; 409 conflict when it has changed since.' });
 const ProposalVersion = Type.Integer({ minimum: 1, description: 'The version of the proposed change that the caller has; 409 conflict when it has changed since.' });
+const NotifyDiscord = Type.Optional(Type.Boolean({ default: true, description: 'Announce the log on Discord, if announcements are on and it was never published before.' }));
 const Note = Type.Optional(text(5000, 'For the author. Needed to request changes.'));
 const strict = { additionalProperties: false };
 
@@ -137,6 +139,7 @@ export const LogReplaceSchema = Type.Object({ version: Version, ...CONTENT }, st
 export const LogProposalSchema = Type.Object({ version: Version, proposalVersion: Nullable(ProposalVersion), ...CONTENT }, strict);
 export const LogVersionSchema = Type.Object({ version: Version }, strict);
 export const LogVersionQuery = Type.Object({ version: Version }, strict);
+export const LogPublishSchema = Type.Object({ version: Version, notify: NotifyDiscord }, strict);
 export const LogNoteSchema = Type.Object({ version: Version, note: Note }, strict);
 export const ProposalVersionSchema = Type.Object({ proposalVersion: ProposalVersion }, strict);
 export const ProposalNoteSchema = Type.Object({ proposalVersion: ProposalVersion, note: Note }, strict);
@@ -162,13 +165,26 @@ export const ManagedLogSchema = Type.Object({
     status: ProposalStatusSchema, version: Type.Integer(), authorName: Type.String(), content: Type.Object(CONTENT), submittedAt: Timestamp,
   }, { description: 'The open change of a published log.' })),
   actions: Type.Array(oneOf(LOG_ACTIONS), { description: 'What the caller may do now.' }),
+  canAnnounce: Type.Boolean({ description: 'Publishing it now can announce it on Discord.' }),
 });
 export const LogResultSchema = Type.Object({ log: ManagedLogSchema, notices: Type.Array(NoticeSchema) });
+export const LogStepResultSchema = Type.Object({ ...LogResultSchema.properties, announced: Type.Boolean({ description: 'Its announcement waits to be sent to Discord.' }) });
 export const ManagedLogPageSchema = Type.Object({ items: Type.Array(ManagedLogItemSchema), nextCursor: Nullable(Type.String()), total: Type.Integer() });
 export const ManagedLogListQuery = Type.Object({
   ...LogListQuery.properties,
   status: filter('A status, or `any` for every log. Submitted logs and proposed changes come in the order they were submitted, everything else with the last change first.'),
   author: filter('`me` for the caller\'s own logs.'),
+}, strict);
+const STATUS_COUNTS = [...LOG_STATUSES, 'any'] as const;
+export const AdminLogPageSchema = Type.Object({
+  ...ManagedLogPageSchema.properties,
+  counts: Type.Object(Object.fromEntries(STATUS_COUNTS.map((status) => [status, Type.Integer()])) as Record<(typeof STATUS_COUNTS)[number], TInteger>,
+    { description: 'How many logs each status has, and all of them but the drafts.' }),
+});
+export const AdminLogListQuery = Type.Object({
+  cursor: LogListQuery.properties.cursor,
+  limit: LogListQuery.properties.limit,
+  status: ManagedLogListQuery.properties.status,
 }, strict);
 export const LogCountsSchema = Type.Object({
   changesRequested: Type.Integer({ description: 'The caller\'s logs and proposed changes that were sent back to them.' }),

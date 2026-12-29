@@ -16,12 +16,17 @@ data afterwards, so make a backup in the dashboard first.
 
 - Members' names have at most 42 characters, and each name exists once. A longer one is shortened, and a second one gets a
   number, such as `Ana (2)`. AGT members get their name from AGT IAM at every sign-in, as before.
+- Discord announcements: in `.env`, rename `AGT_HTF_OPERATIONS_LOG_DISCORD_WEBHOOK_URL` to
+  `AGT_HTF_OPERATIONS_LOG_DISCORD_ANNOUNCE_WEBHOOK_URL`. In `config.yaml`, replace `discord.enabled` with `enabled` under
+  `discord.announce`, and set `discord.timeoutSeconds` to at most 30. A choice made in the dashboard is kept.
 
 ### Added
 
 - Links below every log that share it on other sites, and one that copies its address.
 - Archivists find every log, except other members' drafts, by its status.
 - Remember me at the sign-in, if the Admin allows it.
+- The dashboard's Operations logs tab opens every log that is no draft, with its images, history and proposed change.
+- The dashboard's Discord tab shows whether announcements work, how many wait, and which were given up and why.
 
 ### Changed
 
@@ -34,6 +39,7 @@ data afterwards, so make a backup in the dashboard first.
 - A log is reviewed on its own page, and a draft's page is its preview. The form keeps everything but the title, the text and the
   images in a Details dialog.
 - Withdrawing a proposed change asks first.
+- Notify Discord is in a question that the first publication of a log asks while announcements are on.
 - Settings can keep the toolbar at the top of the window.
 
 ### Removed

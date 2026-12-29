@@ -8,6 +8,8 @@ import {
 } from '@agt/core/server/config';
 import type { CoreConfig } from '@agt/core/server/config';
 import type { SettingDefinition } from '@agt/core/server/settings';
+import { discordSection, discordSettings, resolveDiscord } from '@agt/discord/server/config';
+import type { DiscordConfig } from '@agt/discord/server/config';
 import { MEMBER_ROLES } from '../src/lib/api';
 
 /** The package name: the app's variables, cookies and files are named after it. */
@@ -15,6 +17,8 @@ export const APP_NAME = 'agt-htf-operations-log';
 export const APP_TITLE = 'HTF Operations Log';
 /** No two apps have the same port: the root README lists them. */
 export const DEFAULT_PORT = 8083;
+/** The Discord webhook, and what it posts. */
+export const DISCORD_WEBHOOKS = { announce: 'announcements of newly published logs' };
 
 const Address = Type.String({ pattern: '^https?://', maxLength: 2000 });
 const MaintainerName = Type.String({ maxLength: 100 });
@@ -27,6 +31,7 @@ const ConfigFileSchema = Type.Object({
     historyAppUrl: Type.Optional(Address), htfUrl: Type.Optional(Address), maintainerName: Type.Optional(MaintainerName), maintainerUrl: Type.Optional(Address),
   }),
   iam: iamSection(MEMBER_ROLES),
+  discord: discordSection(DISCORD_WEBHOOKS),
 }, { additionalProperties: false });
 
 type ConfigFile = Static<typeof ConfigFileSchema>;
@@ -42,10 +47,11 @@ export const EDITABLE_SETTINGS = {
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,
   ...iamSettings(APP_NAME),
+  ...discordSettings(APP_NAME, DISCORD_WEBHOOKS),
   ...LOG_SETTINGS,
 } satisfies Record<string, SettingDefinition>;
 
-export interface ResolvedConfig extends CoreConfig<ConfigFile> { iam: IamConfig }
+export interface ResolvedConfig extends CoreConfig<ConfigFile> { iam: IamConfig; discord: DiscordConfig }
 
 export const parseConfigText = (text: string): ConfigFile => parseConfig(ConfigFileSchema, text);
 
@@ -56,5 +62,6 @@ export function loadConfig(filePath: string, env: NodeJS.ProcessEnv, baseDir = p
   return {
     ...resolveCoreConfig(file, rawText, filePath, { app: APP_NAME, port: DEFAULT_PORT, envHost: env.AGT_HTF_OPERATIONS_LOG_SERVER_HOST, baseDir }),
     iam: resolveIam(file.iam, 'Traveller'),
+    discord: resolveDiscord(file.discord),
   };
 }

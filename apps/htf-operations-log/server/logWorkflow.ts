@@ -13,6 +13,7 @@ import { MAX_NOTE_LENGTH, allowedLogActions, canSeeLog, canSetReportingTraveller
 import type { LogActionName, LogStatus, LogViewer, RevisionStatus } from '../src/lib/logRules';
 import type { LogAction, LogContent, ManagedLog, ManagedLogDetails } from '../src/lib/logs';
 import type { AppContext } from './context';
+import { canAnnounce, queueAnnouncement } from './discord';
 import { insertLog } from './repository';
 import * as repo from './repository/writing';
 
@@ -64,7 +65,8 @@ export type ProposalStep = keyof typeof PROPOSAL_STEPS;
 export interface Saved { log: ManagedLogDetails; notices: FieldError[]; changed: string[] }
 
 /** What a route does with the logs for one actor. Everything that writes runs inside the route's data write. */
-export function logWorkflow({ db }: AppContext, actor: LogActor) {
+export function logWorkflow(context: AppContext, actor: LogActor) {
+  const { db } = context;
   const { viewer } = actor;
 
   /** What the actor may not see does not exist for them. */
@@ -80,8 +82,9 @@ export function logWorkflow({ db }: AppContext, actor: LogActor) {
 
   function get(id: string): ManagedLogDetails {
     const { log, open } = load(id);
+    const actions = allowedLogActions(viewer, log, open);
     return {
-      ...log, events: repo.listLogEvents(db, log.id), actions: allowedLogActions(viewer, log, open),
+      ...log, events: repo.listLogEvents(db, log.id), actions, canAnnounce: actions.includes('publish') && canAnnounce(context, log.id),
       proposal: open && { status: open.status, version: open.version, authorName: open.authorName, content: open.content, submittedAt: open.submittedAt },
     };
   }
@@ -148,7 +151,8 @@ export function logWorkflow({ db }: AppContext, actor: LogActor) {
       return { log: get(current.log.id), notices, changed };
     },
 
-    take(step: LogStep, id: string, version: number, note = ''): ManagedLogDetails {
+    /** With `notify`, the first publication of a log is announced on Discord, if that is on. */
+    take(step: LogStep, id: string, version: number, { note = '', notify = false } = {}): { log: ManagedLogDetails; announced: boolean } {
       const { action, status, event, note: rule } = LOG_STEPS[step];
       const current = load(id);
       const { log, open } = current;
@@ -156,7 +160,8 @@ export function logWorkflow({ db }: AppContext, actor: LogActor) {
       allow(action, current);
       const text = checkNote(note, rule);
       if (step === 'submit' || step === 'publish') refuse(checkLog(log).errors);
-      db.transaction(() => {
+      const announced = db.transaction(() => {
+        const announce = step === 'publish' && notify && canAnnounce(context, log.id);
         if (!repo.updateLogStatus(db, log.id, version, status)) throw conflict();
         record(log.id, step === 'submit' && log.submittedAt !== null ? 'resubmitted' : event, text);
         // Only a published log has proposed changes: the text of this one is edited in place from now on.
@@ -164,8 +169,9 @@ export function logWorkflow({ db }: AppContext, actor: LogActor) {
           repo.updateRevisionStatus(db, open.id, open.version, 'rejected');
           record(log.id, 'revision_rejected');
         }
+        return announce && queueAnnouncement(context, log.id);
       })();
-      return get(log.id);
+      return { log: get(log.id), announced };
     },
 
     remove(id: string, version: number): ManagedLog {

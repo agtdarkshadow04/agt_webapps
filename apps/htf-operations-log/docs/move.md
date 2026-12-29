@@ -10,7 +10,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 1 | The archive and a log's page, the published CSV, and the upgrade of 1.x's data | Done |
 | 2 | Search and filters, the pages of travellers and civilizations, timeline, statistics, Atom feed | Done |
 | 3 | Writing with images, review, proposed changes, history, and the Managers' page | Done |
-| 4 | Discord announcements, and the dashboard's Operations logs tab | |
+| 4 | Discord announcements, and the dashboard's Operations logs tab | Done |
 | 5 | Comparing old and new on a copy of the data, then the first beta | |
 
 ## What it does today
@@ -32,9 +32,9 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Proposed changes | One open change for each published log, shown beside the current text | Yes |
 | Managers' page | Every log, with search and a status filter | Yes: the archive, filtered by status |
 | Images | PNG, JPEG, WebP and GIF up to 10 MB. Until a log is published, only its author, Archivists and the Admin see its images | Yes, with My images and the dashboard's Images tab |
-| Discord | Announces a log when it is first published | Step 4. What 1.x announced is kept, so nothing is announced twice |
+| Discord | Announces a log when it is first published | Yes. What 1.x announced is kept, so nothing is announced twice |
 | Members | Local and AGT accounts | Yes, with Remember me and signing out everywhere |
-| Dashboard | Operations logs, Members, Settings, Server log, Audit log, Import, Backup & restore, Account | All but Operations logs (step 4). Import does not move in |
+| Dashboard | Operations logs, Members, Settings, Server log, Audit log, Import, Backup & restore, Account | Yes, with an Images and a Discord tab. Import does not move in |
 
 ## What changes on purpose
 
@@ -48,7 +48,10 @@ current app keeps running, untouched, until the maintainer switches. This file g
 - My logs, Review and Manage are one list: the archive, with filters for status and author that only members have. **Moderation**
   above it shows what waits for review. The former addresses lead there. Archivists also see every log this way, except other
   members' drafts; editing a published one directly is still for Managers.
-- The steps of the review are on the log's page only, where the reviewer reads what they decide on.
+- The steps of the review are on the log's page only, where the reviewer reads what they decide on. The dashboard's Operations
+  logs tab opens a log the same way, unpublished ones too, which the Admin could not read in 1.x.
+- **Notify Discord** is in a question that the first publication asks while announcements are on.
+- The webhook's variable and setting have the names that every app uses. The upgrade notes list them.
 - A log's form has the title, the text and the images on the page, and everything else in a Details dialog, as in AGT Dispatch.
 - Withdrawing a proposed change asks first: its text is lost.
 - The API refuses a field that it does not know, as in every app of the suite. A proposed change is at `/api/member/logs/{id}/proposal`.

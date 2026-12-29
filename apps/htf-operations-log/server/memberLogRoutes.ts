@@ -1,4 +1,5 @@
 /** Writing and review, for members. `server/logWorkflow.ts` decides who may do what. */
+import type { TSchema } from '@sinclair/typebox';
 import type { FastifyRequest } from 'fastify';
 import { setAudit } from '@agt/core/server/audit';
 import { decodeCursor, encodeCursor } from '@agt/core/server/cursor';
@@ -11,11 +12,11 @@ import type { LogStep, ProposalStep } from './logWorkflow';
 import { checkedFilters } from './publicLogRoutes';
 import * as repo from './repository/writing';
 import {
-  LogCountsSchema, LogCreateSchema, LogNamesSchema, LogNoteSchema, LogParams, LogProposalSchema, LogReplaceSchema, LogResultSchema, LogVersionQuery,
-  LogVersionSchema, ManagedLogListQuery, ManagedLogPageSchema, ManagedLogSchema, ProposalNoteSchema, ProposalVersionSchema,
+  LogCountsSchema, LogCreateSchema, LogNamesSchema, LogNoteSchema, LogParams, LogProposalSchema, LogPublishSchema, LogReplaceSchema, LogResultSchema,
+  LogStepResultSchema, LogVersionQuery, LogVersionSchema, ManagedLogListQuery, ManagedLogPageSchema, ManagedLogSchema, ProposalNoteSchema, ProposalVersionSchema,
 } from './schemas';
 
-const PAGE_SIZE = 24;
+export const PAGE_SIZE = 24;
 
 const OPERATIONS: Record<LogStep, { operationId: string; summary: string }> = {
   submit: { operationId: 'submitLog', summary: 'Submits a log for review (its author).' },
@@ -34,8 +35,22 @@ const PROPOSAL_OPERATIONS: Record<ProposalStep, { operationId: string; summary: 
 const keysOf = <Key extends string>(object: Record<Key, unknown>) => Object.keys(object) as Key[];
 
 /** Names what happened to which log, never its text or a note. */
-const audited = (request: FastifyRequest, log: { id: string; status: string }, details: Record<string, unknown> = {}) =>
+export const audited = (request: FastifyRequest, log: { id: string; status: string }, details: Record<string, unknown> = {}) =>
   setAudit(request, { targetType: 'log', targetId: log.id, details: { status: log.status, ...details } });
+
+/** What a step's request says besides the version. */
+export const STEP_BODIES = {
+  submit: LogVersionSchema, withdraw: LogVersionSchema, publish: LogPublishSchema,
+  'request-changes': LogNoteSchema, reject: LogNoteSchema, unpublish: LogNoteSchema,
+} satisfies Record<LogStep, TSchema>;
+
+/** Takes the step that a member or the Admin asks for. */
+export function takeStep(request: FastifyRequest, logs: ReturnType<typeof logWorkflow>, step: LogStep) {
+  const { version, note, notify = true } = request.body as { version: number; note?: string; notify?: boolean };
+  const { log, announced } = logs.take(step, (request.params as { id: string }).id, version, { note, notify });
+  audited(request, log, { ...(LOG_STEPS[step].note === 'none' ? {} : { noted: Boolean(note?.trim()) }), ...(step === 'publish' ? { announced } : {}) });
+  return { log, notices: [], announced };
+}
 
 export function memberLogRoutes(context: AppContext): RouteDefinition[] {
   const logs = ({ member }: FastifyRequest) =>
@@ -112,13 +127,8 @@ export function memberLogRoutes(context: AppContext): RouteDefinition[] {
     ...keysOf(LOG_STEPS).map((step) => route({
       method: 'POST', url: `/api/member/logs/:id/${step}`, auth: 'member', writesData: true,
       ...OPERATIONS[step], tag: 'writing',
-      schema: { params: LogParams, body: LOG_STEPS[step].note === 'none' ? LogVersionSchema : LogNoteSchema, response: { 200: LogResultSchema } },
-      handler: async (request) => {
-        const { version, note } = request.body as { version: number; note?: string };
-        const log = logs(request).take(step, request.params.id, version, note);
-        audited(request, log, LOG_STEPS[step].note === 'none' ? {} : { noted: Boolean(note?.trim()) });
-        return { log, notices: [] };
-      },
+      schema: { params: LogParams, body: STEP_BODIES[step], response: { 200: LogStepResultSchema } },
+      handler: async (request) => takeStep(request, logs(request), step),
     })),
 
     route({

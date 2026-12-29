@@ -128,8 +128,14 @@ export interface ManagedLogDetails extends ManagedLog {
   proposal: Proposal | null;
   /** What the reader may do now. */
   actions: LogActionName[];
+  /** Publishing it now can announce it on Discord. */
+  canAnnounce: boolean;
 }
 
 export interface ManagedLogPage { items: ManagedLog[]; nextCursor: string | null; total: number }
+/** How many logs each status has, and all of them but the drafts. */
+export type LogStatusCounts = Record<LogStatus | 'any', number>;
+export interface AdminLogPage extends ManagedLogPage { counts: LogStatusCounts }
+
 /** What waits for the member: logs and changes sent back to them, and, for reviewers, those to review. */
 export interface LogCounts { changesRequested: number; review: number | null }

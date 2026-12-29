@@ -11,7 +11,7 @@ gets them as a CSV at `/api/published-logs.csv`.
 
 It runs completely locally with **Docker Compose**: a Fastify server with a SQLite database serves the public pages and
 an admin dashboard. There are no cloud services and no third-party CDNs. The server makes no outbound requests, except
-to AGT IAM while [AGT sign-in](#agt-sign-in) is on (off by default).
+to AGT IAM while [AGT sign-in](#agt-sign-in) is on, and to [Discord](#discord) while announcements are on (both off by default).
 
 ## Installation
 
@@ -58,13 +58,31 @@ it with **Moderation** above the archive and publish it, ask for changes with a 
 proposal that an Archivist accepts; until then, everyone reads the log as it was. Each step is in the log's history.
 **Filters** above the archive finds a member's own logs and the logs in a status.
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
+The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member. In the dashboard's
+**Operations logs** tab, the Admin reads every log that is no draft, and can publish it, ask for changes, reject, unpublish or
+delete it, but never edits one. The tab also shows the first rows of the published CSV.
 
 ### AGT sign-in
 
 Members can also sign in with their AGT account. Register the app with AGT IAM, set `AGT_HTF_OPERATIONS_LOG_IAM_API_KEY` in `.env`
 and the `iam` section in `config.yaml`, and turn on **AGT sign-in** in the settings. `iam.roleMap` says which AGT IAM
 tier becomes which role.
+
+## Discord
+
+The app can announce each log in a Discord channel, once, when it is first published: its title, the start of its text, its dates,
+place, significance, event type and reporting traveller, with a link. Whoever publishes a log can untick **Notify Discord**.
+Publishing it again later never announces it again.
+
+1. In Discord, create a webhook for the channel (**Edit Channel → Integrations → Webhooks**) and copy its URL.
+2. Set it as `AGT_HTF_OPERATIONS_LOG_DISCORD_ANNOUNCE_WEBHOOK_URL` in `.env`, and `site.publicUrl` in `config.yaml`, which the
+   links need. Restart. A value that is no webhook URL stops the server.
+3. Turn the announcements on in the dashboard's **Settings** tab, or with `discord.announce.enabled` in `config.yaml`.
+4. In the **Discord** tab, **Send a test message**.
+
+Messages are sent within a minute. One that Discord does not take is tried up to 5 times, and then listed in the **Discord** tab
+with its reason. A log that is unpublished or deleted before its message is sent is not announced. Turning the announcements off
+gives up what waits, and so does a restore, so old news is never posted. The webhook URL is never logged, backed up or shown.
 
 ## Configuration
 

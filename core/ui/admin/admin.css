@@ -106,6 +106,17 @@
   overflow-wrap: anywhere;
 }
 
+/* An article's text reads as on its page. */
+.admin-panel .article-text p {
+  max-width: none;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.admin-panel .article-text > * + p {
+  margin-top: 1em;
+}
+
 .admin-panel .field-help {
   color: var(--muted);
   font-size: 0.72rem;
