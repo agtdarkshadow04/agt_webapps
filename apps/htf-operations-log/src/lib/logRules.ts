@@ -15,7 +15,7 @@ export const LOG_ACTIONS = [
 ] as const;
 export type LogActionName = (typeof LOG_ACTIONS)[number];
 
-/** Who is looking: a member with their role, or the installation Admin (who reviews like an Archivist). */
+/** Who is looking: a member with their role, or the installation Admin (who reviews like an Archivist, but edits nothing). */
 export type LogViewer = { kind: 'member'; id: string; role: MemberRole } | { kind: 'admin' };
 
 /** A revision's status: open while `submitted` or `changes_requested`. */
@@ -28,7 +28,7 @@ const isOpen = (revision: RevisionRef | null | undefined): revision is RevisionR
   revision !== null && revision !== undefined && (revision.status === 'submitted' || revision.status === 'changes_requested');
 
 const isRevisionAuthor = (viewer: LogViewer, revision: RevisionRef) =>
-  (viewer.kind === 'admin' ? revision.authorType === 'admin' : revision.authorType === 'member' && revision.authorId === viewer.id);
+  viewer.kind === 'member' && revision.authorType === 'member' && revision.authorId === viewer.id;
 
 /** Statuses an author still works on: not yet published. */
 const AUTHOR_OPEN: readonly LogStatus[] = ['draft', 'submitted', 'changes_requested', 'rejected'];
@@ -40,6 +40,9 @@ export const isManager = (viewer: LogViewer) => viewer.kind === 'member' && role
 export const isReviewer = (viewer: LogViewer) => viewer.kind === 'admin' || roleAtLeast(viewer.role, 'Archivist');
 const isAuthor = (viewer: LogViewer, log: { authorId: string | null }) => viewer.kind === 'member' && log.authorId === viewer.id;
 
+/** What the dashboard's Operations logs tab offers. Proposed changes are for Archivists. */
+const ADMIN_ACTIONS: readonly LogActionName[] = ['publish', 'requestChanges', 'reject', 'unpublish', 'delete'];
+
 /** A log's author sees it in every status; Archivists and the Admin see every log except other members' drafts. */
 export function canSeeLog(viewer: LogViewer, log: { status: LogStatus; authorId: string | null }): boolean {
   return isAuthor(viewer, log) || (isReviewer(viewer) && log.status !== 'draft');
@@ -49,8 +52,9 @@ export function canSeeLog(viewer: LogViewer, log: { status: LogStatus; authorId:
  * The actions a viewer may take on a log in its current status:
  * - its author edits, submits, withdraws and deletes it until it is published, and resubmits it after changes were
  *   requested or it was rejected;
- * - Archivists and the Admin edit it while it is reviewed or unpublished, publish it (their own logs too), request
+ * - Archivists edit it while it is reviewed or unpublished, publish it (their own logs too), request
  *   changes, reject, unpublish and delete it.
+ * The Admin has only the review steps and never edits.
  * A published log is changed through a revision (`revise` and the revision actions), except by a Manager, who
  * edits it in place once its open revision, if any, is accepted, rejected or withdrawn.
  */
@@ -79,7 +83,7 @@ export function allowedLogActions(viewer: LogViewer, log: { status: LogStatus; a
     if (open && reviewer && open.status === 'submitted') allowed.add('acceptRevision').add('requestRevisionChanges');
     if (open && reviewer) allowed.add('rejectRevision');
   }
-  return LOG_ACTIONS.filter((action) => allowed.has(action));
+  return LOG_ACTIONS.filter((action) => allowed.has(action) && (viewer.kind === 'member' || ADMIN_ACTIONS.includes(action)));
 }
 
 /** Whether the viewer may set any Reporting Traveller: Archivists and the Admin. A Traveller's logs carry their own name. */

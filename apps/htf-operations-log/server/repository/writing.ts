@@ -5,10 +5,11 @@ import type { PagePosition } from '@agt/core/server/cursor';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
 import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
+import { deleteDiscordMessages } from '@agt/discord/server/outbox';
 import type { LogStatus, LogViewer, RevisionStatus } from '../../src/lib/logRules';
-import { isReviewer } from '../../src/lib/logRules';
+import { LOG_STATUSES, isReviewer } from '../../src/lib/logRules';
 import type { LogFilters } from '../../src/lib/logSearch';
-import type { LogAction, LogContent, LogCounts, LogEvent, LogImage, LogNames, ManagedLog } from '../../src/lib/logs';
+import type { LogAction, LogContent, LogCounts, LogEvent, LogImage, LogNames, LogStatusCounts, ManagedLog } from '../../src/lib/logs';
 import { LOG, REVISION, conditionsOf, logNames, now, writeParts } from '../repository';
 
 const OPEN = "('submitted', 'changes_requested')";
@@ -35,6 +36,10 @@ export function getManagedLog(db: Db, id: string): ManagedLog | null {
   const row = db.prepare(`SELECT ${COLUMNS} FROM logs WHERE id = ?`).get(id) as ManagedLog | undefined;
   return row ? withParts(db, row) : null;
 }
+
+/** Whether everyone could read the log before, even if they cannot now. */
+export const wasPublished = (db: Db, id: string): boolean =>
+  db.prepare('SELECT 1 FROM logs WHERE id = ? AND first_published_at IS NOT NULL').get(id) !== undefined;
 
 /** A log or its open change is in the status. */
 const statusCondition = (status: string) =>
@@ -77,6 +82,13 @@ export function logCounts(db: Db, viewer: LogViewer): LogCounts {
     changesRequested: viewer.kind === 'member' ? count("status = 'changes_requested' AND author_id = ?", viewer.id) : 0,
     review: isReviewer(viewer) ? count("status = 'submitted'") : null,
   };
+}
+
+/** How many logs each status has, with the same conditions as the list; `any` leaves the drafts out. */
+export function logStatusCounts(db: Db): LogStatusCounts {
+  const count = (where: string) => db.prepare(`SELECT count(*) FROM logs WHERE ${where}`).pluck().get() as number;
+  const counts = Object.fromEntries(LOG_STATUSES.map((status) => [status, count(STATUS_CONDITIONS[status])])) as Record<LogStatus, number>;
+  return { ...counts, any: count("status <> 'draft'") };
 }
 
 /**
@@ -123,13 +135,14 @@ export function updateLogStatus(db: Db, id: string, version: number, status: Log
     WHERE id = @id AND version = @version`).run({ id, version, status, now: now() }).changes > 0;
 }
 
-/** Deletes a log with its history and its proposed changes, unless it has changed since `version`. */
+/** Deletes a log with its history, its proposed changes and what waits for Discord, unless it has changed since `version`. */
 export function deleteLog(db: Db, id: string, version: number): boolean {
   assertDataWrite('deleteLog()');
   return db.transaction(() => {
     const revisions = db.prepare('SELECT id FROM log_revisions WHERE log_id = ?').pluck().all(id) as string[];
     if (db.prepare('DELETE FROM logs WHERE id = ? AND version = ?').run(id, version).changes === 0) return false;
     db.prepare('DELETE FROM logs_fts WHERE log_id = ?').run(id);
+    deleteDiscordMessages(db, id);
     recordImageUses(db, { targetType: LOG, targetId: id }, []);
     for (const revision of revisions) recordImageUses(db, { targetType: REVISION, targetId: revision }, []);
     return true;

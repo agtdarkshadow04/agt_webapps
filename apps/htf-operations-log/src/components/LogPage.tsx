@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@agt/core/lib/client';
 import { errorText } from '@agt/core/lib/errors';
 import type { MemberSession } from '@agt/core/lib/members';
-import { safeHttpUrl } from '@agt/core/lib/urls';
 import { ExternalLinkIcon } from '@agt/core/ui/Icons';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { QuietLink } from '@agt/core/ui/QuietButton';
@@ -10,19 +9,19 @@ import { Reader } from '@agt/core/ui/Reader';
 import { History } from '@agt/core/ui/Review';
 import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { getLog } from '../lib/logApi';
-import { agtStardate, portalCode } from '../lib/logFields';
+import { agtStardate } from '../lib/logFields';
 import type { NamePage } from '../lib/logSearch';
 import type { ManagedLogDetails, OperationsLog } from '../lib/logs';
-import { logPlaces, readableLog } from '../lib/logView';
+import { readableLog } from '../lib/logView';
 import { logHref } from '../lib/pages';
 import { getManagedLog } from '../lib/writingApi';
 import type { Translations } from '../translations';
 import { LogChips, StatusChips } from './LogChips';
 import { LogDates } from './LogDates';
+import { LogDetails } from './LogDetails';
 import { LogImages } from './LogImages';
 import { LatestNote, LogProposal, useLogActions } from './LogReview';
-import { NameLink, NameLinks } from './NameLinks';
-import { PortalAddress } from './PortalAddress';
+import { NameLink } from './NameLinks';
 
 interface LogPageProps {
   t: Translations;
@@ -122,36 +121,6 @@ export function LogPage(props: LogPageProps) {
         )}
       </Reader>
       {actions.question}
-    </>
-  );
-}
-
-function LogDetails({ t, log, onName }: Pick<LogPageProps, 't' | 'onName'> & { log: OperationsLog }) {
-  const portal = portalCode(log.coordinates, log.planetIndex);
-  const links = log.links.map(safeHttpUrl).filter((link) => link !== null);
-  return (
-    <>
-      <dl className="log-details">
-        <div><dt>{t.location}</dt><dd>{logPlaces(log).join(' › ')}</dd></div>
-        {log.coordinates && <div><dt>{t.galacticCoordinates}</dt><dd>{log.coordinates}</dd></div>}
-        {portal && (
-          <div>
-            <dt>{t.portalAddress}</dt>
-            <dd>
-              <PortalAddress code={portal} />
-              {log.planetIndex === null && <span className="log-note">{t.portalNoPlanet}</span>}
-            </dd>
-          </div>
-        )}
-        {log.mentionedTravellers.length > 0 && <div><dt>{t.mentionedTravellers}</dt><dd>{<NameLinks kind="traveller" names={log.mentionedTravellers} onName={onName} />}</dd></div>}
-        {log.mentionedCivilizations.length > 0 && <div><dt>{t.mentionedCivilizations}</dt><dd>{<NameLinks kind="civilization" names={log.mentionedCivilizations} onName={onName} />}</dd></div>}
-      </dl>
-      {links.length > 0 && (
-        <section className="log-links" aria-labelledby="log-links-heading">
-          <h2 id="log-links-heading">{t.links}</h2>
-          <ul>{links.map((link) => <li key={link}><a href={link} target="_blank" rel="noopener noreferrer">{link}</a></li>)}</ul>
-        </section>
-      )}
     </>
   );
 }

@@ -15,7 +15,7 @@ export { CSRF, PNG, memberCookie, multipart, setupAdmin } from '@agt/core/testin
 export type TestServer = CoreTestServer<AppContext>;
 
 export const createTestServer = (options: TestServerOptions<AppContext> = {}): Promise<TestServer> =>
-  testing.createTestServer(APP, { ...options, own: { iamApiKey: null, ...options.own } });
+  testing.createTestServer(APP, { ...options, own: { iamApiKey: null, discordWebhooks: { announce: null }, ...options.own } });
 
 /** Creates a local member: a Traveller, unless overridden. */
 export const createMember = (server: TestServer, overrides: Partial<MemberInput> = {}) =>
