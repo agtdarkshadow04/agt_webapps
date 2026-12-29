@@ -5,7 +5,7 @@ import { getArticle } from '../lib/articleApi';
 import { ApiError } from '@agt/core/lib/client';
 import { downloadArticleMarkdown } from '../lib/download';
 import { errorText } from '@agt/core/lib/errors';
-import { authorHref, writeHref } from '../lib/pages';
+import { articleHref, authorHref, writeHref } from '../lib/pages';
 import { getManagedArticle } from '../lib/writingApi';
 import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
@@ -16,7 +16,7 @@ import { NavLink } from '@agt/core/ui/NavLink';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { Reader } from '@agt/core/ui/Reader';
 import type { Fact } from '@agt/core/ui/TitleBar';
-import { ShareLinks } from './ShareLinks';
+import { ShareLinks } from '@agt/core/ui/ShareLinks';
 
 interface ArticlePageProps {
   id: string;
@@ -147,7 +147,7 @@ export function ArticlePage({
         </figure>
       )}
     >
-      <ShareLinks article={article} translations={t} publicUrl={publicUrl} />
+      <ShareLinks t={t} title={article.title} href={articleHref(article.id)} isPublic={article.securityLevel === 0} publicUrl={publicUrl} />
       <p>{back}</p>
     </Reader>
   );

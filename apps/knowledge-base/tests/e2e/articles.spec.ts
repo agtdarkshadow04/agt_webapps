@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Browser, Page } from '@playwright/test';
 import { ADMIN_STATE, E2E_ADMIN, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
@@ -43,6 +44,22 @@ async function asAdmin(browser: Browser, work: (page: Page) => Promise<void>) {
   await page.goto('/admin');
   await work(page);
   await context.close();
+}
+
+/** Presses a button that saves a file. */
+async function download(page: Page, name: string) {
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
+  return { name: file.suggestedFilename(), content: await readFile(await file.path()) };
+}
+
+/** The JPEG images in a PDF. */
+function jpegsOf(pdf: Buffer): Buffer[] {
+  const images: Buffer[] = [];
+  for (let at = pdf.indexOf('/DCTDecode'); at !== -1; at = pdf.indexOf('/DCTDecode', at + 1)) {
+    const start = pdf.indexOf('stream', at) + 'stream'.length;
+    images.push(pdf.subarray(start + (pdf[start] === 13 ? 2 : 1), pdf.indexOf('endstream', start)));
+  }
+  return images;
 }
 
 const cards = (page: Page) => page.locator('.article-card h2');
@@ -303,6 +320,57 @@ test.describe.serial('articles', () => {
     await context.close();
   });
 
+  test('an article has a thumbnail in the list, and members share and download it', async ({ page, context, browser }) => {
+    await signIn(page, EDITOR);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Star map, corrected' }).click();
+    await page.getByRole('link', { name: 'Edit the article' }).click();
+    const open = page.getByRole('button', { name: 'Thumbnail' });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Thumbnail' });
+    await dialog.getByRole('button', { name: 'A star map' }).click();
+    await expect(dialog.getByText('Thumbnail set.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'A star map' })).toHaveAttribute('aria-pressed', 'true');
+    await expectGoodPage(page, 'the Thumbnail dialog');
+    // Any other image is cut to size before it is uploaded.
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('no image') });
+    await expect(dialog.getByRole('alert')).toContainText('cannot read this image');
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'other.png', mimeType: 'image/png', buffer: PNG });
+    const preview = dialog.getByRole('img', { name: 'Thumbnail' });
+    await expect(preview).toHaveAttribute('src', /\.webp$/);
+    await expect.poll(() => preview.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([640, 360]);
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Article saved.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    const visitors = await browser.newContext();
+    const visitor = await visitors.newPage();
+    await visitor.goto('/');
+    await expect(visitor.locator('.article-card', { hasText: 'Star map, corrected' }).locator('img')).toHaveAttribute('src', /\.webp$/);
+    await expectGoodPage(visitor, 'the list with a thumbnail');
+    await visitors.close();
+
+    // The link, and other sites for an article that everyone may read.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const share = page.getByRole('region', { name: 'Share' });
+    await expect(share.getByRole('link')).toHaveText([/^X/, /^Reddit/, /^Facebook/, /^Bluesky/]);
+    await share.getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.getByText('Link copied.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+
+    // Downloads are for members who turn them on.
+    await expect(page.getByRole('button', { name: /^Download/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByLabel('Article downloads').selectOption('on');
+    await page.keyboard.press('Escape');
+    const markdown = await download(page, 'Download as Markdown');
+    expect(markdown.name).toBe('star-map-corrected.md');
+    expect(markdown.content.toString()).toContain(`![A star map](${new URL('/uploads/', page.url()).href}`);
+    await expectGoodPage(page, 'an article with its downloads');
+  });
+
   test('a Moderator pins, protects, verifies and deletes', async ({ page, browser }) => {
     await signIn(page, MODERATOR);
     await page.goto('/');
@@ -355,6 +423,47 @@ test.describe.serial('articles', () => {
     } finally {
       await browsing(true);
     }
+  });
+
+  test('a PDF of an article has the usual text size, and no page ends within a line', async ({ page, pageProblems }) => {
+    await signIn(page, EDITOR);
+    const sentence = 'Travellers record the glyphs of every portal they pass, with the planet, the system and the galaxy beside them. ';
+    const everything = `## Part\n\n> A quote with \`code\`.\n\n| Item | Count |\n| --- | --- |\n| Carbon | 50 |\n\n[Join](https://example.org "button:primary")\n\n\`\`\`\ncode\n\`\`\`\n\n![AGT](${new URL('/AgtOfficialLogo.webp', page.url()).href})`;
+    await writeArticle(page, 'Long journeys', '2', [everything, ...Array.from({ length: 14 }, (_, n) => `Paragraph ${n + 1}. ${sentence.repeat(9 + (n % 5))}`)].join('\n\n'));
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByLabel('Article downloads').selectOption('on');
+    await page.keyboard.press('Escape');
+    const usual = await download(page, 'Download as PDF');
+    expect(usual.name).toBe('long-journeys.pdf');
+    expect(usual.content.subarray(0, 5).toString()).toBe('%PDF-');
+    await expect(page.getByText('Creating PDF…')).toHaveCount(0);
+    await expect(page.locator('.article-pdf')).toHaveCount(0);
+
+    // Each page is one JPEG. Only a line that is cut leaves dark pixels in its first or last rows.
+    const pages = jpegsOf(usual.content);
+    expect(pages.length).toBeGreaterThan(2);
+    const cut = await page.evaluate(async (images) => Promise.all(images.map(async (image) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(image), (char) => char.charCodeAt(0))], { type: 'image/jpeg' }));
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      const dark = (y: number) => {
+        const { data } = context.getImageData(0, y, bitmap.width, 3);
+        return data.some((_, i) => i % 4 === 0 && data[i] < 160 && data[i + 1] < 160 && data[i + 2] < 160);
+      };
+      return { top: dark(0), bottom: dark(bitmap.height - 3) };
+    })), pages.map((image) => image.toString('base64')));
+    expect(cut.slice(1).some(({ top }) => top)).toBe(false);
+    expect(cut.slice(0, -1).some(({ bottom }) => bottom)).toBe(false);
+
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('dialog').getByLabel('Font scale').selectOption('2x');
+    await page.keyboard.press('Escape');
+    expect(jpegsOf((await download(page, 'Download as PDF')).content)).toHaveLength(pages.length);
+
+    // The library tries out what the browser can do with images and a style that the page's policy blocks. It does not need them.
+    const blocked = /^console: (CSP violation: (img-src data|style-src-attr inline)$|Loading the image 'data:image\/|Applying inline style )/;
+    pageProblems.splice(0, Infinity, ...pageProblems.filter((problem) => !blocked.test(problem)));
   });
 
   test('a traveller signs in with their AGT account', async ({ page }) => {

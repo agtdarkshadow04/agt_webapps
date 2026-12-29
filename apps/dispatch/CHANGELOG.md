@@ -35,6 +35,7 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
 
 ### Added
 
+- **Share with…** below an article opens the browser's own share menu, where it has one.
 - **Contents beside an article:** a list of its headings that leads to each one and marks the one being read. A button hides
   it; on phones it starts hidden. An address can name a heading, so a link can lead straight to it
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).

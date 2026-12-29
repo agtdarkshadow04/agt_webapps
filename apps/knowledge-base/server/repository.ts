@@ -10,6 +10,7 @@ import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
 import { nameKey } from '@agt/core/lib/validation';
 import type { ArticleSort, ListFilters, ListSort } from '../src/lib/articleList';
+import { thumbnailIdOf } from '../src/lib/articles';
 import type { Article, ArticleInput, ArticleListItem, ArticleVersion, Flag, VersionItem } from '../src/lib/articles';
 import type { Tag, TagInput } from '../src/lib/tags';
 
@@ -30,8 +31,11 @@ type Flags = Record<Flag, number>;
 /** As SQL returns it: flags as numbers, tags as JSON. */
 type Row<Item extends Record<Flag, boolean>> = Omit<Item, Flag | 'tags'> & Flags & { tags: string };
 
+/** The address of a thumbnail whose image still exists. */
+const thumbnailOf = (alias: string) => `(SELECT '/uploads/' || u.id || '.' || u.extension FROM uploads u WHERE u.id = ${alias}.thumbnail) AS thumbnail`;
+
 const LIST_COLUMNS = `a.id, a.title, a.security_level AS securityLevel, a.pinned, a.protected, a.verified,
-  a.created_by_name AS createdBy, a.updated_by_name AS updatedBy, a.created_at AS createdAt, a.updated_at AS updatedAt,
+  ${thumbnailOf('a')}, a.created_by_name AS createdBy, a.updated_by_name AS updatedBy, a.created_at AS createdAt, a.updated_at AS updatedAt,
   (SELECT json_group_array(json_object('id', t.id, 'name', t.name, 'color', t.color) ORDER BY has.position)
     FROM article_tags has JOIN tags t ON t.id = has.tag_id WHERE has.article_id = a.id) AS tags`;
 
@@ -114,10 +118,12 @@ export const imagesShown = (db: Db, id: string, level: number): Set<string> => n
 /** After every write of an article: keeps its version, and records which images it and its earlier versions show. */
 function keepVersion(db: Db, id: string): Article {
   const article = getArticle(db, id, 5)!;
-  const images = uploadIdsInMarkdown(article.body);
-  db.prepare(`INSERT INTO article_revisions (article_id, version, title, body, images, tags, security_level, pinned, protected, verified,
+  const inText = uploadIdsInMarkdown(article.body);
+  const thumbnail = thumbnailIdOf(article);
+  const images = thumbnail === null || inText.includes(thumbnail) ? inText : [...inText, thumbnail];
+  db.prepare(`INSERT INTO article_revisions (article_id, version, title, body, thumbnail, images, tags, security_level, pinned, protected, verified,
       revised_by, revised_by_name, created_at)
-    SELECT id, version, title, body, ?, ?, security_level, pinned, protected, verified, updated_by, updated_by_name, updated_at FROM articles WHERE id = ?`)
+    SELECT id, version, title, body, thumbnail, ?, ?, security_level, pinned, protected, verified, updated_by, updated_by_name, updated_at FROM articles WHERE id = ?`)
     .run(JSON.stringify(images), JSON.stringify(article.tags.map((tag) => tag.id)), id);
   recordImageUses(db, { targetType: ARTICLE, targetId: id }, images);
   // An image that the article still shows needs no second entry: whoever reads its history reads the article too.
@@ -131,7 +137,7 @@ function keepVersion(db: Db, id: string): Article {
 }
 
 const VERSION_COLUMNS = `r.version, r.version = a.version AS current, r.title, r.security_level AS securityLevel, r.pinned, r.protected, r.verified,
-  r.revised_by_name AS updatedBy, r.created_at AS updatedAt,
+  ${thumbnailOf('r')}, r.revised_by_name AS updatedBy, r.created_at AS updatedAt,
   (SELECT json_group_array(json_object('id', t.id, 'name', t.name, 'color', t.color) ORDER BY has.key)
     FROM json_each(r.tags) has JOIN tags t ON t.id = has.value) AS tags`;
 /** A version is read at its own level: lowering an article's level shows nobody what it said before. */
@@ -164,24 +170,24 @@ function setTags(db: Db, id: string, tagIds: string[]) {
   tagIds.forEach((tagId, position) => insert.run(id, tagId, position));
 }
 
-export function insertArticle(db: Db, { title, body, securityLevel, tagIds }: ArticleInput, writer: Writer): Article {
+export function insertArticle(db: Db, { title, body, securityLevel, tagIds, thumbnailId }: ArticleInput, writer: Writer): Article {
   assertDataWrite('insertArticle');
   const id = randomUUID();
-  db.prepare(`INSERT INTO articles (id, title, body, excerpt, security_level, created_by, created_by_name, updated_by, updated_by_name, created_at, updated_at)
-    VALUES (@id, @title, @body, @excerpt, @securityLevel, @writer, @name, @writer, @name, @now, @now)`)
-    .run({ id, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), securityLevel, writer: writer.id, name: writer.displayName, now: new Date().toISOString() });
+  db.prepare(`INSERT INTO articles (id, title, body, excerpt, thumbnail, security_level, created_by, created_by_name, updated_by, updated_by_name, created_at, updated_at)
+    VALUES (@id, @title, @body, @excerpt, @thumbnailId, @securityLevel, @writer, @name, @writer, @name, @now, @now)`)
+    .run({ id, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), thumbnailId, securityLevel, writer: writer.id, name: writer.displayName, now: new Date().toISOString() });
   indexWords(db, id, { title, body });
   setTags(db, id, tagIds);
   return keepVersion(db, id);
 }
 
 /** Null if the article is no longer at this version: somebody else changed it. */
-export function updateArticle(db: Db, id: string, version: number, { title, body, securityLevel, tagIds }: ArticleInput, writer: Writer): Article | null {
+export function updateArticle(db: Db, id: string, version: number, { title, body, securityLevel, tagIds, thumbnailId }: ArticleInput, writer: Writer): Article | null {
   assertDataWrite('updateArticle');
-  const { changes } = db.prepare(`UPDATE articles SET title = @title, body = @body, excerpt = @excerpt, security_level = @securityLevel,
+  const { changes } = db.prepare(`UPDATE articles SET title = @title, body = @body, excerpt = @excerpt, thumbnail = @thumbnailId, security_level = @securityLevel,
       updated_by = @writer, updated_by_name = @name, updated_at = @now, version = version + 1
     WHERE id = @id AND version = @version`)
-    .run({ id, version, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), securityLevel, writer: writer.id, name: writer.displayName, now: new Date().toISOString() });
+    .run({ id, version, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), thumbnailId, securityLevel, writer: writer.id, name: writer.displayName, now: new Date().toISOString() });
   if (changes === 0) return null;
   indexWords(db, id, { title, body });
   setTags(db, id, tagIds);
@@ -192,12 +198,13 @@ export function updateArticle(db: Db, id: string, version: number, { title, body
 export function restoreVersion(db: Db, id: string, version: number, earlier: ArticleVersion, writer: Writer): Article | null {
   assertDataWrite('restoreVersion');
   const { title, body, securityLevel, tags } = earlier;
-  const { changes } = db.prepare(`UPDATE articles SET title = @title, body = @body, excerpt = @excerpt, security_level = @securityLevel,
+  const thumbnailId = thumbnailIdOf(earlier);
+  const { changes } = db.prepare(`UPDATE articles SET title = @title, body = @body, excerpt = @excerpt, thumbnail = @thumbnailId, security_level = @securityLevel,
       pinned = @pinned, protected = @protected, verified = @verified,
       updated_by = @writer, updated_by_name = @name, updated_at = @now, version = version + 1
     WHERE id = @id AND version = @version`)
     .run({
-      id, version, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), securityLevel,
+      id, version, title, body, excerpt: excerptOf(body, EXCERPT_LENGTH), thumbnailId, securityLevel,
       pinned: Number(earlier.pinned), protected: Number(earlier.protected), verified: Number(earlier.verified),
       writer: writer.id, name: writer.displayName, now: new Date().toISOString(),
     });

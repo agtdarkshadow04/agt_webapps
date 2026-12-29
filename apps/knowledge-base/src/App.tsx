@@ -94,7 +94,8 @@ function App() {
         );
       case 'article':
         return (
-          <ArticlePage key={`${view.id} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} revision={revision} member={member ?? null} {...toolbar} onHome={openHome}
+          <ArticlePage key={`${view.id} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} revision={revision} member={member ?? null} {...toolbar}
+            publicUrl={publicSettings.publicUrl} publicBrowsing={publicSettings.publicBrowsing} downloads={settings.downloads === true} onHome={openHome}
             onEdit={() => navigation.open({ kind: 'write', id: view.id })}
             onHistory={() => navigation.open({ kind: 'history', id: view.id })}
             onDeleted={() => { openHome(); notices.show('success', t.articleDeleted); }} />
@@ -174,6 +175,17 @@ function App() {
                   <option value="rows">{t.rows}</option>
                 </select>
               </SettingsField>
+              {member && (
+                <SettingsField label={t.downloads} help={t.downloadsHelp}>
+                  <select value={settings.downloads ? 'on' : 'off'} onChange={(event) => {
+                    const { downloads: _was, ...rest } = settings;
+                    setSettings(event.target.value === 'on' ? { ...rest, downloads: true } : rest);
+                  }}>
+                    <option value="off">{t.downloadsOff}</option>
+                    <option value="on">{t.downloadsOn}</option>
+                  </select>
+                </SettingsField>
+              )}
             </SettingsDialog>
           )}
         </>

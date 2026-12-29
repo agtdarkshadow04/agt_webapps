@@ -12,12 +12,13 @@ The app: articles that members write in Markdown, each for readers at or above i
 | `server/app.ts` | The app as the core sees it: everything below, wired together. `server/index.ts` starts it |
 | `server/config.ts` | The name, the port, and the sections and settings of `config.yaml` (each one also in `config.example.yaml`) |
 | `server/db.ts`, `server/migrations/` | The app's own tables. Never edit a released migration: add one |
-| `server/repository.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of an article keeps its version, its search words, its tags and the images it shows |
+| `server/repository.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of an article keeps its version, its search words, its tags and the images it shows, the thumbnail too |
 | `server/articleRoutes.ts`, `server/tagRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent |
 | `server/access.ts` | The reader's level, and the roles that each write needs |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about articles to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
-| `src/lib/` | Shared with the server: roles (`api.ts`), the rules of an article and who may do what (`articles.ts`), tags (`tags.ts`), the list's search, filters and orders (`articleList.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
+| `src/components/articlePdf.tsx` | An article as a PDF. Loaded with the first download. `html2pdf.js` stops at CSS colours it does not know, so `.article-pdf` in `src/styles.css` replaces them all |
+| `src/lib/` | Shared with the server: roles (`api.ts`), the rules of an article and who may do what (`articles.ts`), tags (`tags.ts`), thumbnails (`thumbnails.ts`), the list's search, filters and orders (`articleList.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |

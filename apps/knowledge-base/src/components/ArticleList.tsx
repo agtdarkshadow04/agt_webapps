@@ -5,6 +5,7 @@ import { errorText } from '@agt/core/lib/errors';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { ActionBar } from '@agt/core/ui/ActionBar';
 import { ActiveFilters, FiltersButton } from '@agt/core/ui/Filters';
+import { SafeImage } from '@agt/core/ui/Markdown';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -135,6 +136,7 @@ export function ArticleList({ t, locale, offsetMinutes, title, subtitle, tags, r
 function ArticleCard({ t, locale, offsetMinutes, article, onOpen }: Pick<ArticleListProps, 't' | 'locale' | 'offsetMinutes' | 'onOpen'> & { article: ArticleListItem }) {
   return (
     <li className="article-card">
+      {article.thumbnail && <SafeImage key={article.thumbnail} className="thumbnail" src={article.thumbnail} fallbackAlt="" />}
       <h2><NavLink href={articleHref(article.id)} onNavigate={() => onOpen(article.id)}>{article.title}</NavLink></h2>
       <div className="chips"><ArticleChips t={t} article={article} /></div>
       <p>{article.excerpt}</p>

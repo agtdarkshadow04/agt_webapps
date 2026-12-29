@@ -8,13 +8,13 @@ import { setAudit } from '@agt/core/server/audit';
 import { decodeSortedCursor, encodeSortedCursor } from '@agt/core/server/cursor';
 import { HttpError } from '@agt/core/server/http';
 import { uploadIdsInMarkdown } from '@agt/core/server/markdownUploads';
-import { uploadsOwnedBy } from '@agt/core/server/repository/uploads';
+import { getUpload, uploadsOwnedBy } from '@agt/core/server/repository/uploads';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { NoContent } from '@agt/core/server/schemas';
 import { isListSort, sortOf } from '../src/lib/articleList';
 import type { ListSort } from '../src/lib/articleList';
-import { FLAG_ACTIONS, articleErrors, canEdit } from '../src/lib/articles';
+import { FLAG_ACTIONS, articleErrors, canEdit, thumbnailIdOf } from '../src/lib/articles';
 import type { Article, ArticleInput, ArticleVersion as EarlierVersion, FlagAction } from '../src/lib/articles';
 import { editor, moderator, readerLevel } from './access';
 import type { AppContext } from './context';
@@ -55,12 +55,20 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
    * this article shows them: any other may be one they should not see.
    */
   function checked(raw: Omit<ArticleInput, 'securityLevel'> & { securityLevel: number }, member: AdminMember, before: Article | null): ArticleInput {
-    const input = { title: raw.title.trim(), body: raw.body, securityLevel: raw.securityLevel as SecurityLevel, tagIds: raw.tagIds };
+    const input = {
+      title: raw.title.trim(), body: raw.body, securityLevel: raw.securityLevel as SecurityLevel, tagIds: raw.tagIds,
+      // Fastify has made an empty text of null.
+      thumbnailId: raw.thumbnailId || null,
+    };
     const errors = articleErrors(input, member.securityLevel);
     const known = before ? repo.imagesShown(context.db, before.id, member.securityLevel) : new Set<string>();
     const added = uploadIdsInMarkdown(input.body).filter((id) => !known.has(id));
     const owned = uploadsOwnedBy(context.db, added, member.id);
     if (added.some((id) => !owned.has(id))) errors.push(coreFieldError('body', 'not_allowed', 'The text'));
+    const { thumbnailId } = input;
+    if (thumbnailId !== null && (!getUpload(context.db, thumbnailId) || !(known.has(thumbnailId) || uploadsOwnedBy(context.db, [thumbnailId], member.id).has(thumbnailId)))) {
+      errors.push(coreFieldError('thumbnailId', 'not_allowed', 'The thumbnail'));
+    }
     // Also a tag that somebody deleted meanwhile.
     if (!repo.areTags(context.db, input.tagIds)) errors.push(coreFieldError('tagIds', 'not_allowed', 'The list of tags'));
     if (errors.length > 0) throw new HttpError(400, 'validation_failed', errors[0].message, errors);
@@ -128,7 +136,7 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     route({
       method: 'PUT', url: '/api/member/articles/:id', auth: 'member', writesData: true,
       operationId: 'replaceArticle', tag: 'articles',
-      summary: 'Replaces an article\'s title, text, level and tags at the version it was read at (Editors; Moderators if it is protected).',
+      summary: 'Replaces an article\'s title, text, level, tags and thumbnail at the version it was read at (Editors; Moderators if it is protected).',
       schema: { params: IdParams, body: ArticleReplaceSchema, response: { 200: SavedArticleSchema } },
       handler: async (request) => {
         const member = editor(request);
@@ -140,6 +148,7 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
         // Names of changed fields, never what was written.
         const fields: (keyof ArticleInput)[] = (['title', 'body', 'securityLevel'] as const).filter((field) => before[field] !== input[field]);
         if (before.tags.map(({ id }) => id).join() !== input.tagIds.join()) fields.push('tagIds');
+        if (thumbnailIdOf(before) !== input.thumbnailId) fields.push('thumbnailId');
         // Saving what is there already makes no version.
         const article = fields.length === 0 ? before : repo.updateArticle(context.db, before.id, before.version, input, member);
         if (!article) throw changed();
@@ -177,7 +186,7 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
     route({
       method: 'POST', url: '/api/member/articles/:id/versions/:version/restore', auth: 'member', writesData: true,
       operationId: 'restoreArticleVersion', tag: 'articles',
-      summary: 'Makes an earlier version of an article the newest one, with its level, tags and marks (Moderators).',
+      summary: 'Makes an earlier version of an article the newest one, with its level, tags, thumbnail and marks (Moderators).',
       schema: { params: VersionParams, body: ArticleVersion, response: { 200: SavedArticleSchema } },
       handler: async (request) => {
         const member = moderator(request);

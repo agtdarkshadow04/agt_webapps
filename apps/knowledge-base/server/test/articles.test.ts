@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { closedAfterTests } from '@agt/core/testing/server';
 import type { ArticlePage } from '../../src/lib/articleList';
-import { FLAG_ACTIONS } from '../../src/lib/articles';
+import { FLAG_ACTIONS, thumbnailIdOf } from '../../src/lib/articles';
 import type { Article, FlagAction } from '../../src/lib/articles';
 import { CSRF, PNG, createMember, createTestServer, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
-const INPUT = { title: 'Warp drives', body: 'How to *build* a warp drive at home.', securityLevel: 0, tagIds: [] as string[] };
+const INPUT = { title: 'Warp drives', body: 'How to *build* a warp drive at home.', securityLevel: 0, tagIds: [] as string[], thumbnailId: null as string | null };
 
 interface Request { method: 'POST' | 'PUT' | 'DELETE'; url?: string; cookie?: string; payload?: object }
 
@@ -22,8 +22,8 @@ async function create(server: TestServer, cookie: string, payload: object = {}):
 }
 
 async function change(server: TestServer, cookie: string, before: Article, payload: object): Promise<Article> {
-  const { title, body, securityLevel, tags, version } = before;
-  const answer = await write(server, { method: 'PUT', url: `/${before.id}`, cookie, payload: { title, body, securityLevel, tagIds: tags.map((tag) => tag.id), version, ...payload } });
+  const { title, body, securityLevel, tags, thumbnail, version } = before;
+  const answer = await write(server, { method: 'PUT', url: `/${before.id}`, cookie, payload: { title, body, securityLevel, tagIds: tags.map((tag) => tag.id), thumbnailId: thumbnailIdOf({ thumbnail }), version, ...payload } });
   assert.equal(answer.statusCode, 200, answer.body);
   return answer.json().article;
 }
@@ -358,5 +358,43 @@ describe('the images of an article', () => {
     let guarded = await create(test, moderator, { body: showing(secret), securityLevel: 4 });
     guarded = await change(test, moderator, guarded, { body: 'There is no map here any more.', securityLevel: 0 });
     await refused({ method: 'PUT', url: `/${guarded.id}`, cookie: editor, payload: { ...INPUT, body: showing(secret), version: guarded.version } });
+  });
+
+  it('can be its thumbnail, which follows the same rules', async () => {
+    const { test, editor, other, moderator } = await server();
+    const admin = await setupAdmin(test);
+    const [image, second] = [await upload(test, moderator), await upload(test, moderator)];
+    const idOf = (thumbnail: string) => thumbnailIdOf({ thumbnail });
+    let article = await create(test, moderator, { thumbnailId: idOf(image), securityLevel: 3 });
+    assert.equal(article.thumbnail, image);
+    assert.deepEqual(await statuses(test, image, [undefined, editor, moderator]), [404, 404, 200]);
+
+    article = await change(test, moderator, article, { thumbnailId: idOf(second), securityLevel: 0 });
+    assert.equal((await list(test)).items[0].thumbnail, second);
+    assert.deepEqual(await statuses(test, second, [undefined]), [200]);
+    // The first one is only in the history now, at level 3.
+    assert.deepEqual(await statuses(test, image, [undefined, editor, moderator]), [404, 404, 200]);
+
+    // Nobody takes an image they may not see, nor one that does not exist.
+    const own = await upload(test, other);
+    for (const [cookie, thumbnailId] of [[other, idOf(image)], [editor, idOf(own)], [editor, crypto.randomUUID()], [editor, 'x']] as const) {
+      const answer = await write(test, { method: 'PUT', url: `/${article.id}`, cookie, payload: { ...INPUT, version: article.version, thumbnailId } });
+      assert.equal(answer.statusCode, 400);
+      assert.deepEqual(answer.json().fields.map((field: { field: string; code: string }) => [field.field, field.code]), [['thumbnailId', 'not_allowed']]);
+    }
+
+    // Restoring a version brings its thumbnail back; without one, the article has none again.
+    article = await change(test, editor, article, { thumbnailId: null });
+    assert.equal(article.thumbnail, null);
+    const restored = await write(test, { method: 'POST', url: `/${article.id}/versions/2/restore`, cookie: moderator, payload: { version: article.version } });
+    article = restored.json().article;
+    assert.equal(article.thumbnail, second);
+
+    // Once the Admin has deleted the image, the article simply has no thumbnail, and can still be changed.
+    const deleted = await test.app.inject({ method: 'DELETE', url: `/api/admin/images/${idOf(second)}`, headers: { ...CSRF, cookie: admin } });
+    assert.equal(deleted.statusCode, 204, deleted.body);
+    article = (await get(test, `/api/articles/${article.id}`)).json();
+    assert.equal(article.thumbnail, null);
+    assert.equal((await change(test, editor, article, { title: 'Without its image' })).title, 'Without its image');
   });
 });

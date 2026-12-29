@@ -9,6 +9,7 @@ import { ActionBar, ActionBarSpace } from '@agt/core/ui/ActionBar';
 import { Chip } from '@agt/core/ui/Chip';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { ChevronLeftIcon, UndoIcon } from '@agt/core/ui/Icons';
+import { SafeImage } from '@agt/core/ui/Markdown';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { TextDiff } from '@agt/core/ui/TextDiff';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -161,12 +162,14 @@ export function HistoryPage({ t, locale, offsetMinutes, id, member, pinned, onPi
 /** Only what differs. */
 function Comparison({ t, from, to }: { t: Translations; from: ArticleVersion; to: ArticleVersion }) {
   const tags = ({ tags: list }: ArticleVersion) => (list.length > 0 ? <span className="chips">{list.map((tag) => <TagChip key={tag.id} tag={tag} />)}</span> : t.none);
+  const thumbnail = ({ thumbnail: src }: ArticleVersion) => (src ? <SafeImage key={src} className="thumbnail" src={src} alt={t.thumbnail} fallbackAlt={t.thumbnail} /> : t.none);
   const ids = ({ tags: list }: ArticleVersion) => list.map((tag) => tag.id).join();
   const facts: { label: string; from: ReactNode; to: ReactNode }[] = [
     ...(from.title !== to.title ? [{ label: t.fieldTitle, from: from.title, to: to.title }] : []),
     ...(from.securityLevel !== to.securityLevel
       ? [{ label: t.accountSecurityLevel, from: t[`securityLevel.${from.securityLevel}`], to: t[`securityLevel.${to.securityLevel}`] }] : []),
     ...(ids(from) !== ids(to) ? [{ label: t.tags, from: tags(from), to: tags(to) }] : []),
+    ...(from.thumbnail !== to.thumbnail ? [{ label: t.thumbnail, from: thumbnail(from), to: thumbnail(to) }] : []),
     ...(['pinned', 'protected', 'verified'] as const).filter((flag) => from[flag] !== to[flag])
       .map((flag) => ({ label: t[flag], from: from[flag] ? t.yes : t.no, to: to[flag] ? t.yes : t.no })),
   ];

@@ -5,6 +5,8 @@ CREATE TABLE articles (
   body TEXT NOT NULL,
   -- The start of the text without its Markdown, for the list.
   excerpt TEXT NOT NULL,
+  -- The ID of an upload. Once that is deleted, the article has none.
+  thumbnail TEXT,
   security_level INTEGER NOT NULL CHECK (security_level BETWEEN 0 AND 5),
   pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
   protected INTEGER NOT NULL DEFAULT 0 CHECK (protected IN (0, 1)),
@@ -45,7 +47,8 @@ CREATE TABLE article_revisions (
   version INTEGER NOT NULL,
   title TEXT NOT NULL,
   body TEXT NOT NULL,
-  -- The IDs of the uploads the text shows, as a JSON array.
+  thumbnail TEXT,
+  -- The IDs of the uploads it shows, in its text and as its thumbnail, as a JSON array.
   images TEXT NOT NULL,
   -- The IDs of its tags, as a JSON array. A tag that has been deleted since is still in it.
   tags TEXT NOT NULL,

@@ -186,6 +186,18 @@ const english = {
   diffRemoved: 'Removed:',
   diffAdded: 'Added:',
   unchangedLines: 'Unchanged lines: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'Share',
+  shareRestricted: 'This article is not public: only members who may read it can open the link.',
+  shareOn: 'Share on {{site}}',
+  opensInNewTab: 'opens in a new tab',
+  copyLink: 'Copy link',
+  linkCopied: 'Link copied.',
+  linkCopyFailed: 'Unable to copy the link. Copy it from here: {{url}}',
+  shareWith: 'Share with…',
 };
 
 /** What the core's components read: an app's own table of strings includes these. */
@@ -356,6 +368,18 @@ const french: CoreTranslations = {
   diffRemoved: 'Supprimé :',
   diffAdded: 'Ajouté :',
   unchangedLines: 'Lignes inchangées : {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'Partager',
+  shareRestricted: 'Cet article n’est pas public : seuls les membres autorisés à le lire peuvent ouvrir le lien.',
+  shareOn: 'Partager sur {{site}}',
+  opensInNewTab: 's’ouvre dans un nouvel onglet',
+  copyLink: 'Copier le lien',
+  linkCopied: 'Lien copié.',
+  linkCopyFailed: 'Impossible de copier le lien. Copiez-le ici : {{url}}',
+  shareWith: 'Partager via…',
 };
 
 const german: CoreTranslations = {
@@ -523,6 +547,18 @@ const german: CoreTranslations = {
   diffRemoved: 'Entfernt:',
   diffAdded: 'Hinzugefügt:',
   unchangedLines: 'Unveränderte Zeilen: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'Teilen',
+  shareRestricted: 'Dieser Artikel ist nicht öffentlich: Nur Mitglieder, die ihn lesen dürfen, können den Link öffnen.',
+  shareOn: 'Auf {{site}} teilen',
+  opensInNewTab: 'öffnet sich in einem neuen Tab',
+  copyLink: 'Link kopieren',
+  linkCopied: 'Link kopiert.',
+  linkCopyFailed: 'Der Link konnte nicht kopiert werden. Kopieren Sie ihn hier: {{url}}',
+  shareWith: 'Teilen über…',
 };
 
 const spanish: CoreTranslations = {
@@ -690,6 +726,18 @@ const spanish: CoreTranslations = {
   diffRemoved: 'Eliminado:',
   diffAdded: 'Añadido:',
   unchangedLines: 'Líneas sin cambios: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'Compartir',
+  shareRestricted: 'Este artículo no es público: solo los miembros que pueden leerlo pueden abrir el enlace.',
+  shareOn: 'Compartir en {{site}}',
+  opensInNewTab: 'se abre en una pestaña nueva',
+  copyLink: 'Copiar enlace',
+  linkCopied: 'Enlace copiado.',
+  linkCopyFailed: 'No se pudo copiar el enlace. Cópialo desde aquí: {{url}}',
+  shareWith: 'Compartir con…',
 };
 
 const portuguese: CoreTranslations = {
@@ -857,6 +905,18 @@ const portuguese: CoreTranslations = {
   diffRemoved: 'Removido:',
   diffAdded: 'Adicionado:',
   unchangedLines: 'Linhas sem alterações: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'Compartilhar',
+  shareRestricted: 'Este artigo não é público: só membros que podem lê-lo conseguem abrir o link.',
+  shareOn: 'Compartilhar no {{site}}',
+  opensInNewTab: 'abre em uma nova aba',
+  copyLink: 'Copiar link',
+  linkCopied: 'Link copiado.',
+  linkCopyFailed: 'Não foi possível copiar o link. Copie-o daqui: {{url}}',
+  shareWith: 'Partilhar com…',
 };
 
 const italian: CoreTranslations = {
@@ -1024,6 +1084,18 @@ const italian: CoreTranslations = {
   diffRemoved: 'Rimosso:',
   diffAdded: 'Aggiunto:',
   unchangedLines: 'Righe invariate: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'Condividi',
+  shareRestricted: 'Questo articolo non è pubblico: solo i membri che possono leggerlo possono aprire il link.',
+  shareOn: 'Condividi su {{site}}',
+  opensInNewTab: 'si apre in una nuova scheda',
+  copyLink: 'Copia link',
+  linkCopied: 'Link copiato.',
+  linkCopyFailed: 'Impossibile copiare il link. Copialo da qui: {{url}}',
+  shareWith: 'Condividi con…',
 };
 
 const thai: CoreTranslations = {
@@ -1191,6 +1263,18 @@ const thai: CoreTranslations = {
   diffRemoved: 'ลบ:',
   diffAdded: 'เพิ่ม:',
   unchangedLines: 'บรรทัดที่ไม่เปลี่ยนแปลง: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'แชร์',
+  shareRestricted: 'บทความนี้ไม่เป็นสาธารณะ: เฉพาะสมาชิกที่อ่านได้เท่านั้นที่เปิดลิงก์ได้',
+  shareOn: 'แชร์บน {{site}}',
+  opensInNewTab: 'เปิดในแท็บใหม่',
+  copyLink: 'คัดลอกลิงก์',
+  linkCopied: 'คัดลอกลิงก์แล้ว',
+  linkCopyFailed: 'คัดลอกลิงก์ไม่ได้ คัดลอกจากที่นี่: {{url}}',
+  shareWith: 'แชร์ผ่าน…',
 };
 
 const chinese: CoreTranslations = {
@@ -1358,6 +1442,18 @@ const chinese: CoreTranslations = {
   diffRemoved: '删除：',
   diffAdded: '新增：',
   unchangedLines: '未更改的行：{{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: '分享',
+  shareRestricted: '此文章不公开：只有可以阅读它的成员才能打开链接。',
+  shareOn: '分享到 {{site}}',
+  opensInNewTab: '在新标签页中打开',
+  copyLink: '复制链接',
+  linkCopied: '链接已复制。',
+  linkCopyFailed: '无法复制链接。请从这里复制：{{url}}',
+  shareWith: '通过…分享',
 };
 
 const hindi: CoreTranslations = {
@@ -1525,6 +1621,18 @@ const hindi: CoreTranslations = {
   diffRemoved: 'हटाया:',
   diffAdded: 'जोड़ा:',
   unchangedLines: 'अपरिवर्तित पंक्तियाँ: {{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: 'साझा करें',
+  shareRestricted: 'यह लेख सार्वजनिक नहीं है: केवल वे सदस्य लिंक खोल सकते हैं जो इसे पढ़ सकते हैं।',
+  shareOn: '{{site}} पर साझा करें',
+  opensInNewTab: 'नए टैब में खुलता है',
+  copyLink: 'लिंक कॉपी करें',
+  linkCopied: 'लिंक कॉपी हो गया।',
+  linkCopyFailed: 'लिंक कॉपी नहीं हो सका। इसे यहाँ से कॉपी करें: {{url}}',
+  shareWith: 'इसके साथ साझा करें…',
 };
 
 const japanese: CoreTranslations = {
@@ -1692,6 +1800,18 @@ const japanese: CoreTranslations = {
   diffRemoved: '削除：',
   diffAdded: '追加：',
   unchangedLines: '変更のない行：{{count}}',
+  shareX: 'X',
+  shareReddit: 'Reddit',
+  shareFacebook: 'Facebook',
+  shareBluesky: 'Bluesky',
+  shareHeading: '共有',
+  shareRestricted: 'この記事は公開されていません。閲覧できるメンバーだけがリンクを開けます。',
+  shareOn: '{{site}} で共有',
+  opensInNewTab: '新しいタブで開きます',
+  copyLink: 'リンクをコピー',
+  linkCopied: 'リンクをコピーしました。',
+  linkCopyFailed: 'リンクをコピーできませんでした。ここからコピーしてください：{{url}}',
+  shareWith: '共有先を選ぶ…',
 };
 
 export const CORE_TRANSLATIONS: Record<Locale, CoreTranslations> = {

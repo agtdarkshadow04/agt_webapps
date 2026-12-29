@@ -395,7 +395,7 @@
   color: var(--agt-red);
 }
 
-/* Discovery (#10): search, author pages, statistics and share links. */
+/* Discovery (#10): search, author pages and statistics. */
 .search-page,
 .author-page,
 .stats-page {
@@ -481,34 +481,6 @@
   display: block;
   height: 100%;
   background: var(--agt-orange);
-}
-
-.share-links {
-  margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-.share-links h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.1rem;
-}
-
-.share-links ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.share-links .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
 }
 
 /* Embed headlines (#36): the options side by side while they fit, and the code in a monospace box. */

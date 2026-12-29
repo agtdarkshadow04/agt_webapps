@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { closedAfterTests } from '@agt/core/testing/server';
 import type { Article, ArticleVersion, VersionPage } from '../../src/lib/articles';
+import { thumbnailIdOf } from '../../src/lib/articles';
 import type { Tag } from '../../src/lib/tags';
 import { CSRF, createMember, createTestServer, memberCookie, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -23,9 +24,9 @@ async function server() {
   return {
     test, call, ...cookies,
     create: async (cookie: string, payload: object) =>
-      (await call<{ article: Article }>('POST', '/api/member/articles', cookie, { title: 'Warp drives', body: TEXT, securityLevel: 0, tagIds: [], ...payload }, 201)).article,
-    change: async (cookie: string, { id, title, body, securityLevel, tags, version }: Article, payload: object) =>
-      (await call<{ article: Article }>('PUT', `/api/member/articles/${id}`, cookie, { title, body, securityLevel, tagIds: tags.map((tag) => tag.id), version, ...payload })).article,
+      (await call<{ article: Article }>('POST', '/api/member/articles', cookie, { title: 'Warp drives', body: TEXT, securityLevel: 0, tagIds: [], thumbnailId: null, ...payload }, 201)).article,
+    change: async (cookie: string, { id, title, body, securityLevel, tags, thumbnail, version }: Article, payload: object) =>
+      (await call<{ article: Article }>('PUT', `/api/member/articles/${id}`, cookie, { title, body, securityLevel, tagIds: tags.map((tag) => tag.id), thumbnailId: thumbnailIdOf({ thumbnail }), version, ...payload })).article,
     versions: async (cookie: string, { id }: Article) =>
       (await call<VersionPage>('GET', `/api/member/articles/${id}/versions`, cookie)).items.map(({ version }) => version),
     restore: async (cookie: string, { id, version: current }: Article, version: number) =>

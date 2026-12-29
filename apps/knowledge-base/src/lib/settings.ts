@@ -7,9 +7,13 @@ interface OwnSettings {
   pinToolbar?: boolean;
   /** The list as rows instead of cards. */
   rows?: boolean;
+  /** Whether a member gets the downloads of an article. */
+  downloads?: boolean;
 }
 
 export type AppSettings = DisplaySettings & OwnSettings;
 
 export const settingsStore = createSettingsStore<OwnSettings>('agt_knowledge_base_settings',
-  (saved) => ({ ...(saved.pinToolbar === true && { pinToolbar: true }), ...(saved.rows === true && { rows: true }) }));
+  (saved) => ({
+    ...(saved.pinToolbar === true && { pinToolbar: true }), ...(saved.rows === true && { rows: true }), ...(saved.downloads === true && { downloads: true }),
+  }));

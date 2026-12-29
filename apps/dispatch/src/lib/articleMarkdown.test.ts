@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  absoluteUploadLinks, articleFileName, articleToMarkdown, exportBase, localUploadLinks, localUploadPath, parseArticleMarkdown,
-  uniqueFileNames,
-} from './articleMarkdown';
+import { absoluteUploadLinks } from '@agt/core/lib/markdownFile';
+import { articleFileName, articleToMarkdown, localUploadLinks, localUploadPath, parseArticleMarkdown, uniqueFileNames } from './articleMarkdown';
 import type { ExportableArticle } from './articleMarkdown';
 
 const ID = '0b6f3c1e-8a2d-4c7e-9f10-2a3b4c5d6e7f';
@@ -131,8 +129,6 @@ describe('articles as Markdown files (#33)', () => {
     assert.equal(localUploadPath(`${BASE}/uploads/${ID}.png?x=1`, BASE), null);
     assert.equal(localUploadPath(`https://dispatch.example.evil/uploads/${ID}.png`, BASE), null);
     assert.equal(localUploadPath(`/uploads/${ID}.png`, BASE), null);
-    assert.equal(exportBase(null, 'http://127.0.0.1:8084'), 'http://127.0.0.1:8084');
-    assert.equal(exportBase('https://news.example/', 'http://x'), 'https://news.example');
   });
 
   it('names files after the release date and the title, unique within a ZIP', () => {
