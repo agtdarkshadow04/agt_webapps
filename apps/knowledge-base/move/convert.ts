@@ -1,5 +1,5 @@
 /**
- * Turns a backup of AGT Knowledge Base 3.1 (PostgreSQL) into one that this version restores. It reads the old backup and
+ * Turns a backup of AGT Knowledge Base 3 (PostgreSQL) into one that this version restores. It reads the old backup and
  * writes a new file, and changes nothing else.
  */
 import { createHash } from 'node:crypto';
@@ -31,8 +31,9 @@ import { idsOf, readDump, timeOf } from './dump';
 import type { Row } from './dump';
 import { moveText } from './text';
 
-/** The schema of 3.1.0 and 3.1.1, the last versions with PostgreSQL. */
-const LAST_SCHEMA = 27;
+/** The schemas of 3.0.0, and of 3.1.0 and 3.1.1, the last versions with PostgreSQL. */
+const SCHEMA_3_0 = 23;
+const SCHEMA_3_1 = 27;
 const LIMITS = { maxEntries: 100_000, maxUncompressedBytes: 8 * 1024 ** 3 };
 /** A database dump is as large as the articles make it. An image has at most 10 MB. */
 const MAX_ENTRY_BYTES = 2 * 1024 ** 3;
@@ -121,7 +122,7 @@ async function readBackup(backup: string, work: string, printDump: ConvertOption
     if (!manifestEntry) throw new Error(`This is not a backup of ${APP_TITLE}: it has no manifest.json.`);
     const manifest = parseManifest(JSON.parse((await zip.read(manifestEntry)).toString('utf8')), { format: `${APP_NAME}-backup`, title: APP_TITLE });
     if (manifest.formatVersion !== 1 || !entries.has('database.dump')) throw new Error('This backup is not from version 3. It needs no conversion.');
-    if (manifest.schemaVersion !== LAST_SCHEMA) {
+    if (manifest.schemaVersion !== SCHEMA_3_0 && manifest.schemaVersion !== SCHEMA_3_1) {
       throw new Error(`This backup is from version ${manifest.appVersion}. Update that installation to 3.1.1 first, and make a new backup there.`);
     }
     let dump = '';
@@ -137,10 +138,19 @@ async function readBackup(backup: string, work: string, printDump: ConvertOption
         images.set(path.basename(file.path, path.extname(file.path)), data);
       }
     }
-    return { tables: readDump(printDump(dump)), images, appVersion: manifest.appVersion };
+    const tables = readDump(printDump(dump));
+    if (manifest.schemaVersion === SCHEMA_3_0) addWhat31Added(tables);
+    return { tables, images, appVersion: manifest.appVersion };
   } finally {
     zip.close();
   }
+}
+
+/** 3.0.0 had no thumbnails and no answers to "Was this helpful?", and only members uploaded images. */
+function addWhat31Added(tables: Map<string, Row[]>) {
+  for (const table of ['articles', 'article_revisions']) for (const row of tables.get(table) ?? []) row.thumbnail_image_id = null;
+  for (const row of tables.get('article_images') ?? []) Object.assign(row, { uploader_type: 'member', unused_since: null });
+  tables.set('article_votes', []);
 }
 
 interface StoredImage { name: string; data: Buffer }

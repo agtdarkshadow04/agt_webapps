@@ -8,7 +8,7 @@ Your backups hold password hashes: keep both files private, and delete the conve
 
 ## 1. Convert a backup
 
-1. Download a backup in the old dashboard's **Backup & restore** tab. The old installation has to be 3.1.0 or 3.1.1.
+1. Download a backup in the old dashboard's **Backup & restore** tab. The old installation has to be 3.0.0 or newer.
 2. Build the converter, in the root folder of this repository:
 
    ```bash
@@ -72,6 +72,8 @@ Open both side by side, signed in as the same member. Look as a visitor, an Edit
 | The Feedback page as the Moderator | The same Yes and No |
 | The dashboard's Members, Images and Settings tabs | The same, except for what the converter listed |
 | Writing: change an article, add an image, restore a version | It works. Nothing here reaches the old installation |
+
+3.0.0 has no Feedback page, no Images tab and no thumbnails, so there is nothing to compare for those.
 
 [What changes on purpose](../docs/move.md#what-changes-on-purpose) lists the other differences. Anything else that is
 different is a mistake: please report it before you switch.
