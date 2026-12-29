@@ -2,9 +2,8 @@
 
 > **AI Disclosure:** This software was created using generative AI.
 
-> **Not ready to install.** The HTF Operations Log is moving into this suite. Until its version 2.0.0 is released, use
-> [the current one](https://github.com/agtdarkshadow04/agt_htf_operations_log). [What has moved](docs/move.md) shows where we
-> are.
+> **Being tested.** Live sites stay on [version 1](https://github.com/agtdarkshadow04/agt_htf_operations_log) until 2.0.0 is
+> released. To test version 2 with a copy of your data, follow [A trial beside the live site](#a-trial-beside-the-live-site).
 
 The archive of the Hyades Travellers Foundation's operations logs. Everyone reads the published logs, and the AGT History App
 gets them as a CSV at `/api/published-logs.csv`.
@@ -15,7 +14,15 @@ to AGT IAM while [AGT sign-in](#agt-sign-in) is on, and to [Discord](#discord) w
 
 ## Installation
 
-Requirements: Docker with the Compose plugin. In this folder:
+Requirements: Docker with the Compose plugin. Installations run released versions, never `main`. Replace
+`htf-operations-log-vX.Y.Z` with one from the [releases page](https://github.com/agtdarkshadow04/agt_webapps/releases):
+
+```bash
+git clone https://github.com/agtdarkshadow04/agt_webapps.git
+cd agt_webapps
+git checkout htf-operations-log-vX.Y.Z
+cd apps/htf-operations-log
+```
 
 ```bash
 cp config.example.yaml config.yaml
@@ -31,6 +38,59 @@ docker compose up -d --build
 It is at `http://localhost:8083/`, over plain HTTP and on this host only. For other machines, put a TLS proxy in front:
 [`deploy/Caddyfile.example`](deploy/Caddyfile.example) is a complete Caddy configuration. Set `server.trustProxy` in
 `config.yaml` to the address the app sees the proxy connect from. Never expose the plain HTTP port itself.
+
+### Upgrading
+
+Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md), and download a backup. Coming from version 1, follow those notes.
+Otherwise, in this folder:
+
+```bash
+git fetch --tags
+git checkout htf-operations-log-vX.Y.Z
+docker compose up -d --build
+```
+
+### Going back
+
+An older version can't open the data of a newer one. Changes made since the upgrade are lost.
+
+1. Stop the app with `docker compose down`, and check out the tag you had. For version 1, go to its old folder instead.
+2. Move the newer data aside. Nothing is deleted:
+
+   ```bash
+   docker compose run --build --rm --no-deps --entrypoint sh htf-operations-log -c 'mkdir -p /app/data/rollback && mv /app/data/*.sqlite* /app/data/rollback/'
+   ```
+
+3. Set `AGT_HTF_OPERATIONS_LOG_SETUP_PASSWORD` in `.env` again, and start the app with `docker compose up -d --build`.
+4. Create any Admin account at `/admin` and restore the backup from before the upgrade. It brings the real one back.
+5. Remove the setup password from `.env` and restart.
+
+### A trial beside the live site
+
+The trial has its own port, data and image, so the live site keeps running and is not touched. Don't follow the upgrade notes
+for it: they move the live data. It needs Docker Compose 2.24 or newer.
+
+1. Download a backup from the live site. Clone this repository as in [Installation](#installation), and make the two files with
+   `cp`.
+2. In `.env`, set only `AGT_HTF_OPERATIONS_LOG_SETUP_PASSWORD`. Without the other values, the trial contacts neither AGT IAM nor
+   Discord, and AGT members cannot sign in to it. In `config.yaml`, set `site.publicUrl` to the live site's address, so that the
+   published CSV can be compared.
+3. In the `apps/htf-operations-log` folder, start it:
+
+   ```bash
+   docker compose -p htf-trial -f docker-compose.yml -f trial.yml up -d --build
+   ```
+
+4. Open `http://localhost:8183/admin` in a **private window**. A normal one could sign you out of the live site if that runs on
+   the same computer. Create any Admin account, restore the backup in **Backup & restore**, and sign in with the Admin account
+   of the live site.
+5. Go through [the comparison](docs/move.md#the-comparison).
+6. For the next beta, download a backup of the trial, check out the new tag and repeat step 3: the data stays.
+7. When you are done, delete the trial with its data:
+
+   ```bash
+   docker compose -p htf-trial -f docker-compose.yml -f trial.yml down -v
+   ```
 
 ## First run
 
@@ -93,7 +153,24 @@ cannot be changed in the dashboard. Secrets are in `.env` only.
 
 The dashboard's **Backup & restore** tab downloads everything (data, settings and images) as one ZIP file, and restores
 one. A backup holds password hashes: keep it private. Before every restore the app saves a backup of its own in
-`backups/` in the data directory.
+`backups/` in the data directory. The logs of the server are not in a backup, and an image deleted now is still in older ones.
+`config.yaml` is in the backup for reading only: a restore never changes it.
+
+## Server log and audit log
+
+The dashboard shows what the server did (kept for 30 days) and who changed what (kept for a year). Both can be exported, and the
+settings change how long they are kept. The audit log has the names of accounts, but no passwords, texts, notes or IP addresses:
+instead of an address, it stores a code made from it with a secret key.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| The server does not start | `docker compose logs htf-operations-log` names the reason, such as an unknown key in `config.yaml` |
+| The Admin's password is lost | Restore a backup whose password you know. Otherwise stop the app, run `DELETE FROM admin; DELETE FROM sessions;` in `agt-htf-operations-log.sqlite` with the `sqlite3` tool, and set the setup password again |
+| "Maintenance in progress" does not go away | A restore failed. In the same browser, restore the backup that the server log names, or put it back [by hand](#putting-a-backup-back-by-hand) |
+| The server does not start after a restore | The restore was interrupted. Put the backup that the log names back [by hand](#putting-a-backup-back-by-hand) |
+| A member can't sign in | Look in the **Members** tab whether they are active, and whether their account is a local or an AGT one |
 
 ## Development
 
@@ -105,5 +182,24 @@ npm run dev         # the pages on :5173, with the API of :8083
 npm run check       # lint, tests and build
 npm run test:e2e    # browser tests
 ```
+
+### Putting a backup back by hand
+
+Before a restore, the app saves its data as a backup in `backups/` in the data directory. With the name of that backup in place of
+`<file>`, this puts it back. Nothing is deleted: the data that was there moves to `broken/`.
+
+```bash
+docker compose down
+docker run --rm -v agt_htf_operations_log_htf-operations-log-data:/data busybox sh -c 'cd /data && mkdir broken && mv agt-htf-operations-log.sqlite* uploads broken/; unzip backups/<file> -d restored && mkdir -p restored/uploads && mv restored/database.sqlite agt-htf-operations-log.sqlite && mv restored/uploads uploads && rm -r restored && chown -R 1000:1000 agt-htf-operations-log.sqlite uploads && rm restore-failed.json'
+docker compose up -d
+```
+
+## Credits
+
+The app bundles these fonts unmodified: **NMS Futura** by NMSCD ([SIL Open Font License 1.1](../../core/public/fonts/NMSFuturaProBook-OFL.txt)),
+**NMS Glyphs Mono**, © 2017 Hello Games & Stephan van der Feest ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/):
+only for non-commercial use), and **Twemoji Country Flags** by Twitter, Inc. and other contributors
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [packaging](../../core/public/fonts/TwemojiCountryFlags-LICENSE.md)). The HTF logo
+belongs to the Hyades Travellers Foundation, and the AGT logo to the Alliance of Galactic Travellers.
 
 Licensed under the [MIT License](LICENSE).
