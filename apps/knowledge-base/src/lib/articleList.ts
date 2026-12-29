@@ -26,6 +26,19 @@ export const activeFilters = (query: ListFilters): (keyof ListFilters)[] =>
 
 export interface ArticlePage { items: ArticleListItem[]; nextCursor: string | null; total: number }
 
+/** What the Admin's inventory shows of an article. */
+export interface InventoryItem extends Pick<ArticleListItem, 'id' | 'title' | 'securityLevel' | Flag | 'updatedBy' | 'updatedAt'> { version: number }
+export interface InventoryPage { items: InventoryItem[]; nextCursor: string | null; total: number }
+
+/** How much there is. */
+export interface Statistics extends Record<Flag, number> {
+  articles: number;
+  /** The articles of each security level, from 0 to 5. */
+  levels: number[];
+  versions: number;
+  tags: number;
+}
+
 export const EVERY_ARTICLE: ListQuery = { ...NO_FILTERS, q: '', sort: null };
 
 /** The orders a reader chooses from. The best match first makes sense only for a search, and only that way round. */

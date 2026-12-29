@@ -21,6 +21,7 @@ import { canEdit, isModerator } from '../lib/articles';
 import type { Article, FlagAction } from '../lib/articles';
 import { articleHref, viewHref } from '../lib/pages';
 import type { Translations } from '../translations';
+import { ArticleAnswer } from './ArticleAnswer';
 import { ArticleChips } from './ArticleChips';
 import { TagChip } from './TagChip';
 import { MissingArticle } from './MissingArticle';
@@ -133,6 +134,7 @@ export function ArticlePage({ t, locale, offsetMinutes, id, revision, member, pi
             )}
           </>
         )}>
+        {member && <ArticleAnswer t={t} articleId={id} />}
         <ShareLinks t={t} title={article.title} href={articleHref(id)} isPublic={article.securityLevel === 0 && publicBrowsing} publicUrl={publicUrl} />
       </Reader>
       {asking && (

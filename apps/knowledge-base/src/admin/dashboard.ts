@@ -5,6 +5,7 @@ import { settingsStore } from '../lib/settings';
 import type { AppSettings } from '../lib/settings';
 import { getTranslations } from '../translations';
 import type { Translations } from '../translations';
+import { DataPanel } from './DataPanel';
 import { getAdminTranslations } from './i18n';
 import type { AdminTranslations } from './i18n';
 
@@ -16,7 +17,7 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
   settingsStore,
   strings: getAdminTranslations,
   publicStrings: getTranslations,
-  tabs: [],
+  tabs: [{ id: 'data', label: (t) => t.tabData, Panel: DataPanel }],
   images: { useLabel: (use, pt) => (use.status === 'earlier' ? pt.earlierVersion : pt.article) },
   members: {
     roles: MEMBER_ROLES,

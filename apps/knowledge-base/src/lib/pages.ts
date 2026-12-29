@@ -1,6 +1,6 @@
 /**
  * The pages and their addresses: `/` (with the list's search, filters and order), `?article=<id>`, `?page=write` (with
- * `&id=<id>` to edit), `?page=history&id=<id>`, `?page=login` and `?page=images`.
+ * `&id=<id>` to edit), `?page=history&id=<id>`, `?page=login`, `?page=images` and `?page=feedback`.
  */
 import { listFromParams, listParams } from './articleList';
 import type { ListQuery } from './articleList';
@@ -11,7 +11,8 @@ export type View =
   | { kind: 'write'; id: string | null }
   | { kind: 'history'; id: string }
   | { kind: 'login' }
-  | { kind: 'images' };
+  | { kind: 'images' }
+  | { kind: 'feedback' };
 
 export const articleHref = (id: string): string => `?article=${encodeURIComponent(id)}`;
 
@@ -37,5 +38,5 @@ export function viewFromSearch(search: string): View {
   const id = params.get('id') || null;
   if (page === 'write') return { kind: 'write', id };
   if (page === 'history' && id) return { kind: 'history', id };
-  return page === 'login' || page === 'images' ? { kind: page } : { kind: 'home', list: listFromParams(params) };
+  return page === 'login' || page === 'images' || page === 'feedback' ? { kind: page } : { kind: 'home', list: listFromParams(params) };
 }

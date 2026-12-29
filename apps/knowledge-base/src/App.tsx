@@ -5,7 +5,7 @@ import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { PenIcon, TagIcon } from '@agt/core/ui/Icons';
+import { PenIcon, TagIcon, ThumbsUpIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -20,6 +20,7 @@ import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
 import { useView } from '@agt/core/ui/useView';
 import { ArticleList } from './components/ArticleList';
 import { ArticlePage } from './components/ArticlePage';
+import { FeedbackPage } from './components/FeedbackPage';
 import { HistoryPage } from './components/HistoryPage';
 import { TagsDialog } from './components/TagsDialog';
 import { WritePage } from './components/WritePage';
@@ -112,18 +113,19 @@ function App() {
         );
       default:
     }
-    // Writing, an article's history, and the member's images.
+    // Writing, an article's history, what members answered, and the member's images.
     if (member === undefined) return <p className="loading-note" role="status">{t.loading}</p>;
     if (!member) {
       return (
         <section className="state-panel" aria-labelledby="editors-only">
           <h1 id="editors-only">{t.membersOnly}</h1>
-          <p>{view.kind === 'history' ? t.signInForHistory : t.signInToWrite}</p>
+          <p>{view.kind === 'history' ? t.signInForHistory : view.kind === 'feedback' ? t.signInForFeedback : t.signInToWrite}</p>
           <p><NavLink className="back-link" href={viewHref({ kind: 'login' })} onNavigate={openSignIn}>{t.signIn}</NavLink></p>
         </section>
       );
     }
     if (view.kind === 'images') return <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes} useLabel={(use) => (use.status === 'earlier' ? t.earlierVersion : t.article)} />;
+    if (view.kind === 'feedback') return <FeedbackPage t={t} locale={locale} onOpen={(id) => navigation.open({ kind: 'article', id })} />;
     if (view.kind === 'history') {
       const openArticle = () => navigation.open({ kind: 'article', id: view.id });
       return (
@@ -148,7 +150,11 @@ function App() {
           <HeaderButton icon={<PenIcon />} label={t.newArticle} href={viewHref({ kind: 'write', id: null })}
             onNavigate={() => navigation.open({ kind: 'write', id: null })} current={view.kind === 'write' && view.id === null} />
           {isModerator(member) && (
-            <HeaderButton icon={<TagIcon />} label={t.manageTags} dialog={{ id: 'tags-dialog', open: showTags }} onClick={() => setShowTags(true)} />
+            <>
+              <HeaderButton icon={<TagIcon />} label={t.manageTags} dialog={{ id: 'tags-dialog', open: showTags }} onClick={() => setShowTags(true)} />
+              <HeaderButton icon={<ThumbsUpIcon />} label={t.feedback} href={viewHref({ kind: 'feedback' })}
+                onNavigate={() => navigation.open({ kind: 'feedback' })} current={view.kind === 'feedback'} />
+            </>
           )}
         </>
       )}

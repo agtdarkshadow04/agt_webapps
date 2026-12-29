@@ -10,6 +10,7 @@ import { articleRoutes } from './articleRoutes';
 import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
+import { feedbackRoutes } from './feedbackRoutes';
 import { IMAGES } from './images';
 import { API_DESCRIPTION } from './openapi';
 import { PUBLIC_SETTINGS, errorResponses } from './schemas';
@@ -31,5 +32,5 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
       newArticleLevel: SETTINGS.setting(context, 'articles.defaultLevel'),
     }) },
   // `start` is for the app's own jobs, such as one that runs every hour. This app has none.
-  routes: (context) => [...articleRoutes(context), ...tagRoutes(context)],
+  routes: (context) => [...articleRoutes(context), ...tagRoutes(context), ...feedbackRoutes(context)],
 };

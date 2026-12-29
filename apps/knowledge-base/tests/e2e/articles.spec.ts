@@ -67,7 +67,7 @@ const cards = (page: Page) => page.locator('.article-card h2');
 test.describe.serial('articles', () => {
   test('the Admin creates an Editor and a Moderator in the dashboard', async ({ browser }) => {
     await asAdmin(browser, async (page) => {
-      await expect(page.getByRole('tab')).toHaveText(['Images', 'Members', 'Settings', /Server log/, 'Audit log', 'Backup & restore', 'Account']);
+      await expect(page.getByRole('tab')).toHaveText(['Data', 'Images', 'Members', 'Settings', /Server log/, 'Audit log', 'Backup & restore', 'Account']);
       await page.getByRole('tab', { name: 'Members' }).click();
       const form = page.getByRole('region', { name: 'Create a member' });
       for (const member of [EDITOR, MODERATOR]) {
@@ -371,6 +371,71 @@ test.describe.serial('articles', () => {
     await expectGoodPage(page, 'an article with its downloads');
   });
 
+  test('members say whether an article helped, and Moderators see how many', async ({ page, browser }) => {
+    await signIn(page, EDITOR);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Star map, corrected' }).click();
+    const question = page.getByRole('region', { name: 'Was this helpful?' });
+    const [yes, no] = ['Yes', 'No'].map((name) => question.getByRole('button', { name, exact: true }));
+    await yes.click();
+    await expect(page.getByText('Thanks for your answer.')).toBeVisible();
+    await expect(yes).toHaveAttribute('aria-pressed', 'true');
+    await expect(yes).toBeFocused();
+    await no.click();
+    await expect(no).toHaveAttribute('aria-pressed', 'true');
+    await expect(yes).toHaveAttribute('aria-pressed', 'false');
+    await expectGoodPage(page, 'an answered article');
+    await page.reload();
+    await expect(no).toHaveAttribute('aria-pressed', 'true');
+    await no.click();
+    await expect(page.getByText('Your answer was taken back.')).toBeVisible();
+    await expect(no).toHaveAttribute('aria-pressed', 'false');
+    await yes.click();
+    await expect(yes).toHaveAttribute('aria-pressed', 'true');
+    const address = page.url();
+
+    // Only Moderators see the counts.
+    await expect(page.getByRole('link', { name: 'Feedback' })).toHaveCount(0);
+    await page.goto('/?page=feedback');
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    const context = await browser.newContext();
+    const visitor = await context.newPage();
+    await visitor.goto(address);
+    await expect(visitor.getByRole('heading', { name: 'Star map, corrected' })).toBeVisible();
+    await expect(visitor.getByRole('region', { name: 'Was this helpful?' })).toHaveCount(0);
+    await visitor.goto('/?page=feedback');
+    await expect(visitor.getByText('Sign in to see how members answered.')).toBeVisible();
+    await signIn(visitor, MODERATOR);
+    await visitor.getByRole('link', { name: 'Feedback' }).click();
+    await expect(visitor.getByRole('heading', { name: 'Feedback' })).toBeFocused();
+    await expect(visitor.getByRole('row')).toHaveText(['ArticleYesNo', 'Star map, corrected10']);
+    await expect(visitor.getByText('Editor One')).toHaveCount(0);
+    await expectGoodPage(visitor, 'the Feedback page');
+    await visitor.getByRole('link', { name: 'Star map, corrected' }).click();
+    await expect(visitor).toHaveURL(address);
+    await context.close();
+  });
+
+  test('the Admin sees how much there is, and finds any article', async ({ browser }) => {
+    await asAdmin(browser, async (page) => {
+      const statistics = page.getByRole('region', { name: 'Statistics' });
+      await expect(statistics.locator('.admin-stats div', { hasText: 'Articles' })).toHaveText('3Articles');
+      await expect(statistics.locator('.admin-stats div', { hasText: '2 · ' })).toHaveText(/^12 · /);
+      const inventory = page.locator('section', { has: page.getByRole('heading', { name: 'Article inventory' }) });
+      await expect(inventory.getByText('Articles: 3')).toBeVisible();
+      await expectGoodPage(page, 'the Data tab');
+      await inventory.getByLabel('Security level').selectOption('2');
+      await inventory.getByRole('button', { name: 'Apply filters' }).click();
+      await expect(inventory.getByText('Articles: 1')).toBeVisible();
+      await expect(inventory.getByRole('row')).toHaveText([/^Title/, /^Quiet planets.*Editor One$/]);
+      await inventory.getByRole('button', { name: 'Reset' }).click();
+      await inventory.getByLabel('Search the articles').fill('teleporter');
+      await page.keyboard.press('Enter');
+      await expect(inventory.getByRole('row')).toHaveText([/^Title/, /^Bases/]);
+    });
+  });
+
   test('a Moderator pins, protects, verifies and deletes', async ({ page, browser }) => {
     await signIn(page, MODERATOR);
     await page.goto('/');
@@ -482,5 +547,5 @@ test('the Admin signs in to the dashboard', async ({ page }) => {
   await page.getByLabel('Username').fill(E2E_ADMIN.username);
   await page.getByLabel('Password').fill(E2E_ADMIN.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('tab', { name: 'Images', selected: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Data', selected: true })).toBeVisible();
 });

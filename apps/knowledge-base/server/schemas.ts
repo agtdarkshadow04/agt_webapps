@@ -66,6 +66,22 @@ export const ArticleListQuery = Type.Object({
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, description: 'Defaults to 12.' })),
 }, { additionalProperties: false });
 
+export const InventoryPageSchema = Type.Object({
+  items: Type.Array(Type.Object({
+    id: Uuid, title: shared.title, securityLevel: shared.securityLevel, pinned: shared.pinned, protected: shared.protected, verified: shared.verified,
+    version: Type.Integer(), updatedBy: shared.updatedBy, updatedAt: Timestamp,
+  })),
+  nextCursor: Nullable(Type.String()),
+  total: Type.Integer(),
+});
+export const StatisticsSchema = Type.Object({
+  articles: Type.Integer(),
+  levels: Type.Array(Type.Integer(), { description: 'The articles of each security level, from 0 to 5.' }),
+  pinned: Type.Integer(), protected: Type.Integer(), verified: Type.Integer(),
+  versions: Type.Integer({ description: 'Of all articles together.' }),
+  tags: Type.Integer(),
+});
+
 /** An ID that no route finds is `404`, whatever its form. */
 export const IdParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
 export const ArticleVersion = Type.Object({ version: Version }, { additionalProperties: false });
@@ -100,3 +116,16 @@ export const TagListSchema = Type.Object({ items: Type.Array(TagSchema) });
 /** The rules are in `src/lib/tags.ts`. */
 export const TagInputSchema = Type.Object(tagFields, { additionalProperties: false });
 export const SavedTagSchema = Type.Object({ tag: TagSchema, notices: Type.Array(NoticeSchema) });
+
+const AnswerValue = Type.Union([Type.Literal('yes'), Type.Literal('no')]);
+export const AnswerSchema = Type.Object({ answer: Nullable(AnswerValue) });
+export const AnswerInputSchema = Type.Object({ answer: AnswerValue }, { additionalProperties: false });
+export const SavedAnswerSchema = Type.Object({ answer: AnswerValue, notices: Type.Array(NoticeSchema) });
+export const FeedbackPageSchema = Type.Object({
+  items: Type.Array(Type.Object({ id: Uuid, title: shared.title, yes: Type.Integer(), no: Type.Integer() })),
+  nextCursor: Nullable(Type.String()),
+});
+export const FeedbackQuery = Type.Object({
+  cursor: Type.Optional(Type.String({ maxLength: 2000 })),
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, description: 'Defaults to 50.' })),
+}, { additionalProperties: false });

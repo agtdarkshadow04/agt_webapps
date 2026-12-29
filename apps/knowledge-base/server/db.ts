@@ -8,6 +8,6 @@ export const SCHEMA: AppSchema = {
   migrations: [
     { version: 1, name: '0001_articles', sql: articles },
   ],
-  tables: ['articles', 'article_revisions', 'articles_fts', 'tags', 'article_tags'],
+  tables: ['articles', 'article_revisions', 'articles_fts', 'tags', 'article_tags', 'article_answers'],
   libraries: [AGT_SIGN_IN_SCHEMA],
 };

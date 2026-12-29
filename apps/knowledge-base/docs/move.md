@@ -11,7 +11,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 2 | Tags with their colours, the list's filters, and rows instead of cards | Done |
 | 3 | History: earlier versions, comparing and restoring them | Done |
 | 4 | Thumbnails, sharing and downloads | Done |
-| 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | |
+| 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | Done |
 | 6 | Moving the data from PostgreSQL | |
 | 7 | Comparing old and new on a copy of the data, then the release | |
 
@@ -19,7 +19,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 
 | Feature | Details | Here |
 | --- | --- | --- |
-| Roles | Editors write and change articles. Moderators also change protected ones, pin, protect, verify, restore, delete, and manage tags | Yes, but for the parts of later steps |
+| Roles | Editors write and change articles. Moderators also change protected ones, pin, protect, verify, restore, delete, and manage tags | Yes |
 | Security levels | 0 to 5 decide what a member reads and which level they may give. Visitors read 0. Nothing hints at an article above the reader's level | Yes |
 | Public browsing | The Admin can close the articles and their images to visitors | Yes |
 | Articles | Title 3–180 characters, text 20–250,000. A change names the version it was made on | Yes |
@@ -34,11 +34,11 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Share | The permanent link, copied or given to the browser's share menu | Yes, below the article. One that visitors may read also has links to other sites, as in Dispatch |
 | Downloads | Markdown and PDF, for members who turn them on | Yes. In the Markdown file, links to images start with the site's address, so they work outside it |
 | Contents pane, Back to top | Beside an article | The pane, from the core |
-| "Was this helpful?" | Members answer once for each article. Moderators see the counts, never who answered | Step 5 |
+| "Was this helpful?" | Members answer once for each article. Moderators see the counts, never who answered | Yes |
 | Images | PNG, JPEG, WebP and GIF up to 10 MB, seen by whoever may read an article or a version that shows them. My images, and the dashboard's Images tab | Yes |
 | Members | Local and AGT accounts, Remember me, signing out everywhere | Yes |
-| Dashboard | Images, Members, Settings, Backup & restore, both logs, Account | Yes |
-| Data tab | Statistics, and every article with filters | Step 5 |
+| Dashboard | Data, Images, Members, Settings, Backup & restore, both logs, Account | Yes |
+| Data tab | Statistics, and every article with filters | Yes. The articles are counted for each of the six levels |
 | API tab | The API document as a page | No, see below |
 | Languages | All 10 | Yes |
 
