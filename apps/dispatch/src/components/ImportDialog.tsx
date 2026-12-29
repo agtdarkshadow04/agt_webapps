@@ -14,6 +14,7 @@ import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { FormField } from '@agt/core/ui/FormField';
 import { Chip } from '@agt/core/ui/Chip';
+import { suggestedLevelText } from './ArticleLists';
 
 interface ImportDialogProps {
   translations: Translations;
@@ -208,7 +209,7 @@ export function ImportDialog({ translations: t, locale, maxLevel, publicUrl, onC
                       <strong>{plan.fields.title || t.untitled}</strong>
                       {' · '}<time dateTime={plan.fields.releaseDate}>{formatReleaseDate(plan.fields.releaseDate, locale)}</time>
                       {' · '}{category}
-                      {' · '}{formatTranslation(t.suggestedLevelValue, { level: plan.fields.suggestedLevel })}
+                      {' · '}{suggestedLevelText(plan.fields.suggestedLevel, t)}
                     </p>
                   )}
                   {(plan.problems.length > 0 || plan.fieldErrors.length > 0 || (outcome && !outcome.imported && outcome.reasons.length > 0)) && (

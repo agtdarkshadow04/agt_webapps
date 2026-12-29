@@ -113,7 +113,7 @@ test.describe('reading', () => {
     await expect(page.getByText('E2E unpublished draft')).toHaveCount(0);
     await expect(table.getByRole('checkbox')).toHaveCount(0);
     await expect(table.getByRole('button', { name: /^More actions/ })).toHaveCount(0);
-    await expect(table.locator('.level-mark')).toHaveCount(0);
+    await expect(recent.locator('.chip')).toHaveCount(0);
     const titles = await table.getByRole('link').filter({ hasText: /^E2E / }).allTextContents();
     expect(titles.indexOf('E2E recent expedition')).toBeLessThan(titles.indexOf('E2E markdown article'));
     // Clicking a row selects nothing.
@@ -174,7 +174,8 @@ test.describe('reading', () => {
     await page.goto('/');
     const restricted = rowOf(page, 'E2E restricted briefing');
     await expect(restricted).toBeVisible();
-    await expect(restricted.locator('.level-mark')).toHaveAttribute('title', 'Level 3');
+    await expect(restricted.locator('.chip').last()).toHaveText('Top Secret');
+    await expect(restricted.locator('.chip').last()).toHaveCSS('color', 'rgb(254, 66, 66)');
     await expectNoAxeViolations(page, 'the List for a member');
     await expectNoScroll(page, 'the List for a member');
     await restricted.getByRole('link', { name: 'E2E restricted briefing' }).click();

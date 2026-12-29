@@ -83,6 +83,8 @@ the backup. Copy the values of `/etc/agt-dispatch/.env` and `/etc/agt-dispatch/c
   ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
 - **Statuses, levels and filters are the same rounded labels everywhere**, in the same colors in the article list, the
   import and the Admin dashboard ([agt_webapps#3](https://github.com/agtdarkshadow04/agt_webapps/issues/3)).
+- **Security levels have their names and colors**, as in every AGT app: **Restricted** in pink, for example, in place of
+  **Level 2** or **L2**.
 - **An article's page has a new layout.** The title comes first, as its author wrote it, then the category and level, and
   a row with the author, civilization, dates and location. **Edit** and **Download as Markdown** are in a bar of icons above
   the text, which can stay pinned like the article list's. **Back to the front page** is now below the text. The text, and

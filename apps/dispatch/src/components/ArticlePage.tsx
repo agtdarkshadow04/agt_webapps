@@ -7,9 +7,8 @@ import { downloadArticleMarkdown } from '../lib/download';
 import { errorText } from '@agt/core/lib/errors';
 import { articleHref, authorHref, writeHref } from '../lib/pages';
 import { getManagedArticle } from '../lib/writingApi';
-import { formatTranslation } from '../translations';
 import type { Translations } from '../translations';
-import { Chip } from '@agt/core/ui/Chip';
+import { Chip, SecurityLevelChip } from '@agt/core/ui/Chip';
 import { DownloadIcon, PenIcon, PinIcon } from '@agt/core/ui/Icons';
 import { SafeImage } from '@agt/core/ui/Markdown';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -124,7 +123,7 @@ export function ArticlePage({
         <>
           <Chip>{article.category.name}</Chip>
           {article.pinned && <Chip tone="info" icon={<PinIcon />}>{t.pinnedLabel}</Chip>}
-          {showLevel && <Chip>{formatTranslation(t.levelValue, { level: article.securityLevel })}</Chip>}
+          {showLevel && <SecurityLevelChip t={t} level={article.securityLevel} />}
         </>
       )}
       facts={facts}

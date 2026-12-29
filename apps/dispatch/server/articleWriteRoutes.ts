@@ -3,6 +3,7 @@
  * Admin's Articles tab, `/api/admin/articles*`. The authentication hook requires the member or the Admin session
  * and the CSRF header on writes; `ArticleService` decides who may do what.
  */
+import type { SecurityLevel } from '@agt/core/lib/members';
 import type { FastifyRequest } from 'fastify';
 import type { TSchema } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
@@ -60,7 +61,7 @@ const ACTIONS: Action[] = [
     handler: (service, actor, id, body) => service.redraft(actor, id, version(body)) },
   { path: 'approve', operation: 'approveArticle', summary: 'Approves an article with its final level, release date, category, civilization and Announce on Discord: published at once, or scheduled.', body: ArticleApproveSchema,
     handler: (service, actor, id, body) => {
-      const { version: at, ...approval } = body as { version: number; securityLevel: number; releaseDate: string; categoryId: string; civilizationId: string | null; announce: boolean };
+      const { version: at, ...approval } = body as { version: number; securityLevel: SecurityLevel; releaseDate: string; categoryId: string; civilizationId: string | null; announce: boolean };
       return service.approve(actor, id, at, approval);
     } },
   { path: 'request-changes', operation: 'requestArticleChanges', summary: 'Sends a submitted article back to its author with a note.', body: ArticleNoteSchema,

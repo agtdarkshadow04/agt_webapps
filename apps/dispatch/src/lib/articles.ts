@@ -104,9 +104,9 @@ export interface ManagedArticle {
   coverAlt: string;
   /** The cover to show, or null: the upload's path, or the URL. Null when the upload was deleted (UPL-4). */
   cover: ArticleCover | null;
-  suggestedLevel: number;
+  suggestedLevel: SecurityLevel;
   /** Set at approval; null before. */
-  securityLevel: number | null;
+  securityLevel: SecurityLevel | null;
   pinned: boolean;
   /** **Announce on Discord** (plan §7): ticked at approval, level 0 only; sent from #11. */
   announce: boolean;
