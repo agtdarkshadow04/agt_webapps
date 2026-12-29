@@ -13,6 +13,22 @@ export const lengthOf = (value: string): number => [...value].length;
 /** The form names are compared in: NFC, lowercase, so "Ana" and "ANA" are the same name. */
 export const nameKey = (name: string): string => name.trim().normalize('NFC').toLowerCase();
 
+/** Gives out names for data from an older version: at most `max` characters, and each one only once, whatever its capitals. */
+export function uniqueNames(max: number) {
+  const taken = new Set<string>();
+  return (wanted: string): string => {
+    const clean = wanted.replace(/\p{Cc}+/gu, ' ').trim();
+    let name = clean;
+    for (let count = 1; ; count += 1) {
+      const ending = count === 1 ? '' : ` (${count})`;
+      name = `${[...clean].slice(0, max - ending.length).join('').trim()}${ending}`;
+      if (!taken.has(nameKey(name))) break;
+    }
+    taken.add(nameKey(name));
+    return name;
+  };
+}
+
 /** The errors among several checks. */
 export const errorsOf = <Code extends string>(...errors: (FieldError<Code> | null)[]): FieldError<Code>[] =>
   errors.filter((error): error is FieldError<Code> => error !== null);

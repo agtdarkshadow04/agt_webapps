@@ -1,7 +1,20 @@
 /**
- * RFC 4180 CSV reading (spec FET-3), ported from the HTF Operations Log: the civilization directory's CSV (#11, plan
- * §5.3) is parsed here, in memory. Pure, no DOM.
+ * RFC 4180 CSV, as Google Sheets writes it: rows separated by CRLF, no line break after the last one, and a cell quoted
+ * only when it has to be. A log's export for a spreadsheet is `csvCell()` of the server's `logs.ts`, which also keeps a
+ * spreadsheet from running a cell as a formula; nothing is changed here.
  */
+
+const NEEDS_QUOTES = /[",\r\n]/;
+
+/** One cell: quoted only when it has to be. Values are written as they are. */
+export function plainCsvCell(value: string): string {
+  return NEEDS_QUOTES.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/** Rows joined with CRLF, without a final line break. */
+export function writeCsv(rows: readonly (readonly string[])[]): string {
+  return rows.map((row) => row.map(plainCsvCell).join(',')).join('\r\n');
+}
 
 /** A CSV text that is not well formed; `row` and `column` are 1-based. */
 export class CsvSyntaxError extends Error {

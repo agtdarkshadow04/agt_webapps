@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -140,6 +140,13 @@ describe('a database from before the core', () => {
     assert.deepEqual(db.prepare('SELECT display_name, role FROM members JOIN posts ON posts.author = members.id').all(), [{ display_name: 'Ana', role: 'Writer' }]);
     assert.equal(db.pragma('foreign_keys', { simple: true }), 1, 'foreign keys are checked again');
 
+    // The same in code, for what SQL cannot do.
+    const { reshape } = withReshape('true').earlier!;
+    const inCode = earlier();
+    migrate(inCode, { ...withReshape('true'), earlier: { ...withReshape('true').earlier!, reshape: (old) => { old.exec(reshape as string); } } });
+    assert.deepEqual(inCode.prepare('SELECT * FROM members').all(), db.prepare('SELECT * FROM members').all());
+    assert.deepEqual(schemaVersions(inCode), schemaVersions(db));
+
     const broken = earlier();
     assert.throws(() => migrate(broken, withReshape('false')), /left 1 broken reference\(s\), the first in posts\. Nothing was changed\./);
     assert.deepEqual(broken.prepare('SELECT * FROM members').all(), [{ id: '1', nick: 'Ana' }]);
@@ -163,6 +170,11 @@ describe('a database from before the core', () => {
       const db = openSqlite(config.databaseFile);
       runMigrations(db, single.slice(0, from));
       db.prepare("INSERT INTO sessions VALUES ('hash', 'then', 'later')").run();
+      // An uploads table of the app's own, without the core's columns: every stored file goes in.
+      db.exec("CREATE TABLE uploads (id TEXT, size INTEGER); INSERT INTO uploads VALUES ('one', 3)");
+      const upload = '3f2b8c1e-9d4a-4f6b-8a2c-1e5d7f9b0a3c.png';
+      mkdirSync(config.uploadsDir, { recursive: true });
+      writeFileSync(path.join(config.uploadsDir, upload), 'map');
       const logs = LogStore.open(config.logDatabaseFile);
       try {
         await backupBeforeUpgrade(app, { config, db, logs, version: '2.0.0' });
@@ -176,6 +188,7 @@ describe('a database from before the core', () => {
         assert.deepEqual(Object.keys(manifest), ['format', 'formatVersion', 'appVersion', 'schemaVersion', 'createdAt', 'files']);
         assert.equal(manifest.formatVersion, 1);
         assert.equal(manifest.schemaVersion, from);
+        assert.ok(manifest.files.some((file: { path: string }) => file.path === `uploads/${upload}`));
       } finally {
         db.close();
         logs.close();

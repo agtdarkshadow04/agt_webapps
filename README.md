@@ -7,10 +7,11 @@ they use the same core. Each app is installed and released on its own.
 | --- | --- | --- |
 | [AGT Dispatch](apps/dispatch/README.md), the community news feed | `apps/dispatch` | 8084 |
 | [AGT Knowledge Base](apps/knowledge-base/README.md), guides and procedures | `apps/knowledge-base` | 8081 |
+| [HTF Operations Log](apps/htf-operations-log/README.md), the HTF's archive (moving in) | `apps/htf-operations-log` | 8083 |
 
-The shared code is in `core/`, and features that only some apps have are in `libraries/`. Both apps are in beta: live sites keep
-the versions from the apps' former repositories until the final ones are released. The other AGT apps
-move in one at a time. The
+The shared code is in `core/`, and features that only some apps have are in `libraries/`. Dispatch and the
+Knowledge Base are in beta: live sites keep the versions from the apps' former repositories until the final ones are
+released. The other AGT apps move in one at a time. The
 [roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
 
 To install an app, follow its README.

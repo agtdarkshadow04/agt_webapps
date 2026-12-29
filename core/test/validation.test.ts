@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isUuidV4 } from '../lib/validation';
+import { isUuidV4, uniqueNames } from '../lib/validation';
 
 describe('isUuidV4', () => {
   it('accepts only RFC 9562 version 4 UUIDs (DATA-6)', () => {
@@ -12,3 +12,14 @@ describe('isUuidV4', () => {
   });
 });
 
+
+describe('uniqueNames', () => {
+  it('gives each name out once, shortened where it must be', () => {
+    const nameOf = uniqueNames(10);
+    assert.equal(nameOf('Ana'), 'Ana');
+    assert.equal(nameOf(' ANA '), 'ANA (2)', 'capitals make no difference');
+    assert.equal(nameOf('Atlas Walker'), 'Atlas Walk');
+    assert.equal(nameOf('Atlas Walkers'), 'Atlas (2)', 'and the number still fits');
+    assert.equal(nameOf('A\tB'), 'A B');
+  });
+});

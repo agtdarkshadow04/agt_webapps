@@ -62,7 +62,7 @@ function jpegsOf(pdf: Buffer): Buffer[] {
   return images;
 }
 
-const cards = (page: Page) => page.locator('.article-card h2');
+const cards = (page: Page) => page.locator('.card h2');
 
 test.describe.serial('articles', () => {
   test('the Admin creates an Editor and a Moderator in the dashboard', async ({ browser }) => {
@@ -268,10 +268,10 @@ test.describe.serial('articles', () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByLabel('Article list').selectOption('rows');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.article-list.is-rows')).toBeVisible();
+    await expect(page.locator('.card-list.is-rows')).toBeVisible();
     await expectGoodPage(page, 'the list as rows');
     await page.reload();
-    await expect(page.locator('.article-list.is-rows')).toBeVisible();
+    await expect(page.locator('.card-list.is-rows')).toBeVisible();
   });
 
   test('members compare the versions of an article, and a Moderator restores one', async ({ page, browser }) => {
@@ -349,7 +349,7 @@ test.describe.serial('articles', () => {
     const visitors = await browser.newContext();
     const visitor = await visitors.newPage();
     await visitor.goto('/');
-    await expect(visitor.locator('.article-card', { hasText: 'Star map, corrected' }).locator('img')).toHaveAttribute('src', /\.webp$/);
+    await expect(visitor.locator('.card', { hasText: 'Star map, corrected' }).locator('img')).toHaveAttribute('src', /\.webp$/);
     await expectGoodPage(visitor, 'the list with a thumbnail');
     await visitors.close();
 

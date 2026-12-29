@@ -3,7 +3,7 @@
  * `Civilization Name` column found by its header, every name checked with the rule a name typed by hand meets.
  * Shared with the server's sync; pure, no DOM.
  */
-import { CsvSyntaxError, parseCsv } from './csv';
+import { CsvSyntaxError, parseCsv } from '@agt/core/lib/csv';
 import { nameKey } from '@agt/core/lib/validation';
 import { civilizationNameError } from './validation';
 

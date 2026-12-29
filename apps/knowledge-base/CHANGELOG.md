@@ -5,6 +5,12 @@ All notable changes to AGT Knowledge Base are documented in this file. The forma
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 4.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_knowledge_base/blob/main/CHANGELOG.md).
 
+## [4.0.0-beta.2] - Unreleased
+
+### Fixed
+
+- A long name below an article's title wraps, instead of running out of a narrow page with large text.
+
 ## [4.0.0-beta.1] - 2026-12-29
 
 AGT Knowledge Base becomes part of the AGT Web Application Suite, one repository with every AGT app.

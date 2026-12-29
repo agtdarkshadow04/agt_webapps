@@ -12,7 +12,7 @@ import { excerptOf } from '@agt/core/lib/excerpt';
 import { LOCAL, MEMBER_LIMITS, memberUsernameError } from '@agt/core/lib/members';
 import { uploadPath } from '@agt/core/lib/uploads';
 import type { UploadExtension } from '@agt/core/lib/uploads';
-import { nameKey } from '@agt/core/lib/validation';
+import { nameKey, uniqueNames } from '@agt/core/lib/validation';
 import { createBackup, parseManifest } from '@agt/core/server/backup';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { detectImage } from '@agt/core/server/images';
@@ -52,22 +52,6 @@ const text = (row: Row, column: string): string => {
   if (value === null || value === undefined) throw new Error(`The backup has a row without ${column}.`);
   return value;
 };
-
-/** Gives out names: at most `max` characters, and each one only once, whatever its capitals. */
-function uniqueNames(max: number) {
-  const taken = new Set<string>();
-  return (wanted: string): string => {
-    const clean = wanted.replace(/\p{Cc}+/gu, ' ').trim();
-    let name = clean;
-    for (let count = 1; ; count += 1) {
-      const ending = count === 1 ? '' : ` (${count})`;
-      name = `${[...clean].slice(0, max - ending.length).join('').trim()}${ending}`;
-      if (!taken.has(nameKey(name))) break;
-    }
-    taken.add(nameKey(name));
-    return name;
-  };
-}
 
 export interface Conversion {
   /** Where the new backup is. */

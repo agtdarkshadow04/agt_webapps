@@ -4,8 +4,8 @@ import { formatTimestamp } from '@agt/core/lib/datetime';
 import { errorText } from '@agt/core/lib/errors';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { ActionBar } from '@agt/core/ui/ActionBar';
+import { Card, CardList } from '@agt/core/ui/Cards';
 import { ActiveFilters, FiltersButton } from '@agt/core/ui/Filters';
-import { SafeImage } from '@agt/core/ui/Markdown';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -118,9 +118,9 @@ export function ArticleList({ t, locale, offsetMinutes, title, subtitle, tags, r
       {!page && failure === null && <p className="loading-note" role="status">{t.loading}</p>}
       {page?.items.length === 0 && <p>{query.q || filters.length > 0 ? t.nothingFound : t.noArticles}</p>}
       {page && page.items.length > 0 && (
-        <ul className={rows ? 'article-list is-rows' : 'article-list'}>
+        <CardList rows={rows}>
           {page.items.map((article) => <ArticleCard key={article.id} t={t} locale={locale} offsetMinutes={offsetMinutes} article={article} onOpen={onOpen} />)}
-        </ul>
+        </CardList>
       )}
       {page?.nextCursor && (
         <button type="button" className="button button-secondary" disabled={loading} onClick={() => void loadMore(page)}>{t.loadMore}</button>
@@ -135,15 +135,11 @@ export function ArticleList({ t, locale, offsetMinutes, title, subtitle, tags, r
 
 function ArticleCard({ t, locale, offsetMinutes, article, onOpen }: Pick<ArticleListProps, 't' | 'locale' | 'offsetMinutes' | 'onOpen'> & { article: ArticleListItem }) {
   return (
-    <li className="article-card">
-      {article.thumbnail && <SafeImage key={article.thumbnail} className="thumbnail" src={article.thumbnail} fallbackAlt="" />}
-      <h2><NavLink href={articleHref(article.id)} onNavigate={() => onOpen(article.id)}>{article.title}</NavLink></h2>
-      <div className="chips"><ArticleChips t={t} article={article} /></div>
+    <Card title={article.title} href={articleHref(article.id)} onOpen={() => onOpen(article.id)} image={article.thumbnail}
+      chips={<ArticleChips t={t} article={article} />}
+      facts={<>{t.updated} <time dateTime={article.updatedAt}>{formatTimestamp(article.updatedAt, locale, offsetMinutes)}</time> · {article.updatedBy}</>}>
       <p>{article.excerpt}</p>
       {article.tags.length > 0 && <div className="chips">{article.tags.map((tag) => <TagChip key={tag.id} tag={tag} />)}</div>}
-      <p className="article-card-facts">
-        {t.updated} <time dateTime={article.updatedAt}>{formatTimestamp(article.updatedAt, locale, offsetMinutes)}</time> · {article.updatedBy}
-      </p>
-    </li>
+    </Card>
   );
 }

@@ -1,0 +1,135 @@
+import { useEffect, useState } from 'react';
+import { agtAccounts, agtSignIn } from '@agt/agt-sign-in/ui/agtAccount';
+import { resolveTimeZone } from '@agt/core/lib/displaySettings';
+import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
+import { formatTranslation } from '@agt/core/lib/translations';
+import { safeHttpUrl } from '@agt/core/lib/urls';
+import { MemberAccount } from '@agt/core/ui/MemberAccount';
+import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
+import { NavLink } from '@agt/core/ui/NavLink';
+import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
+import { SignInPage } from '@agt/core/ui/SignInPage';
+import type { FooterEntry } from '@agt/core/ui/SiteFooter';
+import { SiteFrame } from '@agt/core/ui/SiteFrame';
+import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
+import { useDisplaySettings } from '@agt/core/ui/useDisplaySettings';
+import { useMemberSession } from '@agt/core/ui/useMemberSession';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
+import { useView } from '@agt/core/ui/useView';
+import { LogList } from './components/LogList';
+import { LogPage } from './components/LogPage';
+import type { PublicSettings } from './lib/api';
+import { viewFromSearch, viewHref } from './lib/pages';
+import type { View } from './lib/pages';
+import { settingsStore } from './lib/settings';
+import { getTranslations } from './translations';
+
+const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
+  ...defaultPublicSettings('HTF Operations Log'), iam: { signIn: false }, historyAppUrl: '', htfUrl: '', maintainerName: '', maintainerUrl: '',
+};
+
+/** The public site: the core's frame around the page that the address names. */
+function App() {
+  const [settings, setSettings] = useDisplaySettings(settingsStore);
+  const publicSettings = usePublicSettings(DEFAULT_PUBLIC_SETTINGS);
+  /** Undefined until the server has said who is signed in, null for a visitor. */
+  const [member, setMember] = useMemberSession();
+  const { view, navigation } = useView<View>({ fromSearch: viewFromSearch, toHref: viewHref });
+  const [showSettings, setShowSettings] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const notices = usePageNotices();
+  const t = getTranslations(settings.locale);
+  const { locale } = settings;
+  const { offsetMinutes } = resolveTimeZone(settings.timeZone);
+  const iamUrl = safeHttpUrl(publicSettings.iam.url ?? '');
+
+  useEffect(() => { document.title = publicSettings.siteTitle || t.productName; }, [publicSettings.siteTitle, t.productName]);
+
+  // Signed in already, such as after Back: there is nothing to do on the sign-in page.
+  useEffect(() => {
+    if (member && view.kind === 'login') navigation.replace({ kind: 'home' });
+  }, [member, view, navigation]);
+
+  const openHome = () => navigation.open({ kind: 'home' });
+  const openSignIn = () => navigation.open({ kind: 'login' });
+  const toolbar = {
+    pinned: settings.pinToolbar === true,
+    onPin: (pinned: boolean) => setSettings(({ pinToolbar: _was, ...rest }) => (pinned ? { ...rest, pinToolbar: true } : rest)),
+  };
+
+  let account: HeaderAccount | undefined;
+  if (member) {
+    account = {
+      name: member.displayName, role: t[`role.${member.role}`],
+      dialog: { id: 'account-dialog', open: showAccount }, onOpen: () => setShowAccount(true),
+    };
+  } else if (member === null) {
+    account = { signInHref: viewHref({ kind: 'login' }), onSignIn: openSignIn, current: view.kind === 'login' };
+  }
+
+  function page() {
+    switch (view.kind) {
+      case 'home':
+        return <LogList t={t} locale={locale} onOpen={(id) => navigation.open({ kind: 'log', id })} />;
+      case 'log':
+        return (
+          <LogPage key={view.id} t={t} locale={locale} id={view.id} {...toolbar} onHome={openHome}
+            historyAppUrl={safeHttpUrl(publicSettings.historyAppUrl)} publicUrl={publicSettings.publicUrl} />
+        );
+      case 'login':
+        return (
+          <SignInPage t={t} productName={t.productName} rememberMe={publicSettings.rememberMe.enabled}
+            otherAccounts={publicSettings.iam.signIn ? [agtSignIn(t, iamUrl)] : []}
+            onSignedIn={(signedIn) => {
+              setMember(signedIn);
+              openHome();
+              notices.show('success', formatTranslation(t.signedInAs, { name: signedIn.displayName }));
+            }} />
+        );
+      default:
+    }
+    // The member's images.
+    if (member === undefined) return <p className="loading-note" role="status">{t.loading}</p>;
+    if (member) return <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes} useLabel={() => t.imageUse} />;
+    return (
+      <section className="state-panel" aria-labelledby="members-only">
+        <h1 id="members-only">{t.membersOnly}</h1>
+        <p>{t.signInForImages}</p>
+        <p><NavLink className="back-link" href={viewHref({ kind: 'login' })} onNavigate={openSignIn}>{t.signIn}</NavLink></p>
+      </section>
+    );
+  }
+
+  // The feed of the archive, as a spreadsheet reads it, and who is behind it.
+  const footer: FooterEntry[] = [{ label: t.publishedCsv, href: '/api/published-logs.csv', type: 'text/csv' }];
+  const htfUrl = safeHttpUrl(publicSettings.htfUrl);
+  const maintainerUrl = safeHttpUrl(publicSettings.maintainerUrl);
+  if (htfUrl) footer.push({ label: t.htfWebsite, href: htfUrl });
+  if (publicSettings.maintainerName && maintainerUrl) {
+    footer.push({ label: formatTranslation(t.maintainedBy, { name: publicSettings.maintainerName }), href: maintainerUrl });
+  }
+
+  return (
+    <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
+      supportUrl={safeHttpUrl(publicSettings.supportUrl)} footerEntries={footer}
+      settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
+      dialogs={(
+        <>
+          <MemberAccount t={t} id="account-dialog" member={member} open={showAccount} onClose={() => setShowAccount(false)} onMember={setMember}
+            roleName={({ role }) => t[`role.${role}`]} securityLevels={false} otherAccounts={agtAccounts(t, iamUrl)}>
+            {publicSettings.uploads.membersManage && (
+              <NavLink href={viewHref({ kind: 'images' })} onNavigate={() => { setShowAccount(false); navigation.open({ kind: 'images' }); }}>{t.myImages}</NavLink>
+            )}
+          </MemberAccount>
+          {showSettings && (
+            <SettingsDialog t={t} productName={t.productName} store={settingsStore} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />
+          )}
+        </>
+      )}>
+      {page()}
+    </SiteFrame>
+  );
+}
+
+export default App;

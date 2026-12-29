@@ -64,6 +64,7 @@ jobs:
         app:
           - { name: Dispatch, folder: apps/dispatch, service: dispatch, port: 8084 }
           - { name: Knowledge Base, folder: apps/knowledge-base, service: agt-knowledge-base, port: 8081 }
+          - { name: HTF Operations Log, folder: apps/htf-operations-log, service: htf-operations-log, port: 8083 }
           - { name: Template, folder: template, service: agt-template, port: 8089 }
     runs-on: ubuntu-24.04
     defaults:
