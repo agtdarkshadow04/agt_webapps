@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 [guide](../../docs/guide.md#12-versions-and-releases). Codes such as VER-3 are rules of the
 [specification](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md) that the guide replaces.
 
-## [2.0.0-beta.2] - Unreleased
+## [2.0.0-beta.2] - 2026-12-29
 
 ### Changed
 

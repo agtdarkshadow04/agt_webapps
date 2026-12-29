@@ -5,7 +5,7 @@ All notable changes to HTF Operations Log are documented in this file. The forma
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 2.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_htf_operations_log/blob/main/CHANGELOG.md).
 
-## [2.0.0] - Unreleased
+## [2.0.0-beta.1] - 2026-12-29
 
 HTF Operations Log becomes part of the AGT Web Application Suite, one repository with every AGT app.
 
@@ -35,6 +35,9 @@ What else changes:
 - Discord announcements: in `.env`, rename `AGT_HTF_OPERATIONS_LOG_DISCORD_WEBHOOK_URL` to
   `AGT_HTF_OPERATIONS_LOG_DISCORD_ANNOUNCE_WEBHOOK_URL`. In `config.yaml`, replace `discord.enabled` with `enabled` under
   `discord.announce`, and set `discord.timeoutSeconds` to at most 30. A choice made in the dashboard is kept.
+- Programs that use the API as a member: a proposed change is at `/api/member/logs/{id}/proposal` instead of `…/revision`, the lists of My
+  logs and Manage are `GET /api/member/logs` with filters, and a field that the API does not know is refused. The public addresses,
+  the CSV and the Atom feed stay as they are.
 
 ### Added
 
