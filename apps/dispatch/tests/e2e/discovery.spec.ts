@@ -56,7 +56,7 @@ test.describe('discovery', () => {
     // The article list's toolbar has the search field and Filters (#55).
     const words = page.getByRole('searchbox', { name: 'Search articles' });
     const filters = page.locator('button[aria-controls="filters-dialog"]');
-    const dialog = page.getByRole('dialog', { name: 'Filter articles' });
+    const dialog = page.getByRole('dialog', { name: 'Filters' });
     await words.fill('zephyr');
     await words.press('Enter');
     await expect(page).toHaveURL(/\?page=search&q=zephyr$/);
@@ -120,7 +120,7 @@ test.describe('discovery', () => {
   test('a civilization from the search choices, and a member reading at level 3', async ({ page }) => {
     await page.goto('/?page=search&q=zephyrine');
     await page.locator('button[aria-controls="filters-dialog"]').click();
-    const dialog = page.getByRole('dialog', { name: 'Filter articles' });
+    const dialog = page.getByRole('dialog', { name: 'Filters' });
     await dialog.getByLabel('Civilization').selectOption({ label: 'AGT Bureau of Zoological Research' });
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(page).toHaveURL(/civilization=[0-9a-f-]{36}/);

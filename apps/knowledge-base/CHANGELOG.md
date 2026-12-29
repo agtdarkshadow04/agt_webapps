@@ -7,6 +7,10 @@ All notable changes to AGT Knowledge Base are documented in this file. The forma
 
 ## [4.0.0-beta.2] - Unreleased
 
+### Changed
+
+- The dialog that filters the articles is called Filters, as in every AGT app.
+
 ### Fixed
 
 - A long name below an article's title wraps, instead of running out of a narrow page with large text.

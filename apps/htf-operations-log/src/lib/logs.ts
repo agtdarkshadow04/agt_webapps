@@ -41,3 +41,28 @@ export interface LogPage {
   /** How many there are on all pages. */
   total: number;
 }
+
+/** What the published logs say about a traveller or a civilization. */
+export interface NameRecord {
+  /** As the logs spell it. */
+  name: string;
+  /** How many logs have the name: reported by them, mentioning them, or both. */
+  logs: number;
+  /** Always 0 for a civilization. */
+  reported: number;
+  mentioned: number;
+  /** The first and the last start date. */
+  firstDate: string;
+  lastDate: string;
+}
+
+/** The names in the published logs, each once, for the suggestions of the Filters dialog. */
+export interface LogNames { regions: string[]; systems: string[]; travellers: string[]; civilizations: string[] }
+
+export type TimelineEntry = Pick<OperationsLog, 'id' | 'title' | 'startDate' | 'endDate' | 'significance' | 'eventType'>;
+export interface TimelineYear { year: number; stardateYear: number; logs: TimelineEntry[] }
+
+export interface Count { key: string; count: number }
+/** The most frequent values, and how many different ones there are. */
+export interface TopCounts { rows: Count[]; distinct: number }
+export interface LogStats { total: number; years: Count[]; significances: Count[]; eventTypes: Count[]; regions: TopCounts; travellers: TopCounts }

@@ -27,6 +27,7 @@ data afterwards, so make a backup in the dashboard first.
 - **The shared look and parts of every AGT app:** the header, the page of a log with its action bar, dialogs, Settings and the
   Admin dashboard.
 - The AGT History App has a button in the header. The panel above the archive is gone.
+- The search has its own field above the archive, and the filters are in a dialog. Statistics is a dialog too.
 - Settings can keep the toolbar at the top of the window.
 
 ### Removed

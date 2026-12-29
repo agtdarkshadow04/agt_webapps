@@ -26,7 +26,7 @@ change with them.
 
 ## Discovery
 
-`server/discoveryRoutes.ts`, `server/atomFeed.ts`, `src/lib/articleSearch.ts`
+`server/discoveryRoutes.ts`, `src/lib/articleSearch.ts`
 
 - `ftsQuery()` puts every searched word in quotes, so the syntax of SQLite's search never reaches the index. Every write of
   an article keeps the index `articles_fts` in step.

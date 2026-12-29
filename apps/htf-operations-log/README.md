@@ -37,6 +37,12 @@ It is at `http://localhost:8083/`, over plain HTTP and on this host only. For ot
 1. Open `/admin`, enter the setup password, and choose the Admin's username and a new password.
 2. Remove `AGT_HTF_OPERATIONS_LOG_SETUP_PASSWORD` from `.env` and restart with `docker compose up -d`.
 
+## Reading
+
+Everyone can search and filter the archive, open the page of a traveller or a civilization from any name, and see every log by year
+in the **Timeline** or counted in the **Statistics**. While `site.publicUrl` is set, the footer has an Atom feed of the 50
+most recently published logs (`/api/published-logs.atom`).
+
 ## Members
 
 Everyone reads the published logs. Members with an account sign in on the public site:

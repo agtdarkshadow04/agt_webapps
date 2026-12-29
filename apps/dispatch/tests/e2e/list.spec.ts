@@ -70,7 +70,7 @@ const selectBox = (page: Page, title: string) => page.getByRole('checkbox', { na
 const row = (page: Page, title: string) => page.locator('.list-table tbody tr').filter({ has: selectBox(page, title) });
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search articles' });
 const filtersButton = (page: Page) => page.locator('button[aria-controls="filters-dialog"]');
-const filtersDialog = (page: Page) => page.getByRole('dialog', { name: 'Filter articles' });
+const filtersDialog = (page: Page) => page.getByRole('dialog', { name: 'Filters' });
 const chips = (page: Page) => page.getByRole('list', { name: 'Active filters' }).getByRole('listitem');
 const selectionCount = (page: Page) => page.locator('.selection-count');
 const chiefTitles = [`E2E list chief one ${RUN}`, `E2E list chief two ${RUN}`];

@@ -37,6 +37,14 @@ export function seedLogs(): Seed {
       links.forEach((url, index) => db.prepare('INSERT INTO log_links (log_id, position, url) VALUES (?, ?, ?)').run(id, index + 1, url));
       images.forEach(({ url, caption, credit }, index) => db.prepare('INSERT INTO log_images (log_id, position, url, caption, credit) VALUES (?, ?, ?, ?, ?)')
         .run(id, index + 1, url, caption, credit));
+      const name = db.prepare('INSERT OR IGNORE INTO log_names (log_id, kind, name, normalized_name) VALUES (?, ?, ?, ?)');
+      const named = (kind: string, names: string) =>
+        names.split(', ').filter(Boolean).forEach((one) => name.run(id, kind, one, one.toLowerCase()));
+      named('reporting_traveller', 'AGTDarkShadow04');
+      named('mentioned_traveller', log.mentionedTravellers);
+      named('civilization', log.mentionedCivilizations);
+      db.prepare('INSERT INTO logs_fts (log_id, title, body, places, names) VALUES (?, ?, ?, ?, ?)')
+        .run(id, log.title, log.body, `${log.region} ${log.system} ${log.planet}`, `AGTDarkShadow04 ${log.mentionedTravellers}`);
       return id;
     };
     return db.transaction(() => {

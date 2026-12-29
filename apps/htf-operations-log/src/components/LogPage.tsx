@@ -11,11 +11,14 @@ import { Reader } from '@agt/core/ui/Reader';
 import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { getLog } from '../lib/logApi';
 import { agtStardate, portalCode } from '../lib/logFields';
+import type { NamePage } from '../lib/logSearch';
 import type { OperationsLog } from '../lib/logs';
-import { formatLogDate, logPlaces } from '../lib/logView';
+import { logPlaces } from '../lib/logView';
 import { logHref } from '../lib/pages';
 import type { Translations } from '../translations';
 import { LogChips } from './LogChips';
+import { LogDates } from './LogDates';
+import { NameLink, NameLinks } from './NameLinks';
 
 interface LogPageProps {
   t: Translations;
@@ -26,10 +29,11 @@ interface LogPageProps {
   pinned: boolean;
   onPin: (pinned: boolean) => void;
   onHome: () => void;
+  onName: (page: NamePage) => void;
 }
 
 /** One published log, with everything it records. */
-export function LogPage({ t, locale, id, historyAppUrl, publicUrl, pinned, onPin, onHome }: LogPageProps) {
+export function LogPage({ t, locale, id, historyAppUrl, publicUrl, pinned, onPin, onHome, onName }: LogPageProps) {
   const [log, setLog] = useState<OperationsLog | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
 
@@ -48,13 +52,13 @@ export function LogPage({ t, locale, id, historyAppUrl, publicUrl, pinned, onPin
   return (
     <Reader t={t} id="log-title" title={log.title} text={log.body} plain pinned={pinned} onPin={onPin} chips={<LogChips t={t} log={log} />}
       facts={[
-        { label: t.logDate, value: dates.map((date, index) => <span key={date}>{index > 0 && ' – '}<time dateTime={date}>{formatLogDate(date, locale)}</time></span>) },
+        { label: t.logDate, value: <LogDates dates={dates} locale={locale} /> },
         { label: t.stardateLabel, value: dates.map(agtStardate).join(' – ') },
-        { label: t.reportedByLabel, value: log.reportingTraveller },
+        { label: t.reportedByLabel, value: <NameLink kind="traveller" name={log.reportingTraveller} onName={onName} /> },
       ]}
       actions={historyAppUrl && <QuietLink icon={<ExternalLinkIcon />} label={t.openInHistoryApp} href={historyAppUrl} />}>
       <LogImages t={t} images={log.images} />
-      <LogDetails t={t} log={log} />
+      <LogDetails t={t} log={log} onName={onName} />
       <ShareLinks t={t} title={log.title} href={logHref(id)} isPublic publicUrl={publicUrl} />
     </Reader>
   );
@@ -79,7 +83,7 @@ function LogImages({ t, images }: { t: Translations; images: OperationsLog['imag
   );
 }
 
-function LogDetails({ t, log }: { t: Translations; log: OperationsLog }) {
+function LogDetails({ t, log, onName }: Pick<LogPageProps, 't' | 'onName'> & { log: OperationsLog }) {
   const portal = portalCode(log.coordinates, log.planetIndex);
   const links = log.links.map(safeHttpUrl).filter((link) => link !== null);
   return (
@@ -98,8 +102,8 @@ function LogDetails({ t, log }: { t: Translations; log: OperationsLog }) {
             </dd>
           </div>
         )}
-        {log.mentionedTravellers.length > 0 && <div><dt>{t.mentionedTravellers}</dt><dd>{log.mentionedTravellers.join(', ')}</dd></div>}
-        {log.mentionedCivilizations.length > 0 && <div><dt>{t.mentionedCivilizations}</dt><dd>{log.mentionedCivilizations.join(', ')}</dd></div>}
+        {log.mentionedTravellers.length > 0 && <div><dt>{t.mentionedTravellers}</dt><dd>{<NameLinks kind="traveller" names={log.mentionedTravellers} onName={onName} />}</dd></div>}
+        {log.mentionedCivilizations.length > 0 && <div><dt>{t.mentionedCivilizations}</dt><dd>{<NameLinks kind="civilization" names={log.mentionedCivilizations} onName={onName} />}</dd></div>}
       </dl>
       {links.length > 0 && (
         <section className="log-links" aria-labelledby="log-links-heading">

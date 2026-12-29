@@ -31,7 +31,7 @@ below.
 | `dataWrite.ts` | The lock between data writes, backups and restores, and running jobs |
 | `backup.ts`, `backupRoutes.ts`, `restore.ts`, `restoreMarker.ts`, `durable.ts`, `zip.ts` | Backup and restore. A restore that is cut short never starts as an empty app |
 | `logs.ts`, `logRoutes.ts`, `audit.ts` | The server log and the audit log, in a file of their own that no backup or restore touches |
-| `headers.ts`, `errorHandler.ts`, `http.ts`, `cursor.ts`, `openapi.ts`, `schemas.ts` | Headers, errors, multipart forms, pages of a list in any order, and the API document |
+| `headers.ts`, `errorHandler.ts`, `http.ts`, `cursor.ts`, `atom.ts`, `openapi.ts`, `schemas.ts` | Headers, errors, multipart forms, pages of a list in any order, an Atom feed, and the API document |
 
 ## `ui/`
 
@@ -49,6 +49,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 | `Dialog`, `ConfirmDialog` | Every dialog |
 | `NotificationBar`, `usePageNotices` | What a page tells the reader about an action. A field's or a dialog's message stays there |
 | `Chip`, `RemovableChip` | Every rounded label: a status, a level, a filter |
+| `StatTable`, `Stats` | The tables of a Statistics dialog |
 | `TextField`, `FormField` | Labelled fields with their help and error |
 | `SignInPage`, `MemberAccount`, `SettingsDialog`, `ImageDialog`, `ImageBrowser`, `MyImagesPage` | Whole pages and dialogs |
 | `Icons` | Every icon |

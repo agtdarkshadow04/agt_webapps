@@ -411,6 +411,15 @@ export function TagIcon({ className }: Omit<IconProps, 'children'>) {
   );
 }
 
+export function CalendarIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4M16 3v4M3 10h18" />
+    </Icon>
+  );
+}
+
 export function ClockIcon({ className }: Omit<IconProps, 'children'>) {
   return (
     <Icon className={className}>

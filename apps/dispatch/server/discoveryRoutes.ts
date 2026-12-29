@@ -11,9 +11,9 @@ import { DEFAULT_SORT, defaultOrder } from '../src/lib/articleSort';
 import type { ArticleSort, ListSort, SortOrder } from '../src/lib/articleSort';
 import { ftsQuery } from '@agt/core/lib/search';
 import { isUuidV4 } from '@agt/core/lib/validation';
+import { ATOM_ENTRIES, atomFeed } from '@agt/core/server/atom';
 import { decodeSortedCursor, encodeSortedCursor } from '@agt/core/server/cursor';
 import { readerLevel } from './articleRoutes';
-import { ATOM_ENTRIES, atomFeed } from './atomFeed';
 import type { AppContext } from './context';
 import { setting } from './context';
 import { HttpError } from '@agt/core/server/http';
@@ -117,7 +117,14 @@ export function discoveryRoutes(context: AppContext): RouteDefinition[] {
         const publicUrl = context.config.publicUrl;
         if (!publicUrl) throw new HttpError(404, 'not_found', 'The Atom feed needs site.publicUrl in config.yaml.');
         const xml = atomFeed({
-          title: setting(context, 'site.title'), publicUrl, articles: repo.feedArticles(context.db, ATOM_ENTRIES), now: new Date().toISOString(),
+          title: setting(context, 'site.title'), generator: 'AGT Dispatch', publicUrl, path: '/api/articles.atom',
+          entries: repo.feedArticles(context.db, ATOM_ENTRIES).map((article) => ({
+            id: article.id, title: article.title, href: `?article=${article.id}`, publishedAt: article.publishedAt,
+            // Its last edit or its latest publication, whichever is later.
+            updatedAt: article.updatedAt > article.publishedAt ? article.updatedAt : article.publishedAt,
+            author: article.author.name, categories: [article.category.name, ...(article.civilization ? [article.civilization.name] : [])],
+            summary: article.summary, content: article.body,
+          })),
         });
         reply.header('Content-Type', 'application/atom+xml; charset=utf-8');
         // A buffer is sent as it is; the response schema only documents it.
