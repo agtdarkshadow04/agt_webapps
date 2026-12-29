@@ -112,3 +112,46 @@
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* The form of a log. */
+/* Always there, so that a screen reader hears what it gets; empty, it takes no space. */
+.write-notices:empty {
+  margin-top: -1rem;
+}
+
+.write-remarks {
+  margin: 0;
+  padding-left: 2rem;
+}
+
+.write-image {
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.write-image .log-image {
+  max-height: 16rem;
+}
+
+.write-portal {
+  margin: 0;
+}
+
+/* A published log's open change, above the log as everyone reads it. */
+.log-proposal {
+  margin-bottom: 2rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.log-proposal h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1rem;
+}

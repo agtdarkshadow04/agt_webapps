@@ -5,28 +5,44 @@ import { ActionBar } from '@agt/core/ui/ActionBar';
 import { Card, CardList } from '@agt/core/ui/Cards';
 import { Chip } from '@agt/core/ui/Chip';
 import { ActiveFilters, FiltersButton } from '@agt/core/ui/Filters';
+import { ShieldCheckIcon } from '@agt/core/ui/Icons';
+import { QuietButton } from '@agt/core/ui/QuietButton';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import type { Fact } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { getNameRecord, listLogs } from '../lib/logApi';
 import { agtStardate } from '../lib/logFields';
-import { namePageOf } from '../lib/logSearch';
+import { isMembersOnly, namePageOf } from '../lib/logSearch';
 import type { LogFilters, NamePage } from '../lib/logSearch';
-import type { LogPage, NameRecord, OperationsLog } from '../lib/logs';
-import { formatLogDate, logExcerpt, logPlaces } from '../lib/logView';
+import type { ManagedLog, NameRecord, OperationsLog } from '../lib/logs';
+import { formatLogDate, logExcerpt, logPlaces, readableLog } from '../lib/logView';
 import { logHref, viewHref } from '../lib/pages';
+import { listManagedLogs } from '../lib/writingApi';
 import type { Translations } from '../translations';
-import { LogChips } from './LogChips';
+import { LogChips, StatusChips } from './LogChips';
 import { LogDates } from './LogDates';
 import { LogFiltersDialog, describeFilters } from './LogFiltersDialog';
 import { NameLink, withName } from './NameLinks';
+
+/** A log of the list. Only a member's own list and the reviewers' say where each log stands. */
+type ListedLog = OperationsLog & Partial<Pick<ManagedLog, 'status' | 'proposalStatus'>>;
+interface ListPage { items: ListedLog[]; nextCursor: string | null; total: number }
+
+async function loadPage(filters: LogFilters, cursor: string | null, signal?: AbortSignal): Promise<ListPage> {
+  if (!isMembersOnly(filters)) return listLogs(filters, cursor, signal);
+  const page = await listManagedLogs(filters, cursor, signal);
+  return { ...page, items: page.items.map((log) => ({ ...readableLog(log), status: log.status, proposalStatus: log.proposalStatus })) };
+}
 
 interface LogListProps {
   t: Translations;
   locale: string;
   /** The search and the filters that the address names. A name alone makes this the name's page. */
   filters: LogFilters;
+  isMember: boolean;
+  /** How many logs and changes wait for the reader's review; null for whoever does not review. */
+  toReview: number | null;
   onFilters: (filters: LogFilters) => void;
   onOpen: (id: string) => void;
   onName: (page: NamePage) => void;
@@ -34,9 +50,12 @@ interface LogListProps {
   onPin: (pinned: boolean) => void;
 }
 
-/** The archive: the published logs, the newest first, a page at a time, with a search and filters. */
-export function LogList({ t, locale, filters, onFilters, onOpen, onName, pinned, onPin }: LogListProps) {
-  const [page, setPage] = useState<LogPage | null>(null);
+/**
+ * The archive: the published logs, the newest first, a page at a time, with a search and filters. Filtered by status or
+ * author, it is a member's own list, or the reviewers'.
+ */
+export function LogList({ t, locale, filters, isMember, toReview, onFilters, onOpen, onName, pinned, onPin }: LogListProps) {
+  const [page, setPage] = useState<ListPage | null>(null);
   const [record, setRecord] = useState<NameRecord | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
@@ -53,17 +72,17 @@ export function LogList({ t, locale, filters, onFilters, onOpen, onName, pinned,
     setFailure(null);
     setLoading(false);
     setWords(filters.q);
-    Promise.all([listLogs(filters, null, controller.signal), named && getNameRecord(named, controller.signal)])
+    Promise.all([loadPage(filters, null, controller.signal), named && getNameRecord(named, controller.signal)])
       .then(([logs, found]) => { setPage(logs); setRecord(found); })
       .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
     return () => controller.abort();
   }, [address]);
 
-  async function loadMore(shown: LogPage) {
+  async function loadMore(shown: ListPage) {
     setLoading(true);
     notices.clear();
     try {
-      const next = await listLogs(filters, shown.nextCursor);
+      const next = await loadPage(filters, shown.nextCursor);
       // Unless the reader has searched for something else meanwhile.
       setPage((now) => (now === shown ? { ...next, items: [...shown.items, ...next.items] } : now));
     } catch (error) {
@@ -75,8 +94,10 @@ export function LogList({ t, locale, filters, onFilters, onOpen, onName, pinned,
 
   const change = (change: Partial<LogFilters>) => onFilters({ ...filters, q: words.trim(), ...change });
   const active = describeFilters(t, locale, filters).map((filter) => ({ ...filter, onRemove: () => change({ [filter.key]: '' }) }));
+  const reviewing = filters.status === 'submitted' && !filters.author;
   let nothing = t.noLogsYet;
-  if (named) nothing = formatTranslation(t.recordNone, { name: named.name });
+  if (isMembersOnly(filters)) nothing = t.noManagedLogs;
+  else if (named) nothing = formatTranslation(t.recordNone, { name: named.name });
   else if (filters.q || active.length > 0) nothing = t.noMatches;
 
   return (
@@ -88,6 +109,10 @@ export function LogList({ t, locale, filters, onFilters, onOpen, onName, pinned,
       <ActionBar t={t} label={t.listActions} pinned={pinned} onPin={onPin}
         end={<span className="list-count" role="status">{page ? formatTranslation(t.logCount, { count: new Intl.NumberFormat(locale).format(page.total) }) : ''}</span>}>
         <SearchField label={t.searchLogs} words={words} onWords={setWords} onSearch={() => change({})} />
+        {toReview !== null && (
+          <QuietButton icon={<ShieldCheckIcon />} label={toReview ? formatTranslation(t.countedLink, { label: t.moderation, count: toReview }) : t.moderation}
+            count={toReview} aria-pressed={reviewing} onClick={() => change({ status: reviewing ? '' : 'submitted', author: '' })} />
+        )}
         <FiltersButton t={t} count={active.length} open={filtering} onOpen={() => setFiltering(true)} />
         <ActiveFilters t={t} filters={active} />
       </ActionBar>
@@ -101,7 +126,7 @@ export function LogList({ t, locale, filters, onFilters, onOpen, onName, pinned,
         <button type="button" className="button button-secondary" disabled={loading} onClick={() => void loadMore(page)}>{t.loadMore}</button>
       )}
       {filtering && (
-        <LogFiltersDialog t={t} filters={filters} onClose={() => setFiltering(false)}
+        <LogFiltersDialog t={t} filters={filters} isMember={isMember} onClose={() => setFiltering(false)}
           onApply={({ q: _was, ...chosen }) => { setFiltering(false); change(chosen); }} />
       )}
     </section>
@@ -118,15 +143,21 @@ function recordFacts(t: Translations, locale: string, { kind }: NamePage, record
   ];
 }
 
-function LogCard({ t, locale, log, onOpen, onName }: Pick<LogListProps, 't' | 'locale' | 'onOpen' | 'onName'> & { log: OperationsLog }) {
+function LogCard({ t, locale, log, onOpen, onName }: Pick<LogListProps, 't' | 'locale' | 'onOpen' | 'onName'> & { log: ListedLog }) {
   const places = logPlaces(log);
   return (
-    <Card title={log.title} href={logHref(log.id)} onOpen={() => onOpen(log.id)} image={log.images[0]?.url} chips={<LogChips t={t} log={log} />}
+    <Card title={log.title || t.untitled} href={logHref(log.id)} onOpen={() => onOpen(log.id)} image={log.images[0]?.url}
+      chips={(
+        <>
+          {log.status && <StatusChips t={t} log={{ status: log.status, proposalStatus: log.proposalStatus ?? null }} />}
+          <LogChips t={t} log={log} />
+        </>
+      )}
       facts={(
         <>
           <time dateTime={log.startDate}>{formatLogDate(log.startDate, locale)}</time>
-          {` · ${formatTranslation(t.stardate, { stardate: agtStardate(log.startDate) })} · `}
-          {withName(t.reportedBy, <NameLink kind="traveller" name={log.reportingTraveller} onName={onName} />)}
+          {` · ${formatTranslation(t.stardate, { stardate: agtStardate(log.startDate) })}`}
+          {log.reportingTraveller && <> · {withName(t.reportedBy, <NameLink kind="traveller" name={log.reportingTraveller} onName={onName} />)}</>}
           {places.length > 0 && <><br />{places.join(' › ')}</>}
         </>
       )}>

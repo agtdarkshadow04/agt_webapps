@@ -1,85 +1,128 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@agt/core/lib/client';
 import { errorText } from '@agt/core/lib/errors';
-import { formatTranslation } from '@agt/core/lib/translations';
+import type { MemberSession } from '@agt/core/lib/members';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { ExternalLinkIcon } from '@agt/core/ui/Icons';
-import { SafeImage } from '@agt/core/ui/Markdown';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { QuietLink } from '@agt/core/ui/QuietButton';
 import { Reader } from '@agt/core/ui/Reader';
+import { History } from '@agt/core/ui/Review';
 import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { getLog } from '../lib/logApi';
 import { agtStardate, portalCode } from '../lib/logFields';
 import type { NamePage } from '../lib/logSearch';
-import type { OperationsLog } from '../lib/logs';
-import { logPlaces } from '../lib/logView';
+import type { ManagedLogDetails, OperationsLog } from '../lib/logs';
+import { logPlaces, readableLog } from '../lib/logView';
 import { logHref } from '../lib/pages';
+import { getManagedLog } from '../lib/writingApi';
 import type { Translations } from '../translations';
-import { LogChips } from './LogChips';
+import { LogChips, StatusChips } from './LogChips';
 import { LogDates } from './LogDates';
+import { LogImages } from './LogImages';
+import { LatestNote, LogProposal, useLogActions } from './LogReview';
 import { NameLink, NameLinks } from './NameLinks';
+import { PortalAddress } from './PortalAddress';
 
 interface LogPageProps {
   t: Translations;
   locale: string;
+  offsetMinutes: number;
   id: string;
+  /** Undefined until the server has said who is signed in. */
+  member: MemberSession | null | undefined;
   historyAppUrl: string | null;
   publicUrl: string | null;
   pinned: boolean;
   onPin: (pinned: boolean) => void;
   onHome: () => void;
   onName: (page: NamePage) => void;
+  onEdit: () => void;
+  /** Something changed that the header counts. */
+  onChanged: () => void;
+  onDeleted: () => void;
 }
 
-/** One published log, with everything it records. */
-export function LogPage({ t, locale, id, historyAppUrl, publicUrl, pinned, onPin, onHome, onName }: LogPageProps) {
+/** The log as the member may work on it, or null: everyone else reads it once it is published. */
+async function findManaged(id: string, signal?: AbortSignal): Promise<ManagedLogDetails | null> {
+  try {
+    return await getManagedLog(id, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** One log, with everything it records. Its author and the reviewers also see where it stands, and take it further. */
+export function LogPage(props: LogPageProps) {
+  const { t, locale, offsetMinutes, id, member, historyAppUrl, publicUrl, pinned, onPin, onHome, onName, onEdit, onChanged, onDeleted } = props;
   const [log, setLog] = useState<OperationsLog | null>(null);
+  const [managed, setManaged] = useState<ManagedLogDetails | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  const viewer = member === undefined ? undefined : member?.id ?? null;
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const found = viewer ? await findManaged(id, signal) : null;
+      setLog(found ? readableLog(found) : await getLog(id, signal));
+      setManaged(found);
+      setFailure(null);
+    } catch (error) {
+      if (!signal?.aborted) setFailure(error);
+    }
+  }, [id, viewer]);
 
   useEffect(() => {
+    if (viewer === undefined) return undefined;
     const controller = new AbortController();
-    getLog(id, controller.signal).then(setLog)
-      .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
+    void load(controller.signal);
     return () => controller.abort();
-  }, [id]);
+  }, [load, viewer]);
+
+  const show = (after: ManagedLogDetails | null) => {
+    onChanged();
+    if (!after) {
+      onDeleted();
+      return;
+    }
+    setLog(readableLog(after));
+    setManaged(after);
+  };
+
+  const actions = useLogActions({ t, log: managed, onEdit, onChanged: show, onStale: load });
 
   if (failure instanceof ApiError && failure.status === 404) return <MissingLog t={t} onHome={onHome} />;
   if (failure !== null) return <p className="error-note" role="alert">{errorText(failure, t)}</p>;
   if (!log) return <p className="loading-note" role="status">{t.loading}</p>;
 
+  const isPublished = !managed || managed.status === 'published';
   const dates = [log.startDate, log.endDate].filter(Boolean);
   return (
-    <Reader t={t} id="log-title" title={log.title} text={log.body} plain pinned={pinned} onPin={onPin} chips={<LogChips t={t} log={log} />}
-      facts={[
-        { label: t.logDate, value: <LogDates dates={dates} locale={locale} /> },
-        { label: t.stardateLabel, value: dates.map(agtStardate).join(' – ') },
-        { label: t.reportedByLabel, value: <NameLink kind="traveller" name={log.reportingTraveller} onName={onName} /> },
-      ]}
-      actions={historyAppUrl && <QuietLink icon={<ExternalLinkIcon />} label={t.openInHistoryApp} href={historyAppUrl} />}>
-      <LogImages t={t} images={log.images} />
-      <LogDetails t={t} log={log} onName={onName} />
-      <ShareLinks t={t} title={log.title} href={logHref(id)} isPublic publicUrl={publicUrl} />
-    </Reader>
-  );
-}
-
-function LogImages({ t, images }: { t: Translations; images: OperationsLog['images'] }) {
-  if (images.length === 0) return null;
-  return (
-    <div className="log-images">
-      {images.map((image, index) => (
-        <figure key={index}>
-          <SafeImage className="log-image" src={image.url} alt={image.caption} fallbackAlt={t.markdownImage} />
-          {(image.caption || image.credit) && (
-            <figcaption>
-              {image.caption}
-              {image.credit && <span className="log-credit">{formatTranslation(t.imageCredit, { credit: image.credit })}</span>}
-            </figcaption>
-          )}
-        </figure>
-      ))}
-    </div>
+    <>
+      <Reader t={t} id="log-title" title={log.title || t.untitled} text={log.body} plain pinned={pinned} onPin={onPin}
+        chips={<>{managed && <StatusChips t={t} log={managed} />}<LogChips t={t} log={log} /></>}
+        facts={[
+          { label: t.logDate, value: <LogDates dates={dates} locale={locale} /> },
+          { label: t.stardateLabel, value: dates.map(agtStardate).join(' – ') },
+          ...(log.reportingTraveller ? [{ label: t.reportedByLabel, value: <NameLink kind="traveller" name={log.reportingTraveller} onName={onName} /> }] : []),
+        ]}
+        actions={(
+          <>
+            {actions.buttons}
+            {historyAppUrl && isPublished && <QuietLink icon={<ExternalLinkIcon />} label={t.openInHistoryApp} href={historyAppUrl} />}
+          </>
+        )}
+        cover={managed && <><LatestNote t={t} log={managed} /><LogProposal t={t} log={managed} locale={locale} offsetMinutes={offsetMinutes} /></>}>
+        <LogImages t={t} images={log.images} />
+        <LogDetails t={t} log={log} onName={onName} />
+        {isPublished && <ShareLinks t={t} title={log.title} href={logHref(id)} isPublic publicUrl={publicUrl} />}
+        {managed && (
+          <History t={t} locale={locale} offsetMinutes={offsetMinutes}
+            steps={managed.events.map(({ action, ...step }) => ({ ...step, label: t[`event.${action}`] }))} />
+        )}
+      </Reader>
+      {actions.question}
+    </>
   );
 }
 
@@ -95,9 +138,7 @@ function LogDetails({ t, log, onName }: Pick<LogPageProps, 't' | 'onName'> & { l
           <div>
             <dt>{t.portalAddress}</dt>
             <dd>
-              {/* The glyphs for the eye; the code for screen readers, translation tools and copying. */}
-              <span className="log-glyphs"><span className="portal-glyphs" aria-hidden="true" translate="no">{portal}</span></span>
-              <span className="portal-code-value">{portal}</span>
+              <PortalAddress code={portal} />
               {log.planetIndex === null && <span className="log-note">{t.portalNoPlanet}</span>}
             </dd>
           </div>

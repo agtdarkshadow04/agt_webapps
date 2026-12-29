@@ -29,6 +29,7 @@ import { ACTION_OF, ASKS, ApproveDialog, ArticleDetails, StatusChip, actionTexts
 import type { ListAction } from './ArticleLists';
 import { ActionBar, ActionBarSeparator } from '@agt/core/ui/ActionBar';
 import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
+import { StepDialog } from '@agt/core/ui/Review';
 import { SelectAllBox, SortHeader } from './ArticleTable';
 import type { ArticleListProps, ColumnSort, RowSelection } from './ArticleTable';
 import { ActiveFilters, FiltersButton, FiltersDialog } from '@agt/core/ui/Filters';
@@ -456,7 +457,6 @@ function MemberList({
   const notices = usePageNotices();
   const { selected, setSelected, selection } = useSelection();
   const [pending, setPending] = useState<{ article: ManagedArticle; action: ListAction } | null>(null);
-  const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState('');
   const [approving, setApproving] = useState<ManagedArticle | null>(null);
   const [details, setDetails] = useState<ManagedArticle | null>(null);
@@ -559,20 +559,10 @@ function MemberList({
   };
 
   const ask = (article: ManagedArticle, action: ListAction) => {
-    setNote('');
     setNoteError('');
     if (action === 'approve') setApproving(article);
     else if (ASKS[action]) setPending({ article, action });
     else void run(article, action);
-  };
-
-  const confirmPending = () => {
-    if (!pending) return;
-    if (ASKS[pending.action]?.note === 'required' && !note.trim()) {
-      setNoteError(fieldErrorText({ code: 'required', message: '' }, t.reviewNote, t));
-      return;
-    }
-    void run(pending.article, pending.action, note);
   };
 
   const runExport = async (ids: string[]) => {
@@ -741,7 +731,7 @@ function MemberList({
                         {editable && (
                           <QuietLink icon={<PenIcon />} label={editLabel} href={writeHref(article.id)} onNavigate={() => onEdit(article.id)} />
                         )}
-                        <MenuButton label={formatTranslation(t.moreActions, { title })} groups={menuItems(article)} />
+                        <MenuButton label={formatTranslation(t.moreActionsNamed, { title })} groups={menuItems(article)} />
                       </div>
                     </td>
                   </tr>
@@ -759,18 +749,10 @@ function MemberList({
         )}
       </section>
       {pending && (
-        <ConfirmDialog title={label(pending.action, pending.article)} text={confirmText(pending.action, pending.article.title || t.untitled)}
-          confirmLabel={label(pending.action, pending.article)} cancelLabel={t.cancel} tone={ASKS[pending.action]?.danger ? 'danger' : 'primary'}
-          onConfirm={confirmPending} onCancel={() => setPending(null)}>
-          {ASKS[pending.action]?.note !== 'none' && (
-            <FormField label={pending.action === 'request-deletion' ? t.deletionReason
-              : ASKS[pending.action]?.note === 'required' ? t.reviewNote : t.reviewNoteOptional} error={noteError}>
-              {(control) => (
-                <textarea {...control} rows={4} value={note} maxLength={MAX_NOTE_LENGTH} onChange={(event) => setNote(event.target.value)} />
-              )}
-            </FormField>
-          )}
-        </ConfirmDialog>
+        <StepDialog t={t} label={label(pending.action, pending.article)} text={confirmText(pending.action, pending.article.title || t.untitled)}
+          note={ASKS[pending.action]?.note ?? 'none'} noteLabel={pending.action === 'request-deletion' ? t.deletionReason : undefined}
+          maxNote={MAX_NOTE_LENGTH} danger={ASKS[pending.action]?.danger ?? false} error={noteError}
+          onConfirm={(note) => void run(pending.article, pending.action, note)} onCancel={() => setPending(null)} />
       )}
       {bulk && (
         <ConfirmDialog title={formatTranslation(t.countedLink, { label: bulkText[bulk.action].label, count: bulk.targets.length })}

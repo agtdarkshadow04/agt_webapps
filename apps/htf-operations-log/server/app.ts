@@ -10,6 +10,7 @@ import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
 import { IMAGES } from './images';
+import { memberLogRoutes } from './memberLogRoutes';
 import { API_DESCRIPTION } from './openapi';
 import { publicLogRoutes } from './publicLogRoutes';
 import { PUBLIC_SETTINGS, errorResponses } from './schemas';
@@ -30,5 +31,5 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
       maintainerName: SETTINGS.setting(context, 'site.maintainerName'),
       maintainerUrl: SETTINGS.setting(context, 'site.maintainerUrl'),
     }) },
-  routes: publicLogRoutes,
+  routes: (context) => [...publicLogRoutes(context), ...memberLogRoutes(context)],
 };

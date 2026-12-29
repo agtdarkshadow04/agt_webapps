@@ -1,0 +1,62 @@
+/* Writing that is reviewed: notes, history and proposed changes. */
+
+.review-note {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--agt-red);
+  background: var(--surface-soft);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.review-history,
+.proposed-change {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.review-history :is(h2, h3, h4),
+.proposed-change :is(h2, h3, h4) {
+  margin: 0;
+  color: #fff;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.review-history ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.review-history p {
+  margin: 0;
+}
+
+/* A page with a form around a text. */
+.write-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.write-page > p {
+  margin: 0;
+}
+
+/* Fields side by side where there is room. */
+.write-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.9rem;
+}
+
+.write-saved {
+  color: var(--success-text);
+  font-size: 0.8rem;
+}

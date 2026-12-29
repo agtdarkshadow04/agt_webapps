@@ -9,7 +9,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | --- | --- | --- |
 | 1 | The archive and a log's page, the published CSV, and the upgrade of 1.x's data | Done |
 | 2 | Search and filters, the pages of travellers and civilizations, timeline, statistics, Atom feed | Done |
-| 3 | Writing with images, review, proposed changes, history, and the Managers' page | |
+| 3 | Writing with images, review, proposed changes, history, and the Managers' page | Done |
 | 4 | Discord announcements, and the dashboard's Operations logs tab | |
 | 5 | Comparing old and new on a copy of the data, then the first beta | |
 
@@ -26,12 +26,12 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Travellers and civilizations | A page for each name, with its record | Yes |
 | Timeline and statistics | By year, significance, event type, region and traveller | Yes. The statistics are a dialog |
 | Atom feed | The most recently published logs | Yes |
-| Roles | Travellers write. Archivists also review and publish. Managers also edit published logs directly | The accounts; what they can do in step 3 |
-| Writing | A form with a preview, a character counter, drafts that save themselves, and a notice about similar logs | Step 3 |
-| Review | Submit, withdraw, publish, request changes, reject, unpublish, delete, each in the log's history | Step 3 |
-| Proposed changes | One open change for each published log, shown beside the current text | Step 3 |
-| Managers' page | Every log, with search and a status filter | Step 3 |
-| Images | PNG, JPEG, WebP and GIF up to 10 MB. Until a log is published, only its author, Archivists and the Admin see its images | Seeing them, My images and the dashboard's Images tab. Uploading in step 3 |
+| Roles | Travellers write. Archivists also review and publish. Managers also edit published logs directly | Yes |
+| Writing | A form with a preview, a character counter, drafts that save themselves, and a notice about similar logs | Yes. The preview is the draft's own page |
+| Review | Submit, withdraw, publish, request changes, reject, unpublish, delete, each in the log's history | Yes, on the log's page |
+| Proposed changes | One open change for each published log, shown beside the current text | Yes |
+| Managers' page | Every log, with search and a status filter | Yes: the archive, filtered by status |
+| Images | PNG, JPEG, WebP and GIF up to 10 MB. Until a log is published, only its author, Archivists and the Admin see its images | Yes, with My images and the dashboard's Images tab |
 | Discord | Announces a log when it is first published | Step 4. What 1.x announced is kept, so nothing is announced twice |
 | Members | Local and AGT accounts | Yes, with Remember me and signing out everywhere |
 | Dashboard | Operations logs, Members, Settings, Server log, Audit log, Import, Backup & restore, Account | All but Operations logs (step 4). Import does not move in |
@@ -45,3 +45,10 @@ current app keeps running, untouched, until the maintainer switches. This file g
 - The import of the HTF's sheet is gone: the archive has been imported, and members write logs in the app.
 - The AGT History App has a button in the header, without the panel above the archive.
 - The HTF keeps its logo, name and teal colours. Everything else looks like the other AGT apps, without 1.x's magenta details.
+- My logs, Review and Manage are one list: the archive, with filters for status and author that only members have. **Moderation**
+  above it shows what waits for review. The former addresses lead there. Archivists also see every log this way, except other
+  members' drafts; editing a published one directly is still for Managers.
+- The steps of the review are on the log's page only, where the reviewer reads what they decide on.
+- A log's form has the title, the text and the images on the page, and everything else in a Details dialog, as in AGT Dispatch.
+- Withdrawing a proposed change asks first: its text is lost.
+- The API refuses a field that it does not know, as in every app of the suite. A proposed change is at `/api/member/logs/{id}/proposal`.

@@ -4,8 +4,8 @@ import Database from 'better-sqlite3';
 import { E2E_PORT } from './fixtures';
 
 /**
- * Logs for the browser tests, written straight into the server's database until members can write them here. SQLite lets
- * this process write while the server runs, and the browser tests import no server code.
+ * Published logs for the browser tests, written straight into the server's database: quicker than writing and publishing
+ * each. SQLite lets this process write while the server runs, and the browser tests import no server code.
  */
 
 const base = {

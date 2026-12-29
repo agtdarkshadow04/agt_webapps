@@ -9,7 +9,7 @@ import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { EVENT_TYPES, SIGNIFICANCES, STARDATE_OFFSET, isIsoDate } from '../src/lib/logFields';
 import { checkFilters } from '../src/lib/logSearch';
-import type { NamePage } from '../src/lib/logSearch';
+import type { LogFilters, NamePage } from '../src/lib/logSearch';
 import type { Count, TimelineYear } from '../src/lib/logs';
 import { logPlaces } from '../src/lib/logView';
 import { logHref } from '../src/lib/pages';
@@ -22,6 +22,12 @@ import { LogListQuery, LogNamesSchema, LogPageSchema, LogParams, LogSchema, LogS
 const PAGE_SIZE = 24;
 /** The statistics have this many regions and reporting travellers. */
 const STATS_TOP = 25;
+
+export function checkedFilters(raw: Partial<LogFilters>): LogFilters {
+  const { filters, errors } = checkFilters(raw);
+  if (errors.length > 0) throw new HttpError(400, 'validation_failed', errors[0].message, errors);
+  return filters;
+}
 
 export function publicLogRoutes(context: AppContext): RouteDefinition[] {
   const recordOf = (page: NamePage) => {
@@ -39,9 +45,7 @@ export function publicLogRoutes(context: AppContext): RouteDefinition[] {
         const after = decodeCursor(query.cursor);
         if (after && !isIsoDate(after.createdAt)) throw new HttpError(400, 'invalid_request', 'The cursor is invalid.');
         const { cursor: _cursor, limit = PAGE_SIZE, ...raw } = query;
-        const { filters, errors } = checkFilters(raw);
-        if (errors.length > 0) throw new HttpError(400, 'validation_failed', errors[0].message, errors);
-        const { items, next, total } = repo.listPublishedLogs(context.db, { limit, after, filters });
+        const { items, next, total } = repo.listPublishedLogs(context.db, { limit, after, filters: checkedFilters(raw) });
         return { items, nextCursor: next && encodeCursor(next), total };
       },
     }),

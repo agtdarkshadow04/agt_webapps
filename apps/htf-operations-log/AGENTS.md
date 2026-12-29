@@ -11,12 +11,13 @@ The app: the operations logs of the HTF, which Travellers write, Archivists revi
 | `server/app.ts` | The app as the core sees it: everything below, wired together. `server/index.ts` starts it |
 | `server/config.ts` | The name, the port, and the sections and settings of `config.yaml` (each one also in `config.example.yaml`) |
 | `server/db.ts`, `server/migrations/`, `server/repository/moveToCore.ts` | The app's own tables, and how a database of 1.x becomes one of these. Never edit a migration, 1.x's included: add one |
-| `server/repository.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of a log keeps its images' uses, its names and its search entry in step |
-| `server/publicLogRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent |
+| `server/repository.ts`, `server/repository/writing.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of a log keeps its images' uses, its names and its search entry in step |
+| `server/logWorkflow.ts` | Writing, review and proposed changes: each step, who may take it (`src/lib/logRules.ts`), its version check and its entry in the history |
+| `server/publicLogRoutes.ts`, `server/memberLogRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent |
 | `src/lib/processedLogsCsv.ts` | The published CSV. It must stay byte for byte what the HTF's sheet published: `tests/fixtures/sheet/ProcessedLogs.csv`, which is never edited |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about logs to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
-| `src/lib/` | Shared with the server: roles (`api.ts`), a log's fields (`logFields.ts`), who may do what with one (`logRules.ts`), addresses (`pages.ts`), the search and filters (`logSearch.ts`), error codes (`errors.ts`) |
+| `src/lib/` | Shared with the server: roles (`api.ts`), a log's fields (`logFields.ts`) and what they may say (`logInput.ts`), who may do what with one (`logRules.ts`), addresses (`pages.ts`), the search and filters (`logSearch.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |

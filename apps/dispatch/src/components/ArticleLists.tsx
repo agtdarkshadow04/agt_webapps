@@ -15,6 +15,7 @@ import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ArticleHistory, latestNote } from './ArticleHistory';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { ReviewNote, StepDialog } from '@agt/core/ui/Review';
 import { FormField } from '@agt/core/ui/FormField';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { RevisionDiff } from './RevisionDiff';
@@ -160,7 +161,6 @@ export function ManagedArticles({
   /** The list could not be loaded, which is not the same as an empty one. */
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState<{ article: ManagedArticle; action: ListAction } | null>(null);
-  const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState('');
   const [approving, setApproving] = useState<ManagedArticle | null>(null);
 
@@ -223,20 +223,10 @@ export function ManagedArticles({
   };
 
   const ask = (article: ManagedArticle, action: ListAction) => {
-    setNote('');
     setNoteError('');
     if (action === 'approve') setApproving(article);
     else if (ASKS[action]) setPending({ article, action });
     else void run(article, action);
-  };
-
-  const confirmPending = () => {
-    if (!pending) return;
-    if (ASKS[pending.action]?.note === 'required' && !note.trim()) {
-      setNoteError(fieldErrorText({ code: 'required', message: '' }, t.reviewNote, t));
-      return;
-    }
-    void run(pending.article, pending.action, note);
   };
 
   const Heading = cardHeadingLevel === 3 ? 'h3' : 'h2';
@@ -289,18 +279,10 @@ export function ManagedArticles({
         <p><button className="button button-secondary" type="button" onClick={() => void load(nextCursor)}>{t.loadMore}</button></p>
       )}
       {pending && (
-        <ConfirmDialog title={label(pending.action, pending.article)} text={confirmText(pending.action, pending.article.title || t.untitled)}
-          confirmLabel={label(pending.action, pending.article)} cancelLabel={t.cancel} tone={ASKS[pending.action]?.danger ? 'danger' : 'primary'}
-          onConfirm={confirmPending} onCancel={() => setPending(null)}>
-          {ASKS[pending.action]?.note !== 'none' && (
-            <FormField label={pending.action === 'request-deletion' ? t.deletionReason
-              : ASKS[pending.action]?.note === 'required' ? t.reviewNote : t.reviewNoteOptional} error={noteError}>
-              {(control) => (
-                <textarea {...control} rows={4} value={note} maxLength={MAX_NOTE_LENGTH} onChange={(event) => setNote(event.target.value)} />
-              )}
-            </FormField>
-          )}
-        </ConfirmDialog>
+        <StepDialog t={t} label={label(pending.action, pending.article)} text={confirmText(pending.action, pending.article.title || t.untitled)}
+          note={ASKS[pending.action]?.note ?? 'none'} noteLabel={pending.action === 'request-deletion' ? t.deletionReason : undefined}
+          maxNote={MAX_NOTE_LENGTH} danger={ASKS[pending.action]?.danger ?? false} error={noteError}
+          onConfirm={(note) => void run(pending.article, pending.action, note)} onCancel={() => setPending(null)} />
       )}
       {approving && (
         <ApproveDialog article={approving} maxLevel={maxLevel} source={source} translations={t}
@@ -473,7 +455,7 @@ export function ArticleDetails({ article, view, translations: t, locale, offsetM
             : formatTranslation(t.lastChanged, { date: formatTimestamp(article.updatedAt, locale, offsetMinutes) })}
       </p>
       {authorNote && (
-        <p className="review-note"><strong>{formatTranslation(t.noteFrom, { name: authorNote.actorName })}</strong> {authorNote.note}</p>
+        <ReviewNote t={t} name={authorNote.actorName}>{authorNote.note}</ReviewNote>
       )}
       {article.deletionRequest && view !== 'queue' && view !== 'deleted' && (
         <p className="review-note">
