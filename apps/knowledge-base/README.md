@@ -66,6 +66,10 @@ The dashboard's **Backup & restore** tab downloads everything (data, settings an
 one. A backup holds password hashes: keep it private. Before every restore the app saves a backup of its own in
 `backups/` in the data directory.
 
+## Coming from version 3
+
+Version 3 kept its data in PostgreSQL. [Bringing it along](move/README.md) takes a backup of it, one command and a restore.
+
 ## Development
 
 See the [suite's README](../../README.md#development). In this folder:

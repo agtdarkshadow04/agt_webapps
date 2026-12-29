@@ -12,7 +12,8 @@ in: [what has moved](docs/move.md).
 
 ### Upgrade notes
 
-This version can't be installed over 3.x yet. How to bring the data along comes with the last step of the move.
+This version can't be installed over 3.x. It is a new installation, and [a converted backup](move/README.md) brings the data
+along.
 
 ### Changed
 

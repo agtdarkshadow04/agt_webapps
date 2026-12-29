@@ -101,3 +101,20 @@ jobs:
         run: docker compose logs --no-color
       - run: docker compose down -v
         if: always()
+
+  move:
+    name: Converting a Knowledge Base 3 backup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # As apps/knowledge-base/move/README.md says, with the made-up backup of the tests.
+      - run: docker build -f apps/knowledge-base/move/Dockerfile -t kb-move .
+      - name: The command reads the PostgreSQL dump and writes a backup that belongs to whoever ran it
+        run: |
+          mkdir "$RUNNER_TEMP/move" && cd "$RUNNER_TEMP/move"
+          cp "$GITHUB_WORKSPACE/apps/knowledge-base/move/test/knowledge-base-3.1.1.zip" .
+          docker run --rm --network none -v "$PWD:/backup" kb-move knowledge-base-3.1.1.zip https://kb.example.org | tee report.txt
+          grep -qx '5 articles with 11 versions, 2 tags, 6 members, 4 images.' report.txt
+          test "$(stat -c '%U %a' agt-knowledge-base-converted-*.zip)" = "$(id -un) 600"
+          unzip -l agt-knowledge-base-converted-*.zip | grep -q database.sqlite

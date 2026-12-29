@@ -1,7 +1,7 @@
 /**
  * Bundles an app's server, or the tests of an app, a library or the core, with esbuild. Run it in the package's folder:
  *
- *   node <core>/build/bundle.mjs server [outfile]                 server/index.ts → dist-server/index.mjs
+ *   node <core>/build/bundle.mjs server [outfile] [entry]         server/index.ts → dist-server/index.mjs, unless told otherwise
  *   node <core>/build/bundle.mjs test <folder or file> [options]  bundles the tests and runs them; options go to `node --test`
  *
  * The suite's own packages (`@agt/…`) are source, so they are bundled; every other package stays an import.
@@ -23,7 +23,7 @@ const bundle = (options) => build({
 
 const [command, target, ...options] = process.argv.slice(2);
 if (command === 'server') {
-  await bundle({ entryPoints: ['server/index.ts'], outfile: target ?? 'dist-server/index.mjs' });
+  await bundle({ entryPoints: [options[0] ?? 'server/index.ts'], outfile: target ?? 'dist-server/index.mjs' });
 } else if (command === 'test' && target) {
   const files = statSync(target).isDirectory()
     ? readdirSync(target).filter((name) => name.endsWith('.test.ts')).map((name) => path.join(target, name)) : [target];
@@ -35,6 +35,6 @@ if (command === 'server') {
   const tests = files.map((file) => path.join(outdir, `${path.basename(file, '.ts')}.mjs`));
   process.exitCode = spawnSync(process.execPath, ['--test', ...options, ...tests], { stdio: 'inherit' }).status ?? 1;
 } else {
-  console.error('Usage: bundle.mjs server [outfile] | bundle.mjs test <folder or file> [node --test options]');
+  console.error('Usage: bundle.mjs server [outfile] [entry] | bundle.mjs test <folder or file> [node --test options]');
   process.exitCode = 1;
 }

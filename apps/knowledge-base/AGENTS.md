@@ -21,6 +21,7 @@ The app: articles that members write in Markdown, each for readers at or above i
 | `src/lib/` | Shared with the server: roles (`api.ts`), the rules of an article and who may do what (`articles.ts`), tags (`tags.ts`), thumbnails (`thumbnails.ts`), the list's search, filters and orders (`articleList.ts`), "Was this helpful?" (`feedback.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts`, `src/admin/DataPanel.tsx` | What the core's Admin dashboard has to know, and the app's own Data tab |
+| `move/` | Turns a backup of version 3 into one this version restores: [`README.md`](move/README.md). It goes away once the maintainer has switched |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
 
 ## Libraries

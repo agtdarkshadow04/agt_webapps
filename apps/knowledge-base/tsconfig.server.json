@@ -16,6 +16,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server", "src/lib", "src/translations.ts"],
+  "include": ["server", "move", "src/lib", "src/translations.ts"],
   "exclude": ["src/lib/*.test.ts"]
 }

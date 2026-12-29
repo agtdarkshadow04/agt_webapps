@@ -16,9 +16,11 @@
     "start": "node dist-server/index.mjs",
     "lint": "tsc -b --pretty false",
     "check": "npm run lint && npm test && npm run build",
-    "test": "npm run test:client && npm run test:server",
+    "test": "npm run test:client && npm run test:server && npm run test:move",
     "test:client": "node ../../core/build/bundle.mjs test src/lib",
     "test:server": "node ../../core/build/bundle.mjs test server/test",
+    "build:move": "node ../../core/build/bundle.mjs server dist-server/move.mjs move/index.ts",
+    "test:move": "node ../../core/build/bundle.mjs test move/test",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
