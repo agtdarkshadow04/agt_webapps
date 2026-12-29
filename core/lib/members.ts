@@ -18,6 +18,9 @@ export const roleOrder = <Role extends string>(roles: readonly Role[]) =>
 export const SECURITY_LEVELS = [0, 1, 2, 3, 4, 5] as const;
 export type SecurityLevel = (typeof SECURITY_LEVELS)[number];
 
+/** Each level's own colour in every AGT app, by its number: a `Chip` shows it with `color`. */
+export const SECURITY_LEVEL_COLORS = ['#2aff00', '#00f4ff', '#f198e2', '#fd0303', '#ff9300', '#3287f0'] as const;
+
 export const isSecurityLevel = (value: unknown): value is SecurityLevel => (SECURITY_LEVELS as readonly unknown[]).includes(value);
 
 /** The `authSource` of the accounts the Admin creates. Every other way to sign in has a name of its own. */
