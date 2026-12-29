@@ -13,7 +13,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 4 | Thumbnails, sharing and downloads | Done |
 | 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | Done |
 | 6 | [Moving the data](../move/README.md) from PostgreSQL | Done |
-| 7 | Comparing old and new on a copy of the data, then the release | |
+| 7 | [Comparing old and new](../move/README.md#2-try-it-beside-the-old-one) on a copy of the data, then the release | The maintainer compares |
 
 ## What it does today
 

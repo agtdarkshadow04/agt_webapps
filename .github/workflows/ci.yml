@@ -117,4 +117,21 @@ jobs:
           docker run --rm --network none -v "$PWD:/backup" kb-move knowledge-base-3.1.1.zip https://kb.example.org | tee report.txt
           grep -qx '5 articles with 11 versions, 2 tags, 6 members, 4 images.' report.txt
           test "$(stat -c '%U %a' agt-knowledge-base-converted-*.zip)" = "$(id -un) 600"
-          unzip -l agt-knowledge-base-converted-*.zip | grep -q database.sqlite
+      - name: The trial restores it beside another installation
+        working-directory: apps/knowledge-base
+        run: |
+          cp config.example.yaml config.yaml
+          sed 's/^\(AGT_KNOWLEDGE_BASE_SETUP_PASSWORD\)=$/\1=ci-trial-setup-password/' .env.example > .env
+          docker compose -p kb-trial -f docker-compose.yml -f move/trial.yml up -d --build --wait --wait-timeout 180
+          test -z "$(docker images -q agt-knowledge-base:latest)"
+          api=http://127.0.0.1:8181/api
+          send() { curl -fsS -b cookies -c cookies -H 'x-agt-request: 1' "$@"; }
+          send --json '{"setupPassword":"ci-trial-setup-password","username":"temporary","password":"ci-trial-admin-password"}' $api/setup
+          send -F action=restore -F "backup=@$(ls "$RUNNER_TEMP"/move/agt-knowledge-base-converted-*.zip);type=application/zip" $api/admin/restore
+          # The made-up Admin and Moderator of the test backup.
+          send --json '{"username":"admin","password":"Example-password-1!"}' $api/admin/login
+          send --json '{"username":"vega","password":"Example-password-1!"}' $api/member/login
+          test "$(send $api/articles | jq .total)" = 5
+      - name: Logs
+        if: always()
+        run: docker logs kb-trial-agt-knowledge-base-1
