@@ -1,5 +1,6 @@
 /** Pure helpers for showing operations logs: dates in the reader's language, excerpts and places. */
-import { isIsoDate } from './logFields';
+import { isIsoDate, splitNames } from './logFields';
+import type { LogContent, OperationsLog } from './logs';
 
 /**
  * A `YYYY-MM-DD` date in the reader's language. Log dates are days, not instants, so they are formatted in UTC
@@ -25,3 +26,9 @@ export function logExcerpt(body: string, maxLength = 240): string {
 export function logPlaces(log: { galaxy: string; region: string; system: string; planet: string }): string[] {
   return [log.galaxy, log.region, log.system, log.planet].map((part) => part.trim()).filter(Boolean);
 }
+
+/** What a log's page shows of a log that is still being written. */
+export const readableLog = (log: LogContent & { id: string; publishedAt: string | null }): OperationsLog => ({
+  ...log, mentionedTravellers: splitNames(log.mentionedTravellers), mentionedCivilizations: splitNames(log.mentionedCivilizations),
+  publishedAt: log.publishedAt ?? '',
+});

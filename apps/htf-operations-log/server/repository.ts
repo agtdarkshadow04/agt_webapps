@@ -10,37 +10,14 @@ import type { Db } from '@agt/core/server/sqlite';
 import { normalizeName, splitNames } from '../src/lib/logFields';
 import type { LogStatus } from '../src/lib/logRules';
 import type { LogFilters, NamePage } from '../src/lib/logSearch';
-import type { Count, LogImage, LogNames, LogStats, NameRecord, OperationsLog, TimelineEntry, TopCounts } from '../src/lib/logs';
+import type { Count, LogContent, LogImage, LogNames, LogStats, NameRecord, OperationsLog, TimelineEntry, TopCounts } from '../src/lib/logs';
 import type { CsvLog } from '../src/lib/processedLogsCsv';
 
 /** What an image belongs to. */
 export const LOG = 'log';
 export const REVISION = 'revision';
 
-const now = () => new Date().toISOString();
-
-/** What a log says, exactly as the published CSV needs it: empty text for what is not given, never null. */
-export interface LogContent {
-  title: string;
-  body: string;
-  startDate: string;
-  endDate: string;
-  significance: string;
-  eventType: string;
-  galaxy: string;
-  region: string;
-  system: string;
-  planet: string;
-  coordinates: string;
-  planetIndex: number | null;
-  reportingTraveller: string;
-  /** Separated by commas. */
-  mentionedTravellers: string;
-  mentionedCivilizations: string;
-  /** Up to five and up to three, by position: a log from the sheet can have an empty first one. */
-  links: string[];
-  images: LogImage[];
-}
+export const now = () => new Date().toISOString();
 
 export interface NewLog extends LogContent {
   status: LogStatus;
@@ -98,7 +75,7 @@ function writeIndexes(db: Db, id: string, log: LogContent): void {
 }
 
 /** Replaces a log's links, images and everything derived from its text. */
-function writeParts(db: Db, id: string, log: LogContent): void {
+export function writeParts(db: Db, id: string, log: LogContent): void {
   db.prepare('DELETE FROM log_links WHERE log_id = ?').run(id);
   db.prepare('DELETE FROM log_images WHERE log_id = ?').run(id);
   const insertLink = db.prepare('INSERT INTO log_links (log_id, position, url) VALUES (?, ?, ?)');
@@ -146,9 +123,9 @@ export function getPublishedLog(db: Db, id: string): OperationsLog | null {
   return row ? toLog(db, row) : null;
 }
 
-/** What the filters let through, as conditions on `logs`. Places and names match whole, whatever their case. */
-function conditionsOf(filters: LogFilters): { where: string; values: Record<string, string | null> } {
-  const where = ["status = 'published'"];
+/** What the filters let through of the logs that `base` does, as conditions on `logs`. Places and names match whole, whatever their case. */
+export function conditionsOf(filters: LogFilters, base = "status = 'published'"): { where: string; values: Record<string, string | null> } {
+  const where = [base];
   const match = ftsQuery(filters.q);
   // A search without a word, such as only signs, finds nothing.
   if (filters.q) where.push(match ? 'id IN (SELECT log_id FROM logs_fts WHERE logs_fts MATCH @match)' : '0');
@@ -190,12 +167,12 @@ export function nameRecord(db: Db, { kind, name }: NamePage): NameRecord | null 
   return row.logs > 0 ? row : null;
 }
 
-/** The names in the published logs, each once and in one spelling, at most a thousand of a kind. */
-export function logNames(db: Db): LogNames {
+/** The names in the published logs, or in those of another condition, each once and in one spelling, at most a thousand of a kind. */
+export function logNames(db: Db, base = "status = 'published'", values: Record<string, string | number | null> = {}): LogNames {
   const places = (column: 'region' | 'system') => db.prepare(`SELECT min(trim(${column})) AS name FROM logs
-    WHERE status = 'published' AND trim(${column}) <> '' GROUP BY lower(trim(${column})) ORDER BY name COLLATE NOCASE LIMIT 1000`).pluck().all() as string[];
+    WHERE ${base} AND trim(${column}) <> '' GROUP BY lower(trim(${column})) ORDER BY name COLLATE NOCASE LIMIT 1000`).pluck().all(values) as string[];
   const names = (kinds: string) => db.prepare(`SELECT min(log_names.name) AS name FROM log_names JOIN logs ON logs.id = log_names.log_id
-    WHERE logs.status = 'published' AND log_names.kind IN ${kinds} GROUP BY log_names.normalized_name ORDER BY name COLLATE NOCASE LIMIT 1000`).pluck().all() as string[];
+    WHERE ${base} AND log_names.kind IN ${kinds} GROUP BY log_names.normalized_name ORDER BY name COLLATE NOCASE LIMIT 1000`).pluck().all(values) as string[];
   return { regions: places('region'), systems: places('system'), travellers: names(KINDS.traveller), civilizations: names(KINDS.civilization) };
 }
 

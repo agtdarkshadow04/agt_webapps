@@ -13,14 +13,15 @@ it('trims filters, spells a galaxy as the game does, and says what is wrong', ()
 });
 
 it('leaves out of an address what makes no sense', () => {
-  const filters = filtersFromParams(new URLSearchParams('galaxy=Andromeda&eventType=Base&author=me&to=2026-01-01'));
+  const filters = filtersFromParams(new URLSearchParams('galaxy=Andromeda&eventType=Base&status=lost&author=Fulgre&to=2026-01-01'));
   assert.equal(filterParams(filters).toString(), 'eventType=Base&to=2026-01-01');
+  assert.equal(filterParams(filtersFromParams(new URLSearchParams('author=me&status=any'))).toString(), 'status=any&author=me');
 });
 
 it('has a page for a name, if nothing else is filtered by', () => {
   assert.deepEqual(namePageOf({ ...EVERY_LOG, traveller: 'Fulgre' }), { kind: 'traveller', name: 'Fulgre' });
   assert.deepEqual(namePageOf({ ...EVERY_LOG, civilization: 'AGT' }), { kind: 'civilization', name: 'AGT' });
-  for (const others of [{}, { traveller: 'Fulgre', q: 'x' }, { traveller: 'Fulgre', from: '2026-01-01' }, { region: 'Zehkovs' }]) {
+  for (const others of [{}, { traveller: 'Fulgre', q: 'x' }, { traveller: 'Fulgre', from: '2026-01-01' }, { region: 'Zehkovs' }, { traveller: 'Fulgre', status: 'any' }]) {
     assert.equal(namePageOf({ ...EVERY_LOG, ...others }), null);
   }
 });

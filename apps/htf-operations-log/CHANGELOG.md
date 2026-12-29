@@ -20,6 +20,7 @@ data afterwards, so make a backup in the dashboard first.
 ### Added
 
 - Links below every log that share it on other sites, and one that copies its address.
+- Archivists find every log, except other members' drafts, by its status.
 - Remember me at the sign-in, if the Admin allows it.
 
 ### Changed
@@ -28,6 +29,11 @@ data afterwards, so make a backup in the dashboard first.
   Admin dashboard.
 - The AGT History App has a button in the header. The panel above the archive is gone.
 - The search has its own field above the archive, and the filters are in a dialog. Statistics is a dialog too.
+- My logs, Review and Manage are filters of the archive now: status, author, and **Moderation** for what waits for review. Their old
+  addresses still work.
+- A log is reviewed on its own page, and a draft's page is its preview. The form keeps everything but the title, the text and the
+  images in a Details dialog.
+- Withdrawing a proposed change asks first.
 - Settings can keep the toolbar at the top of the window.
 
 ### Removed

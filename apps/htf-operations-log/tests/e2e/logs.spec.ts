@@ -1,22 +1,7 @@
 import type { Page } from '@playwright/test';
-import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, expect, expectGoodPage, expectNoAxeViolations, test } from './fixtures';
 import { seedLogs } from './seed';
 import type { Seed } from './seed';
-
-/** The page as it is fits every width, at twice the text size too, and axe finds nothing on it. */
-async function expectGoodPage(page: Page, label: string) {
-  await expectNoAxeViolations(page, label);
-  const size = page.viewportSize()!;
-  for (const fontSize of ['', '200%']) {
-    await page.evaluate((value) => { document.documentElement.style.fontSize = value; }, fontSize);
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: size.height });
-      expect(await hasHorizontalScroll(page), `${label} at ${width} px, text ${fontSize || '100%'}`).toBe(false);
-    }
-  }
-  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-  await page.setViewportSize(size);
-}
 
 test.describe.serial('the archive', () => {
   let seed: Seed;

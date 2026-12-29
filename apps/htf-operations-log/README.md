@@ -53,6 +53,11 @@ Everyone reads the published logs. Members with an account sign in on the public
 | Archivist | Also review and publish logs |
 | Manager | Also edit published logs directly |
 
+A log starts as a draft that only its author sees and that saves itself. **Submit for review** sends it to the Archivists, who find
+it with **Moderation** above the archive and publish it, ask for changes with a note, or reject it. A published log changes through a
+proposal that an Archivist accepts; until then, everyone reads the log as it was. Each step is in the log's history.
+**Filters** above the archive finds a member's own logs and the logs in a status.
+
 The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
 
 ### AGT sign-in

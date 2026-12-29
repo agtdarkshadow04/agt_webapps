@@ -15,7 +15,8 @@ import type { Translations } from '../translations';
 import { formatTranslation } from '../translations';
 import { ArticleHistory, latestNote } from './ArticleHistory';
 import { FormField } from '@agt/core/ui/FormField';
-import { EditorPanelDialog } from './EditorPanelDialog';
+import { DetailsDialog } from '@agt/core/ui/DetailsDialog';
+import { ReviewNote } from '@agt/core/ui/Review';
 import { SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from '@agt/core/ui/ImageDialog';
 import { Chip } from '@agt/core/ui/Chip';
@@ -359,20 +360,19 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
             {article ? <StatusChip article={article} translations={t} /> : <Chip>{t.statusNew}</Chip>}
             {proposing && article.revision && <Chip tone="warning">{revisionStatus(article.revision, t)}</Chip>}
             {!proposing && (form.coverUploadId || form.coverUrl) && <Chip>{t.coverSet}</Chip>}
-            <span className="write-autosaved" role="status">{autosaved && t.draftSaved}</span>
+            <span className="write-saved" role="status">{autosaved && t.draftSaved}</span>
           </>
         )}
         facts={facts} />
       {!editable && <p className="admin-notice">{t.readOnlyArticle}</p>}
       {proposing && <p className="admin-notice">{t.proposeEditNotice}</p>}
       {editorApproved && article?.status === 'published' && <p className="admin-notice">{t.editInPlaceNotice}</p>}
-      {note && <p className="review-note"><strong>{formatTranslation(t.noteFrom, { name: note.actorName })}</strong> {note.note}</p>}
+      {note && <ReviewNote t={t} name={note.actorName}>{note.note}</ReviewNote>}
       <MarkdownEditor t={t} locale={locale} text={form.body} onChange={(body) => change({ body })} onSave={saveNow} dirty={dirty}
         onClose={() => onClose(articleRef.current)} readOnly={locked} error={fields.body} maxLength={ARTICLE_LIMITS.body.max}
         maxImageBytes={maxImageBytes} pinned={toolbarPinned} onPin={onPinToolbar} />
       {detailsOpen && (
-        <EditorPanelDialog translations={t} id="details-dialog" title={t.articleDetails} icon={<SlidersIcon />} disabled={locked}
-          onClose={() => setDetailsOpen(false)}>
+        <DetailsDialog t={t} title={t.articleDetails} disabled={locked} onClose={() => setDetailsOpen(false)}>
           <FormField label={t.fieldSummary} error={fields.summary}
             help={formatTranslation(t.summaryHelp, { count: [...form.summary].length, max: ARTICLE_LIMITS.summary.max })}>
             {(control) => (
@@ -464,7 +464,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
               )}
             </fieldset>
           )}
-        </EditorPanelDialog>
+        </DetailsDialog>
       )}
       {coverDialog && (
         <ImageDialog t={t} locale={locale} maxBytes={maxImageBytes} title={t.uploadCover} confirmLabel={t.uploadCover} initialAlt={form.coverAlt}
