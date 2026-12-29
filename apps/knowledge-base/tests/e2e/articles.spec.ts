@@ -229,6 +229,7 @@ test.describe.serial('articles', () => {
     await expect(page.getByText('Tags selected: 1 of 12.')).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.locator('.title-bar .chip')).toHaveText(['Public', 'Teleporters']);
+    await expect(page.locator('.title-bar .chip').first()).toHaveCSS('color', 'rgb(42, 255, 0)');
     await expectGoodPage(page, 'an article with tags');
 
     // An Editor chooses from the list, and cannot add to it.

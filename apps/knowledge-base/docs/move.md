@@ -13,7 +13,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 4 | Thumbnails, sharing and downloads | Done |
 | 5 | "Was this helpful?", the Feedback page and the dashboard's Data tab | Done |
 | 6 | [Moving the data](../move/README.md) from PostgreSQL | Done |
-| 7 | Comparing old and new on a copy of the data, then the release | |
+| 7 | [Comparing old and new](../move/README.md#2-try-it-beside-the-old-one) on a copy of the data, then the release | The maintainer compares |
 
 ## What it does today
 
@@ -50,7 +50,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 - Display names are up to 42 characters and unique, as in every AGT app. Moving the data shortens and numbers existing ones
   where it has to, and lists them.
 - A deleted tag leaves every article at once, so there are no orphaned references to clean up. A tag whose colour is too dark
-  to read is shown in a lighter shade of it.
+  to read is shown in a lighter shade of it, and so is the red of Top Secret.
 - The old levels Public, Internal and Admin become 0, 1 and 5: the same readers, under the names every AGT app uses.
 - Members have no email address, and sign in with their username.
 - The dashboard's API tab is gone. The document stays at `/api/openapi.json`.
