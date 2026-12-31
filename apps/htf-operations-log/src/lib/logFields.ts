@@ -2,6 +2,7 @@
  * The fields of an operations log that the AGT History App and the published CSV depend on: the
  * controlled values, the AGT stardate and date helpers. Shared by the server and the browser; pure, no DOM.
  */
+import { isIsoDate } from '@agt/core/lib/datetime';
 
 /** Significance levels, most significant first. Stored and published in English (they go into the CSV). */
 export const SIGNIFICANCES = ['Major', 'Minor', 'Low', 'Event Detail', 'Insignificant'] as const;
@@ -67,14 +68,6 @@ export const isSignificance = (value: string): value is Significance => (SIGNIFI
 export const isEventType = (value: string): value is EventType => (EVENT_TYPES as readonly string[]).includes(value);
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** True for a real calendar date written `YYYY-MM-DD`. */
-export function isIsoDate(value: string): boolean {
-  const match = ISO_DATE.exec(value);
-  if (!match) return false;
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return date.toISOString().slice(0, 10) === value;
-}
 
 /** The AGT stardate year is the calendar year plus this. */
 export const STARDATE_OFFSET = 1716;

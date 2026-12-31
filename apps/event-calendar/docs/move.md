@@ -10,7 +10,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | 1 | The month view with search and filters, an event's page, accounts, and the upgrade of 3.x's data | Done |
 | 2 | Bookmarks with import and export, national holidays, the change log, the anthem | Done |
 | 3 | The public form with its captcha and cover images, My submissions, Moderation | Done |
-| 4 | The dashboard's Events, National holidays and Change log tabs | |
+| 4 | The dashboard's Events, National holidays and Change log tabs | Done |
 | 5 | Comparing old and new on a copy of the data, then the first beta | |
 
 ## What it does today
@@ -30,7 +30,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | My submissions | Members edit and withdraw their pending events | Yes, from the account window |
 | Moderation | Moderators edit, publish, reject and unpublish | Yes, from the search field's row and on the event's page |
 | Members | Editors and Moderators, with local and AGT accounts | Yes, with Remember me and signing out everywhere |
-| Dashboard | Events, National holidays, Change log, Members, Settings, Server log, Audit log, Migrate from Amplify, Backup & restore, Account | All but Events, National holidays and Change log (step 4). Migrate from Amplify does not move in |
+| Dashboard | Events, National holidays, Change log, Members, Settings, Server log, Audit log, Migrate from Amplify, Backup & restore, Account | Yes, and an Images tab. The Events tab has the moderation queue as a filter. Migrate from Amplify does not move in |
 
 ## What changes on purpose
 

@@ -3,6 +3,7 @@ import { uploadPath } from '@agt/core/lib/uploads';
 import type { UploadExtension } from '@agt/core/lib/uploads';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
 import type { Db } from '@agt/core/server/sqlite';
+import { splitChanges } from '../src/lib/listInput';
 import type { CalendarChange, CalendarEvent, EventStatus, EventSummary, Holiday } from '../src/lib/events';
 
 /** What an image belongs to when an event shows it. */
@@ -32,10 +33,10 @@ export const listPublishedHolidays = (db: Db): Holiday[] =>
   db.prepare(`SELECT id, name, civilization, date, type FROM national_holidays WHERE published = 1
     ORDER BY substr(date, 6), name, id`).all() as Holiday[];
 
-/** The published entries of the change log, the newest first. A comma or a new line in one starts the next change. */
+/** The published entries of the change log, the newest first. */
 export const listPublishedChanges = (db: Db): CalendarChange[] =>
   (db.prepare('SELECT id, date, changes FROM changelog WHERE published = 1 ORDER BY date DESC, created_at DESC, id').all() as { id: string; date: string; changes: string }[])
-    .map(({ changes, ...entry }) => ({ ...entry, changes: changes.split(/[,\n]/).map((change) => change.trim()).filter(Boolean) }));
+    .map(({ changes, ...entry }) => ({ ...entry, changes: splitChanges(changes) }));
 
 /** The event that shows an image, whatever its status. */
 export const getEventOfImage = (db: Db, id: string) =>

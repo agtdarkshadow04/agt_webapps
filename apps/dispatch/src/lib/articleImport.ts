@@ -4,8 +4,8 @@
  * checks. Categories and civilizations are matched by name, the level is capped at the importer's own, this site's
  * absolute upload links go back to `/uploads/…`, and everything left out or changed is listed.
  */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { localUploadPath, localUploadLinks, parseArticleMarkdown } from './articleMarkdown';
-import { isIsoDate } from './articles';
 import type { FieldError } from './errors';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 import { safeHttpUrl } from '@agt/core/lib/urls';

@@ -4,14 +4,14 @@ import { ApiError } from '@agt/core/lib/client';
 import { localInputToUtcIso } from '@agt/core/lib/datetime';
 import { coreFieldError, errorText } from '@agt/core/lib/errors';
 import type { FieldError } from '@agt/core/lib/errors';
-import { uploadImage } from '@agt/core/lib/imageApi';
+import { withAdminImages } from '@agt/core/lib/imageApi';
 import { formatTranslation } from '@agt/core/lib/translations';
 import type { Locale } from '@agt/core/lib/translations';
 import { UPLOAD_ACCEPT, formatBytes, imageFileProblem } from '@agt/core/lib/uploads';
 import { Chip } from '@agt/core/ui/Chip';
 import { DetailsDialog } from '@agt/core/ui/DetailsDialog';
 import { FormField } from '@agt/core/ui/FormField';
-import { SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
+import { SaveIcon, SendIcon, SlidersIcon } from '@agt/core/ui/Icons';
 import { SafeImage } from '@agt/core/ui/Markdown';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -23,7 +23,7 @@ import type { EventForm } from '../lib/eventForm';
 import { EVENT_LIMITS, checkEvent } from '../lib/eventInput';
 import { eventErrorText, eventLabel } from '../lib/eventTexts';
 import type { ManagedEvent } from '../lib/events';
-import { getManagedEvent, replaceEvent, submitAsMember, submitAsVisitor } from '../lib/submissionApi';
+import { ADMIN_EVENTS, MEMBER_EVENTS, submitAsVisitor } from '../lib/submissionApi';
 import type { Translations } from '../translations';
 import { StatusChip } from './EventReview';
 import { VisitorDialog } from './VisitorDialog';
@@ -34,14 +34,18 @@ interface SubmitPageProps {
   timeZone: { label: string; offsetMinutes: number };
   /** The event to edit, or null for a new one. */
   id: string | null;
-  /** A visitor's event needs an AGT username and a captcha, and has no images but its cover. */
-  isMember: boolean;
+  /**
+   * A visitor's event needs an AGT username and a captcha. Only members put images in the text. The Admin's form is in the
+   * dashboard, and the event is not published until they do so.
+   */
+  writer: 'visitor' | 'member' | 'admin';
   /** Whether new events are taken at the moment. */
   open: boolean;
   maxImageBytes: number;
   pinned: boolean;
   onPin: (pinned: boolean) => void;
-  onSubmitted: () => void;
+  /** A new event is stored; a visitor does not get it back. */
+  onSubmitted: (event: ManagedEvent | null) => void;
   /** Back to the event, or to the calendar if it is new. */
   onClose: () => void;
 }
@@ -54,10 +58,12 @@ const onPage = ({ field }: FieldError) => field === 'name' || field === 'type' |
 
 /**
  * The form of an event. Its name, type and description are on the page; the rest is in **Details**. A new event goes to the
- * Moderators with **Submit for review**; one that still waits for them is changed with Save.
+ * Moderators with **Submit for review**; one that still waits for them is changed with Save. The Admin has the same form.
  */
-export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBytes, pinned, onPin, onSubmitted, onClose }: SubmitPageProps) {
+export function SubmitPage({ t, locale, timeZone, id, writer, open, maxImageBytes, pinned, onPin, onSubmitted, onClose }: SubmitPageProps) {
   const { offsetMinutes } = timeZone;
+  const isAdmin = writer === 'admin';
+  const calls = isAdmin ? ADMIN_EVENTS : MEMBER_EVENTS;
   const [event, setEvent] = useState<ManagedEvent | null>(null);
   const [form, setForm] = useState<EventForm>(EMPTY_FORM);
   const [cover, setCover] = useState<Cover>(null);
@@ -87,7 +93,7 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
   useEffect(() => {
     if (!id) return undefined;
     const controller = new AbortController();
-    getManagedEvent(id, controller.signal).then(show).catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
+    calls.get(id, controller.signal).then(show).catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
     return () => controller.abort();
   }, [id]);
 
@@ -134,7 +140,7 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
   /** The ID of the member's cover, once it is uploaded. A second try finds it there. */
   async function storeCover(): Promise<string | null> {
     if (!cover || 'id' in cover) return cover && cover.id;
-    const { id: stored, url } = await uploadImage(cover.file);
+    const { id: stored, url } = await calls.upload(cover.file);
     setCover({ id: stored, url });
     return stored;
   }
@@ -155,18 +161,15 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
     notices.clear();
     if (!event || locked || !isComplete()) return;
     void send(async () => {
-      show(await replaceEvent(event, content(await storeCover())));
+      show(await calls.replace(event, content(await storeCover())));
       notices.show('success', t.changesSaved);
     });
   };
   const submit = () => {
     notices.clear();
     if (locked || !isComplete()) return;
-    if (isMember) {
-      void send(async () => {
-        await submitAsMember(content(await storeCover()));
-        onSubmitted();
-      });
+    if (writer !== 'visitor') {
+      void send(async () => onSubmitted(await calls.create(content(await storeCover()))));
     } else {
       setVisitorError(null);
       setDialog('visitor');
@@ -177,7 +180,7 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
     void send(async () => {
       try {
         await submitAsVisitor(content(null), { ...visitor, cover: cover && 'file' in cover ? cover.file : null });
-        onSubmitted();
+        onSubmitted(null);
       } catch (error) {
         setAttempt((count) => count + 1);
         const inForm = error instanceof ApiError && error.fields?.some(({ field }) => field !== 'agtUsername');
@@ -215,7 +218,7 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
 
   return (
     <section className="write-page" aria-labelledby="submit-title">
-      <TitleBar id="submit-title" title={event ? t.editEvent : t.addEvent} onSubmit={() => { if (event) save(); }}
+      <TitleBar id="submit-title" title={event ? t.editEvent : t.addEvent} level={isAdmin ? 2 : 1} onSubmit={() => { if (event) save(); }}
         fields={(
           <>
             {field('name', { maxLength: EVENT_LIMITS.name, required: true })}
@@ -223,15 +226,15 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
             <button type="button" className="button button-secondary" aria-haspopup="dialog" onClick={() => setDialog('details')}>
               <SlidersIcon />{errors.some((error) => !onPage(error)) ? formatTranslation(t.editorNeedsAttention, { name: t.detailsButton }) : t.detailsButton}
             </button>
-            {!event && <button type="button" className="button button-primary" disabled={busy} onClick={submit}><SendIcon />{t.submitForReview}</button>}
+            {!event && <button type="button" className="button button-primary" disabled={busy} onClick={submit}>{isAdmin ? <><SaveIcon />{t.createEvent}</> : <><SendIcon />{t.submitForReview}</>}</button>}
           </>
         )}
         chips={event ? <StatusChip t={t} status={event.status} /> : <Chip>{t.newEvent}</Chip>} facts={facts} />
-      {!event && <p>{t.submissionIntro}</p>}
+      {!event && <p>{isAdmin ? t.createEventIntro : t.submissionIntro}</p>}
       {!editable && <p className="admin-notice">{t.readOnlyEvent}</p>}
       <MarkdownEditor t={t} locale={locale} text={form.description} onChange={(description) => change({ description })} onSave={event ? save : undefined} onClose={onClose}
-        dirty={dirty} readOnly={locked} error={errorOf('description')} maxLength={EVENT_LIMITS.description} maxImageBytes={isMember ? maxImageBytes : null}
-        pinned={pinned} onPin={onPin} />
+        dirty={dirty} readOnly={locked} error={errorOf('description')} maxLength={EVENT_LIMITS.description} maxImageBytes={writer === 'member' ? maxImageBytes : null}
+        pinned={pinned} onPin={onPin} previewText={isAdmin ? withAdminImages : undefined} />
 
       {dialog === 'details' && (
         <DetailsDialog t={t} title={t.eventDetails} disabled={locked} onClose={() => setDialog(null)}>
@@ -264,7 +267,7 @@ export function SubmitPage({ t, locale, timeZone, id, isMember, open, maxImageBy
           </FormField>
           {cover && (
             <div className="cover-choice">
-              {'file' in cover ? <span>{cover.file.name}</span> : <SafeImage src={cover.url} alt={t.coverImage} fallbackAlt={t.coverImage} />}
+              {'file' in cover ? <span>{cover.file.name}</span> : <SafeImage src={isAdmin ? withAdminImages(cover.url) : cover.url} alt={t.coverImage} fallbackAlt={t.coverImage} />}
               <button type="button" className="button button-secondary" onClick={() => changeCover(null)}>{t.removeCover}</button>
             </div>
           )}

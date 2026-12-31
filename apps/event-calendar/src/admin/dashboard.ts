@@ -5,10 +5,12 @@ import { settingsStore } from '../lib/settings';
 import type { AppSettings } from '../lib/settings';
 import { getTranslations } from '../translations';
 import type { Translations } from '../translations';
+import { EventsPanel } from './EventsPanel';
+import { ChangeLogPanel, HolidaysPanel } from './ListPanels';
 import { getAdminTranslations } from './i18n';
 import type { AdminTranslations } from './i18n';
 
-/** What the core's Admin dashboard has to know about the app. A tab of the app's own goes in `tabs`. */
+/** What the core's Admin dashboard has to know about the app. */
 export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSettings> = {
   slug: 'agt-event-calendar',
   productName: (pt) => pt.productName,
@@ -16,7 +18,11 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
   settingsStore,
   strings: getAdminTranslations,
   publicStrings: getTranslations,
-  tabs: [],
+  tabs: [
+    { id: 'events', label: (t) => t.tabEvents, Panel: EventsPanel },
+    { id: 'holidays', label: (t) => t.tabHolidays, Panel: HolidaysPanel },
+    { id: 'changeLog', label: (t) => t.tabChangeLog, Panel: ChangeLogPanel },
+  ],
   images: { useLabel: (_use, pt) => pt.imageUse },
   members: {
     roles: MEMBER_ROLES,

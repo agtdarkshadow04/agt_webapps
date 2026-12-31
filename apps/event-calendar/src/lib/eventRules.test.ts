@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { canSeeEvent, eventActions } from './eventRules';
+import { adminEventActions, canSeeEvent, eventActions } from './eventRules';
 import type { EventViewer } from './eventRules';
 import type { EventStatus } from './events';
 
@@ -25,4 +25,9 @@ it('what a member may do follows from their role, whose event it is and its stat
     assert.equal(canSeeEvent(EDITOR, { status, submittedById: 'ed' }), true, status);
     assert.equal(canSeeEvent(MODERATOR, { status, submittedById: 'ed' }), true, status);
   }
+});
+
+it('the Admin works on every event', () => {
+  const actions = (['pending', 'published', 'unpublished', 'rejected'] as const).map((status) => adminEventActions({ status }).join(' '));
+  assert.deepEqual(actions, ['edit publish reject delete', 'edit unpublish delete', 'edit publish delete', 'edit publish delete']);
 });

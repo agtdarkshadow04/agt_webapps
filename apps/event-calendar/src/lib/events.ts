@@ -36,7 +36,8 @@ export interface EventContent extends Omit<EventSummary, 'id' | 'legacyId'> {
   coverImageId: string | null;
 }
 
-export type EventAction = 'edit' | 'withdraw' | 'publish' | 'reject' | 'unpublish';
+/** `withdraw` is for the member who submitted it, `delete` for the Admin. */
+export type EventAction = 'edit' | 'withdraw' | 'publish' | 'reject' | 'unpublish' | 'delete';
 
 /** An event of a member's own list, or of the Moderators'. */
 export interface ManagedEventSummary extends EventSummary {
@@ -55,6 +56,10 @@ export interface ManagedEvent extends CalendarEvent, Omit<ManagedEventSummary, k
   actions: EventAction[];
 }
 
+/** What only the Admin learns: the AGT username that a visitor gave with the event. */
+export interface AdminEventSummary extends ManagedEventSummary { agtUsername: string | null }
+export interface AdminEvent extends ManagedEvent { agtUsername: string | null }
+
 export interface Holiday {
   id: string;
   name: string;
@@ -63,6 +68,12 @@ export interface Holiday {
   date: string;
   type: string;
 }
+
+/** What the dashboard adds to a holiday or an entry of the change log. */
+interface Editable { published: boolean; version: number }
+export interface AdminHoliday extends Holiday, Editable {}
+/** An entry as the Admin wrote it: a comma or a new line starts the next change. */
+export interface AdminChange extends Editable { id: string; date: string; changes: string }
 
 export interface CalendarChange {
   id: string;

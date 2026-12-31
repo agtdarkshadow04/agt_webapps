@@ -19,6 +19,11 @@ const DECISIONS: Record<EventStatus, readonly EventAction[]> = {
   pending: ['publish', 'reject'], published: ['unpublish'], unpublished: [], rejected: [],
 };
 
+/** The Admin works on every event, whatever its status, and can put one back on the calendar. */
+export function adminEventActions({ status }: Pick<Event, 'status'>): EventAction[] {
+  return ['edit', ...(status === 'published' ? ['unpublish'] as const : ['publish'] as const), ...(status === 'pending' ? ['reject'] as const : []), 'delete'];
+}
+
 export function eventActions(viewer: EventViewer, event: Event): EventAction[] {
   if (!isInvolved(viewer, event)) return [];
   const pending = event.status === 'pending';

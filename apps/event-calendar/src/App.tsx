@@ -157,7 +157,7 @@ function App() {
     if (member === undefined) return <p className="loading-note" role="status">{t.loading}</p>;
     if (view.kind === 'submit' && (member || !view.id)) {
       return (
-        <SubmitPage key={visit} t={t} locale={locale} timeZone={timeZone} id={view.id} isMember={member !== null} open={publicSettings.submissionsOpen}
+        <SubmitPage key={visit} t={t} locale={locale} timeZone={timeZone} id={view.id} writer={member ? 'member' : 'visitor'} open={publicSettings.submissionsOpen}
           maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar}
           onSubmitted={() => {
             navigation.open(member ? { kind: 'submissions' } : HOME);

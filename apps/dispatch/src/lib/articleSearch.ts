@@ -2,7 +2,7 @@
  * Search (#10, docs/PLAN.md §6): the filters of `?page=search` and of `GET /api/articles/search`, their checks
  * (shared by the server and the search form, FE-6).
  */
-import { isIsoDate } from './articles';
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { fieldError } from './errors';
 import type { FieldError } from './errors';
 import { SEARCH_LIMITS } from '@agt/core/lib/search';

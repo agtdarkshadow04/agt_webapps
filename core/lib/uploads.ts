@@ -54,6 +54,12 @@ export function uploadIdsIn(text: string): string[] {
   return [...ids];
 }
 
+const UPLOAD_PATH_BY_ITSELF = new RegExp(`(?<![^\\s(<])${UPLOAD_PATH_IN_TEXT.source}`, 'g');
+
+/** The text with other addresses for its uploads. One on another site stays as it is. */
+export const withUploadUrls = (text: string, urlOf: (id: string) => string): string =>
+  text.replace(UPLOAD_PATH_BY_ITSELF, (_path, id: string) => urlOf(id));
+
 /** The stored extensions a file name may have for a detected type (`photo.jpeg` is a JPEG). */
 export const FILE_EXTENSIONS: Record<UploadExtension, readonly string[]> = {
   png: ['png'],

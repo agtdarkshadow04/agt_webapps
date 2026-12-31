@@ -12,7 +12,7 @@ below.
 | --- | --- |
 | `AppDefinition` (`server/app.ts`) | The server: security headers, errors, first-run setup and Admin sign-in, settings, backup and restore, both logs, the API document, and the built pages |
 | `members` in it | Member accounts, sessions, Remember me, and the Members tab. `roles` are the app's; another way to sign in is a `SignInMethod` |
-| `images` in it | Uploading, who may read an image, My images, the Images tab, and deleting unused ones |
+| `images` in it | Uploading, by members and with `adminUploads` by the Admin, who may read an image, My images, the Images tab, and deleting unused ones |
 | `AdminDefinition` (`ui/admin/context.tsx`) | The whole dashboard. The app adds only its own tabs |
 | Its pages, in `SiteFrame` | The header, the messages below it, the maintenance notice and the footer |
 
