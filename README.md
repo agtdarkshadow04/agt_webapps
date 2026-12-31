@@ -8,7 +8,7 @@ they use the same core. Each app is installed and released on its own.
 | [AGT Dispatch](apps/dispatch/README.md), the community news feed | `apps/dispatch` | 8084 |
 | [AGT Knowledge Base](apps/knowledge-base/README.md), guides and procedures | `apps/knowledge-base` | 8081 |
 | [HTF Operations Log](apps/htf-operations-log/README.md), the HTF's archive | `apps/htf-operations-log` | 8083 |
-| [AGT Event Calendar](apps/event-calendar/README.md), the AGT's events (moving in) | `apps/event-calendar` | 8080 |
+| [AGT Event Calendar](apps/event-calendar/README.md), the AGT's events (being tested) | `apps/event-calendar` | 8080 |
 
 The shared code is in `core/`, and features that only some apps have are in `libraries/`. The first three
 apps are in beta: live sites keep the versions from the apps' former repositories until the final ones are

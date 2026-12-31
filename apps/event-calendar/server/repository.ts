@@ -14,7 +14,7 @@ export const SUMMARY = `e.id, e.legacy_id AS legacyId, e.name, e.type, e.civiliz
 
 /** Every published event without its texts, the first to start first. */
 export const listPublishedEvents = (db: Db): EventSummary[] =>
-  db.prepare(`SELECT ${SUMMARY} FROM events e WHERE e.status = 'published' ORDER BY e.start_utc, e.id`).all() as EventSummary[];
+  db.prepare(`SELECT ${SUMMARY} FROM events e WHERE e.status = 'published' ORDER BY e.start_utc, e.name, e.id`).all() as EventSummary[];
 
 type EventRow = EventSummary & { description: string; links: string; coverId: string | null; coverExtension: UploadExtension | null };
 
