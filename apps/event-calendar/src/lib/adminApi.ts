@@ -1,7 +1,7 @@
 /** The calls of the dashboard's own tabs. Those for one event are `ADMIN_EVENTS`. */
 import { apiRequest } from '@agt/core/lib/client';
-import type { AdminChange, AdminEventSummary, AdminHoliday, EventStatus } from './events';
-import type { ChangeContent, HolidayContent } from './listInput';
+import type { AdminEventSummary, AdminHoliday, EventStatus } from './events';
+import type { HolidayContent } from './listInput';
 
 export interface AdminEventPage { items: AdminEventSummary[]; nextCursor: string | null; counts: Record<EventStatus, number> }
 export interface AdminEventFilter { status: EventStatus | null; search: string }
@@ -21,4 +21,3 @@ function listCalls<Item extends { id: string; version: number }, Content extends
 }
 
 export const HOLIDAYS = listCalls<AdminHoliday, HolidayContent>('/api/admin/holidays');
-export const CHANGES = listCalls<AdminChange, ChangeContent>('/api/admin/changelog');

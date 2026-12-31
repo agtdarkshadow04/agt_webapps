@@ -69,18 +69,9 @@ export interface Holiday {
   type: string;
 }
 
-/** What the dashboard adds to a holiday or an entry of the change log. */
+/** What the dashboard adds to a holiday. */
 interface Editable { published: boolean; version: number }
 export interface AdminHoliday extends Holiday, Editable {}
-/** An entry as the Admin wrote it: a comma or a new line starts the next change. */
-export interface AdminChange extends Editable { id: string; date: string; changes: string }
-
-export interface CalendarChange {
-  id: string;
-  /** `YYYY-MM-DD`. */
-  date: string;
-  changes: string[];
-}
 
 /** An ID from before 1.0, in any case. */
 export const isLegacyEventId = (value: string): boolean => /^[0-9a-f]{4}$/i.test(value);

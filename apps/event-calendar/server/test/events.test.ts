@@ -104,7 +104,7 @@ describe('the calendar\'s events', () => {
   });
 });
 
-describe('the other public lists', () => {
+describe('the national holidays', () => {
   const add = (server: TestServer, table: string, rows: Record<string, unknown>[]) => asOperationOwner(() => {
     const now = new Date().toISOString();
     for (const values of rows) {
@@ -124,17 +124,5 @@ describe('the other public lists', () => {
     assert.deepEqual(items.map(({ name }: { name: string }) => name), ['Launch Day', 'Founding Day']);
     assert.deepEqual({ ...items[0], id: '' }, { id: '', name: 'Launch Day', civilization: 'Galactic Hub', date: '2021-02-28', type: 'Anniversary' });
     assert.equal(nextCursor, null);
-  });
-
-  it('are the published changes, the newest first, each one by itself', async () => {
-    const server = await testServer();
-    add(server, 'changelog', [
-      { date: '2025-01-02', changes: 'Older' },
-      { date: '2026-03-04', changes: 'New filters, faster months\n\n, Fixed links ' },
-      { date: '2026-05-06', changes: 'Not yet', published: 0 },
-    ]);
-    const { items } = (await server.app.inject('/api/changelog')).json();
-    assert.deepEqual(items.map(({ date, changes }: { date: string; changes: string[] }) => [date, changes]),
-      [['2026-03-04', ['New filters', 'faster months', 'Fixed links']], ['2025-01-02', ['Older']]]);
   });
 });

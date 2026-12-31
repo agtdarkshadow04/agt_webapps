@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { errorText } from '@agt/core/lib/errors';
 import { Dialog } from '@agt/core/ui/Dialog';
-import { CakeIcon, HistoryIcon } from '@agt/core/ui/Icons';
+import { CakeIcon } from '@agt/core/ui/Icons';
 import { formatAt } from '../lib/calendar';
-import { listChanges, listHolidays } from '../lib/eventApi';
+import { listHolidays } from '../lib/eventApi';
 import type { Translations } from '../translations';
 
 interface ListDialogProps {
@@ -26,22 +26,6 @@ export function HolidaysDialog({ t, locale, onClose }: ListDialogProps) {
           <>
             <h3>{holiday.name}</h3>
             <p><Day date={holiday.date} locale={locale} />{` · ${holiday.civilization} · ${holiday.type}`}</p>
-          </>
-        )}
-      </Loaded>
-    </Dialog>
-  );
-}
-
-/** What changed in the calendar, the newest first. */
-export function ChangeLogDialog({ t, locale, onClose }: ListDialogProps) {
-  return (
-    <Dialog t={t} id="change-log-dialog" title={t.changeLog} icon={<HistoryIcon />} onClose={onClose}>
-      <Loaded t={t} load={listChanges} empty={t.noChangeLogEntries}>
-        {({ date, changes }) => (
-          <>
-            <h3><Day date={date} locale={locale} /></h3>
-            <ul>{changes.map((change, index) => <li key={index}>{change}</li>)}</ul>
           </>
         )}
       </Loaded>

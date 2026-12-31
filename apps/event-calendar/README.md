@@ -7,7 +7,7 @@
 
 The events of the Alliance of Galactic Travellers: a calendar that everyone can browse by month, search and filter, and a page
 for each event with its time, place and portal address. Readers bookmark events in their own browser, and find the AGT's national
-holidays and the calendar's change log. Anyone can submit an event, with or without an account, and Moderators review it before it appears.
+holidays. Anyone can submit an event, with or without an account, and Moderators review it before it appears.
 
 It runs completely locally with **Docker Compose**: a Fastify server with a SQLite database serves the public pages and
 an admin dashboard. There are no cloud services and no third-party CDNs. The server makes no outbound requests, except
@@ -117,7 +117,7 @@ Moderator publishes it.
 - **Moderators** open the events that wait with the shield beside the search field. They edit, publish or reject them, and can unpublish
   an event later.
 - **The Admin** does all of this in the dashboard's **Events** tab, without a member account, and also creates and deletes events. A new one
-  is on the calendar once it is published. **National holidays** and **Change log** have a tab each.
+  is on the calendar once it is published. **National holidays** have a tab of their own.
 
 `submissions` in `config.yaml` or the settings turns submitting off, and limits how many events each address or member can send within a
 time. `altcha` sets how hard the captcha is and how long it is valid.

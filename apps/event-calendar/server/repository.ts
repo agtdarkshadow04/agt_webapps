@@ -3,8 +3,7 @@ import { uploadPath } from '@agt/core/lib/uploads';
 import type { UploadExtension } from '@agt/core/lib/uploads';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
 import type { Db } from '@agt/core/server/sqlite';
-import { splitChanges } from '../src/lib/listInput';
-import type { CalendarChange, CalendarEvent, EventStatus, EventSummary, Holiday } from '../src/lib/events';
+import type { CalendarEvent, EventStatus, EventSummary, Holiday } from '../src/lib/events';
 
 /** What an image belongs to when an event shows it. */
 export const EVENT = 'event';
@@ -33,11 +32,6 @@ export const listPublishedHolidays = (db: Db): Holiday[] =>
   db.prepare(`SELECT id, name, civilization, date, type FROM national_holidays WHERE published = 1
     ORDER BY substr(date, 6), name, id`).all() as Holiday[];
 
-/** The published entries of the change log, the newest first. */
-export const listPublishedChanges = (db: Db): CalendarChange[] =>
-  (db.prepare('SELECT id, date, changes FROM changelog WHERE published = 1 ORDER BY date DESC, created_at DESC, id').all() as { id: string; date: string; changes: string }[])
-    .map(({ changes, ...entry }) => ({ ...entry, changes: splitChanges(changes) }));
-
 /** The event that shows an image, whatever its status. */
 export const getEventOfImage = (db: Db, id: string) =>
   (db.prepare('SELECT id, name, status, submitted_by_member_id AS submittedById FROM events WHERE id = ?').get(id) as
@@ -53,5 +47,5 @@ export function removeCovers(db: Db, uploadIds: readonly string[]): void {
 /** For the report before a restore. */
 export function contentCounts(db: Db): Record<string, number> {
   const count = (table: string) => (db.prepare(`SELECT count(*) AS count FROM ${table}`).get() as { count: number }).count;
-  return { members: count('members'), events: count('events'), holidays: count('national_holidays'), changelog: count('changelog') };
+  return { members: count('members'), events: count('events'), holidays: count('national_holidays') };
 }

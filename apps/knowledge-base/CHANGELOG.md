@@ -9,7 +9,8 @@ All notable changes to AGT Knowledge Base are documented in this file. The forma
 
 ### Changed
 
-- Uses the shared code that came with the AGT Event Calendar. Nothing looks or works differently.
+- **My images** has more room in the account window.
+- Uses the shared code that came with the AGT Event Calendar.
 
 ## [4.0.0-beta.2] - 2026-12-29
 

@@ -9,7 +9,8 @@ All notable changes to HTF Operations Log are documented in this file. The forma
 
 ### Changed
 
-- Uses the shared code that came with the AGT Event Calendar. Nothing looks or works differently.
+- **My logs** and **My images** are on lines of their own in the account window.
+- Uses the shared code that came with the AGT Event Calendar.
 
 ## [2.0.0-beta.1] - 2026-12-29
 

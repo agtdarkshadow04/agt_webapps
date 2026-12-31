@@ -11,7 +11,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Changed
 
-- Uses the shared code that came with the AGT Event Calendar. Nothing looks or works differently.
+- **My images** has more room in the account window.
+- Uses the shared code that came with the AGT Event Calendar.
 
 ## [2.0.0-beta.2] - 2026-12-29
 

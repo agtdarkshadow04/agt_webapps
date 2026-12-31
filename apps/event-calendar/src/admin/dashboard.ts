@@ -6,7 +6,7 @@ import type { AppSettings } from '../lib/settings';
 import { getTranslations } from '../translations';
 import type { Translations } from '../translations';
 import { EventsPanel } from './EventsPanel';
-import { ChangeLogPanel, HolidaysPanel } from './ListPanels';
+import { HolidaysPanel } from './ListPanels';
 import { getAdminTranslations } from './i18n';
 import type { AdminTranslations } from './i18n';
 
@@ -21,7 +21,6 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
   tabs: [
     { id: 'events', label: (t) => t.tabEvents, Panel: EventsPanel },
     { id: 'holidays', label: (t) => t.tabHolidays, Panel: HolidaysPanel },
-    { id: 'changeLog', label: (t) => t.tabChangeLog, Panel: ChangeLogPanel },
   ],
   images: { useLabel: (_use, pt) => pt.imageUse },
   members: {
@@ -35,7 +34,6 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
     { key: 'members', label: (t) => t.tabMembers },
     { key: 'events', label: (t) => t.tabEvents },
     { key: 'holidays', label: (t) => t.tabHolidays },
-    { key: 'changelog', label: (t) => t.tabChangeLog },
   ],
   logSources: [],
   settingNotes: agtSignInSettingNotes,

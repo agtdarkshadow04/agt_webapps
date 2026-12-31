@@ -5,20 +5,19 @@ import type { FieldError } from '@agt/core/lib/errors';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { errorMessage, fieldMessage } from '@agt/core/ui/admin/context';
 import { ConfirmDialog, Dialog } from '@agt/core/ui/Dialog';
-import { FormField } from '@agt/core/ui/FormField';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { StatusChip } from '../components/EventReview';
-import { CHANGES, HOLIDAYS } from '../lib/adminApi';
+import { HOLIDAYS } from '../lib/adminApi';
 import { formatAt } from '../lib/calendar';
-import { LIST_LIMITS, checkChange, checkHoliday, splitChanges } from '../lib/listInput';
-import type { ChangeContent, HolidayContent } from '../lib/listInput';
+import { LIST_LIMITS, checkHoliday } from '../lib/listInput';
+import type { HolidayContent } from '../lib/listInput';
 import { useApp } from './EventsPanel';
 
 interface ListField<Content> {
   name: keyof Content & string;
   label: string;
-  type: 'text' | 'date' | 'lines';
+  type: 'text' | 'date';
   maxLength?: number;
   help?: string;
 }
@@ -168,16 +167,8 @@ function EntryDialog<Content extends { published: boolean }>({ title, start, che
         {fields.map(({ name, label, type, maxLength, help }, index) => {
           const wrong = errors.find(({ field }) => field === name);
           const error = wrong && fieldMessage(wrong, label, admin);
-          const value = String(content[name]);
-          if (type === 'lines') {
-            return (
-              <FormField key={name} label={label} help={help} error={error}>
-                {(control) => <textarea {...control} rows={5} required maxLength={maxLength} value={value} onChange={(input) => change(name, input.target.value)} />}
-              </FormField>
-            );
-          }
           return (
-            <TextField key={name} ref={index === 0 ? first : undefined} label={label} help={help} error={error} type={type} required autoComplete="off" maxLength={maxLength} value={value}
+            <TextField key={name} ref={index === 0 ? first : undefined} label={label} help={help} error={error} type={type} required autoComplete="off" maxLength={maxLength} value={String(content[name])}
               onChange={(input) => change(name, input.target.value)} />
           );
         })}
@@ -214,27 +205,6 @@ export function HolidaysPanel() {
         <>
           <strong>{holiday.name}</strong>
           <span className="member-meta"><time dateTime={holiday.date}>{dayText(holiday.date, locale)}</time>{` · ${holiday.civilization} · ${holiday.type}`}</span>
-        </>
-      )}
-    </ListPanel>
-  );
-}
-
-export function ChangeLogPanel() {
-  const { t, locale } = useApp();
-  return (
-    <ListPanel title={t.tabChangeLog} intro={t.changeLogIntro} addLabel={t.newEntry} calls={CHANGES} check={checkChange}
-      empty={{ date: new Date().toISOString().slice(0, 10), changes: '', published: true }}
-      contentOf={({ date, changes, published }): ChangeContent => ({ date, changes, published })}
-      nameOf={({ date }) => dayText(date, locale)}
-      fields={[
-        { name: 'date', label: t.date, type: 'date' },
-        { name: 'changes', label: t.changes, type: 'lines', maxLength: LIST_LIMITS.changes, help: t.changesHelp },
-      ]}>
-      {(entry) => (
-        <>
-          <strong><time dateTime={entry.date}>{dayText(entry.date, locale)}</time></strong>
-          <ul className="admin-list">{splitChanges(entry.changes).map((change, index) => <li key={index}>{change}</li>)}</ul>
         </>
       )}
     </ListPanel>

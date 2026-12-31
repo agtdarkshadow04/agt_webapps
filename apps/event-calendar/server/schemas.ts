@@ -50,15 +50,6 @@ export const HolidayListSchema = Type.Object({
   nextCursor: Type.Null({ description: 'There is always one page.' }),
 });
 
-export const ChangeListSchema = Type.Object({
-  items: Type.Array(Type.Object({
-    id: Uuid,
-    date: Type.String({ description: 'YYYY-MM-DD.' }),
-    changes: Type.Array(Type.String()),
-  })),
-  nextCursor: Type.Null({ description: 'There is always one page.' }),
-});
-
 export const EventParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
 
 const closed = { additionalProperties: false } as const;
@@ -93,15 +84,8 @@ export const HolidayInputSchema = Type.Object({
 export const HolidayReplaceSchema = Type.Object({ ...HolidayInputSchema.properties, version: Version }, closed);
 const AdminHolidaySchema = Type.Object({ ...HolidayListSchema.properties.items.items.properties, ...editable });
 export const AdminHolidayListSchema = Type.Object({ items: Type.Array(AdminHolidaySchema), nextCursor: HolidayListSchema.properties.nextCursor });
-export const ChangeInputSchema = Type.Object({
-  date: text('YYYY-MM-DD.'), changes: text('What changed. A comma or a new line starts the next change.'), published: Published,
-}, closed);
-export const ChangeReplaceSchema = Type.Object({ ...ChangeInputSchema.properties, version: Version }, closed);
-const AdminChangeSchema = Type.Object({ id: Uuid, ...ChangeInputSchema.properties, ...editable });
-export const AdminChangeListSchema = Type.Object({ items: Type.Array(AdminChangeSchema), nextCursor: ChangeListSchema.properties.nextCursor });
 const NoNotices = Type.Array(FieldErrorSchema, { description: 'Always empty so far.' });
 export const AdminHolidayResultSchema = Type.Object({ holiday: AdminHolidaySchema, notices: NoNotices });
-export const AdminChangeResultSchema = Type.Object({ entry: AdminChangeSchema, notices: NoNotices });
 
 const ManagedEventSummarySchema = Type.Object({
   ...EventSummarySchema.properties,

@@ -1,4 +1,4 @@
-/** Reading what the calendar has published: events, holidays and its change log. */
+/** Reading what the calendar has published: events and holidays. */
 import { isUuidV4 } from '@agt/core/lib/validation';
 import { HttpError } from '@agt/core/server/http';
 import { route } from '@agt/core/server/route';
@@ -6,7 +6,7 @@ import type { RouteDefinition } from '@agt/core/server/route';
 import { isLegacyEventId } from '../src/lib/events';
 import type { AppContext } from './context';
 import * as repo from './repository';
-import { ChangeListSchema, EventListSchema, EventParams, EventSchema, HolidayListSchema } from './schemas';
+import { EventListSchema, EventParams, EventSchema, HolidayListSchema } from './schemas';
 
 /** How the database has an ID, or the four hexadecimal digits of an old link; null for anything else. */
 export function knownEventId(id: string): string | null {
@@ -43,13 +43,6 @@ export function eventRoutes(context: AppContext): RouteDefinition[] {
       operationId: 'listHolidays', tag: 'events', summary: 'Lists the published national holidays through the year.',
       schema: { response: { 200: HolidayListSchema } },
       handler: async () => ({ items: repo.listPublishedHolidays(context.db), nextCursor: null }),
-    }),
-
-    route({
-      method: 'GET', url: '/api/changelog', auth: 'none', writesData: false,
-      operationId: 'listChanges', tag: 'events', summary: 'Lists the published entries of the calendar\'s change log, the newest first.',
-      schema: { response: { 200: ChangeListSchema } },
-      handler: async () => ({ items: repo.listPublishedChanges(context.db), nextCursor: null }),
     }),
   ];
 }

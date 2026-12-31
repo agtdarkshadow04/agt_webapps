@@ -22,7 +22,7 @@ export const MIGRATIONS: Migration[] = [
 
 export const SCHEMA: AppSchema = {
   migrations: MIGRATIONS,
-  tables: ['events', 'altcha_used', 'national_holidays', 'changelog'],
+  tables: ['events', 'altcha_used', 'national_holidays'],
   libraries: [AGT_SIGN_IN_SCHEMA],
   earlier: { migrations: BEFORE_THE_CORE, versions: { core: 3, [AGT_SIGN_IN_SCHEMA.owner]: 1, app: 4 }, reshape: moveToCore(events) },
 };

@@ -23,7 +23,7 @@ import { BookmarksDialog } from './components/BookmarksDialog';
 import { CalendarPage } from './components/CalendarPage';
 import { EventListPage } from './components/EventListPage';
 import { EventPage } from './components/EventPage';
-import { ChangeLogDialog, HolidaysDialog } from './components/ListDialogs';
+import { HolidaysDialog } from './components/ListDialogs';
 import { SubmitPage } from './components/SubmitPage';
 import { useBookmarks } from './components/useBookmarks';
 import { roleAtLeast } from './lib/api';
@@ -193,7 +193,6 @@ function App() {
           <HeaderButton icon={<CakeIcon />} label={t.nationalHolidays} dialog={{ id: 'holidays-dialog', open: list === 'holidays' }} onClick={() => setList('holidays')} />
         </>
       )}
-      footerEntries={[{ label: t.changeLog, dialog: { id: 'change-log-dialog', open: list === 'changes' }, onClick: () => setList('changes') }]}
       supportUrl={safeHttpUrl(publicSettings.supportUrl)}
       settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
       dialogs={(
@@ -210,7 +209,6 @@ function App() {
               onOpen={(id) => { setList(null); openEvent(id); }} onClose={() => setList(null)} />
           )}
           {list === 'holidays' && <HolidaysDialog t={t} locale={locale} onClose={() => setList(null)} />}
-          {list === 'changes' && <ChangeLogDialog t={t} locale={locale} onClose={() => setList(null)} />}
           {settings.anthem === 'unmute' && <Anthem />}
           {showSettings && (
             <SettingsDialog t={t} productName={t.productName} store={settingsStore} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)}>

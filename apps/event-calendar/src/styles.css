@@ -245,7 +245,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The lists in dialogs: bookmarks, holidays and the change log. */
+/* The lists in dialogs: bookmarks and holidays. */
 .bookmarks-note {
   margin: 0 0 1rem;
   color: var(--muted);

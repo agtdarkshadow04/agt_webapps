@@ -90,7 +90,7 @@ export function MemberAccount({ t, id, member, open, onClose, onMember, roleName
         {securityLevels && <div><dt>{t.accountSecurityLevel}</dt><dd>{t[`securityLevel.${member.securityLevel}`]}</dd></div>}
         <div><dt>{t.accountType}</dt><dd>{other?.label ?? t.localAccount}</dd></div>
       </dl>
-      {children && <p className="account-links">{children}</p>}
+      {children && <div className="account-links">{children}</div>}
       {member.authSource === LOCAL ? <PasswordForm t={t} onChanged={onMember} /> : other && <p className="field-help account-note">{other.passwordNote}</p>}
       {signOutError && <p className="error-note" role="alert">{signOutError}</p>}
       <div className="form-actions account-sign-out">

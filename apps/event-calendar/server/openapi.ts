@@ -7,7 +7,7 @@ export const API_DESCRIPTION: ApiDescription = {
     + 'member routes the member session cookie set by /api/member/login or /api/member/iam/login.',
   tags: [
     { name: 'public', description: 'Anonymous reads.' },
-    { name: 'events', description: 'The published events, national holidays and change log, and the Admin\'s tabs for the last two.' },
+    { name: 'events', description: 'The published events, and national holidays, and the Admin\'s tab for the holidays.' },
     { name: 'submissions', description: 'Submitting events, members\' own ones, the review by Moderators, and the Admin\'s Events tab.' },
     { name: 'images', description: 'Uploaded images: the Admin\'s Images tab and members\' own images.' },
     { name: 'auth', description: 'First-run setup, admin sign-in, and members\' sign-in, session and password.' },

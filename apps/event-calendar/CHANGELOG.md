@@ -32,8 +32,8 @@ What else changes:
   `ana (2)`.
 - Programs that use the API: `GET /api/events` answers without descriptions, links and covers, which are in
   `GET /api/events/{id}`. An image's address is `/uploads/…` instead of
-  `/api/images/{id}`. `GET /api/holidays` and
-  `GET /api/changelog` answer with `items`, and each entry of the change log has its changes as a list.
+  `/api/images/{id}`. `GET /api/holidays`
+  answers with `items`, and `GET /api/changelog` is gone.
 
 ### Added
 
@@ -52,12 +52,12 @@ What else changes:
   Admin dashboard. Links to events from older versions still work.
 - Submitting an event, My submissions and Moderation are pages instead of dialogs. What can be done with an event is on its page.
 - The Admin's limit on submissions counts per member for members, and per address for visitors.
-- The change log is in the footer.
 - On a phone, or with large text, a month is the list of its days that have events.
 - An image that no event uses is deleted after a day.
 
 ### Removed
 
 - Migrate from Amplify.
+- The change log. This file says what changes in the calendar. The old entries do not come in, and stay in the backup.
 - The local installation with systemd: Docker Compose is the only one, as for every AGT app.
 - `altcha.hmacKey` in `config.yaml`, which has had no effect since version 3.
