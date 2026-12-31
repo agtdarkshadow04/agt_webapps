@@ -37,11 +37,14 @@ export interface AppSchema {
     /**
      * Moves the data of that list's last version into the tables the separate lists would have made. It runs once,
      * after the list, with foreign keys off, so it can put another table in the place of one that others refer to.
-     * SQL, or a function where SQL is not enough.
+     * SQL, or a function where SQL is not enough. `readUpload` is for what the old tables do not say about an image.
      */
-    reshape?: string | ((db: Db) => void);
+    reshape?: string | ((db: Db, readUpload: ReadUpload) => void);
   };
 }
+
+/** The bytes of a stored upload by its file name, or null when there is no such file. */
+export type ReadUpload = (fileName: string) => Buffer | null;
 
 /** The last migration that ran, per list. */
 export type SchemaVersions = Record<string, number>;
@@ -108,8 +111,21 @@ export function unsupportedSchema(db: Db, app: AppSchema, core = CORE_MIGRATIONS
   return null;
 }
 
+export interface MigrateOptions {
+  onApplied?: OnOwnedMigration;
+  /** Where the stored files are that belong to the database. */
+  readUpload?: ReadUpload;
+  /** The tests' own list of the core. */
+  core?: Migration[];
+}
+
+/** Taking every image for lost would drop it, so an upgrade that asks for one has to be told where they are. */
+const noUploads: ReadUpload = () => {
+  throw new Error('The upgrade needs the stored images: pass `readUpload`.');
+};
+
 /** Runs what is pending of each list, every migration in its own transaction with its number. */
-export function migrate(db: Db, app: AppSchema, onApplied?: OnOwnedMigration, core = CORE_MIGRATIONS): void {
+export function migrate(db: Db, app: AppSchema, { onApplied, readUpload = noUploads, core = CORE_MIGRATIONS }: MigrateOptions = {}): void {
   const unsupported = unsupportedSchema(db, app, core);
   if (unsupported) throw new Error(`Database ${unsupported}`);
   if (!hasSeparateLists(db)) {
@@ -118,7 +134,7 @@ export function migrate(db: Db, app: AppSchema, onApplied?: OnOwnedMigration, co
     const separate = db.transaction(() => {
       if (earlier?.reshape) {
         if (typeof earlier.reshape === 'string') db.exec(earlier.reshape);
-        else earlier.reshape(db);
+        else earlier.reshape(db, readUpload);
         checkReferences(db);
       }
       db.exec('CREATE TABLE schema_owners (owner TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL) STRICT');
@@ -142,11 +158,11 @@ function setVersion(db: Db, owner: string, version: number): void {
     .run(owner, version);
 }
 
-/** Opens an app's database and runs its pending migrations; `onMigration` hears of each one. */
-export function openMigrated(file: string, app: AppSchema, onMigration?: OnOwnedMigration): Db {
+/** Opens an app's database and runs its pending migrations. */
+export function openMigrated(file: string, app: AppSchema, options?: MigrateOptions): Db {
   const db = openSqlite(file);
   try {
-    migrate(db, app, onMigration);
+    migrate(db, app, options);
   } catch (error) {
     db.close();
     throw error;

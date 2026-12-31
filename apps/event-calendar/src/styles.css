@@ -1,0 +1,246 @@
+@import '@agt/core/ui/styles.css';
+@import '@agt/markdown-editor/ui/editor.css';
+
+/* The app's own rules only: the look every app shares is the core's, and nothing here changes it. */
+
+.home-intro {
+  max-width: 48rem;
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+/* A month. */
+.month {
+  margin-top: 1.25rem;
+}
+
+.month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.month-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.month-head p,
+.month-count {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.month-moves {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.month-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.month-field input {
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+  color-scheme: dark;
+}
+
+.month-frame {
+  margin-top: 0.75rem;
+  container-type: inline-size;
+}
+
+.month-days {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.month-days th {
+  padding: 0.7rem 0.4rem;
+  color: color-mix(in srgb, var(--agt-orange) 74%, transparent);
+  background: var(--surface-raised);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.month-days td {
+  height: 8.5rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.month-days :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--line);
+}
+
+.month-days .is-outside {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.month-days .is-today {
+  background: color-mix(in srgb, var(--agt-red-orange) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--agt-red);
+}
+
+.month-weekday-short,
+.month-day-name {
+  display: none;
+}
+
+.month-day {
+  min-height: 1.7rem;
+  margin: 0 0 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.is-outside .month-day {
+  color: var(--muted);
+}
+
+.is-today time {
+  padding: 0.15rem 0.45rem;
+  border-radius: 1rem;
+  color: #fff;
+  background: var(--agt-red-orange);
+}
+
+.month-today {
+  color: var(--agt-orange);
+  font-size: 0.75rem;
+}
+
+.month-days ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  list-style: none;
+}
+
+.month-event {
+  padding: 0.35rem 0.45rem;
+  display: block;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--agt-red-orange);
+  border-radius: 0.4rem;
+  color: inherit;
+  background: color-mix(in srgb, var(--agt-red-orange) 13%, transparent);
+  font-size: 0.8rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.month-event:hover {
+  border-color: var(--agt-red);
+  background: color-mix(in srgb, var(--agt-red-orange) 28%, transparent);
+}
+
+.month-event:is(.is-middle, .is-end) {
+  border-left-color: var(--agt-orange);
+  background: color-mix(in srgb, var(--agt-orange) 9%, transparent);
+}
+
+.month-event-time {
+  display: block;
+  color: var(--agt-orange);
+  font-size: 0.75rem;
+}
+
+/* Short names of the days before anything else has to give way. */
+@container (max-width: 52rem) {
+  .month-weekday {
+    display: none;
+  }
+
+  .month-weekday-short {
+    display: inline;
+  }
+}
+
+/* No room for seven columns, which the text size decides as well: the days that have events, below each other. */
+@container (max-width: 40rem) {
+  .month-days,
+  .month-days :is(tbody, tr, td) {
+    display: block;
+  }
+
+  .month-days thead,
+  .month-days td:is(.is-outside, .is-empty) {
+    display: none;
+  }
+
+  .month-days:not(:has(td:not(.is-outside, .is-empty))) {
+    display: none;
+  }
+
+  .month-days td {
+    height: auto;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .month-days td + td {
+    border-left: 0;
+  }
+
+  .month-day-name {
+    display: inline;
+    color: var(--muted);
+  }
+}
+
+/* An event. */
+.event-cover {
+  margin: 0 0 1.25rem;
+}
+
+.event-details {
+  margin: 0 0 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.event-details dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.event-details dd {
+  margin: 0.2rem 0 0;
+  color: var(--text);
+}
+
+.event-portal {
+  grid-column: 1 / -1;
+}
+
+.event-glyph-tool {
+  margin-left: 0.75rem;
+}
+
+.event-links ul {
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}

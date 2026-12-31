@@ -13,6 +13,7 @@ import { FormField } from '@agt/core/ui/FormField';
 import { ImagePlusIcon, LinkIcon, SaveIcon, SendIcon, SlidersIcon, XIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from '@agt/core/ui/ImageDialog';
 import { SafeImage } from '@agt/core/ui/Markdown';
+import { PortalAddress } from '@agt/core/ui/PortalAddress';
 import { QuietButton } from '@agt/core/ui/QuietButton';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -27,7 +28,6 @@ import { createLog, getManagedLog, proposeChange, replaceLog, takeStep } from '.
 import type { Translations } from '../translations';
 import { StatusChips } from './LogChips';
 import { LatestNote } from './LogReview';
-import { PortalAddress } from './PortalAddress';
 
 interface WritePageProps {
   t: Translations;

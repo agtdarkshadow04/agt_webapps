@@ -1,0 +1,46 @@
+# Moving the Event Calendar into the suite
+
+What [AGT Event Calendar 3.1](https://github.com/agtdarkshadow04/agt_event_calendar) does, and whether it is here yet. The
+current app keeps running, untouched, until the maintainer switches. This file goes away with the last step.
+
+## Steps
+
+| Step | What it brings | State |
+| --- | --- | --- |
+| 1 | The month view with search and filters, an event's page, accounts, and the upgrade of 3.x's data | Done |
+| 2 | Bookmarks with import and export, national holidays, the change log, the anthem | |
+| 3 | The public form with its captcha and cover images, My submissions, Moderation | |
+| 4 | The dashboard's Events, National holidays and Change log tabs | |
+| 5 | Comparing old and new on a copy of the data, then the first beta | |
+
+## What it does today
+
+| Feature | Details | Here |
+| --- | --- | --- |
+| Month view | Every published event on each day it touches, previous, next and any month, and today | Yes. The month is in the address too |
+| Search and filters | Words, event type, host, galaxy, upcoming events and the next 30 days | Yes, in the search field and the Filters dialog that every app has |
+| An event | Cover, local and UTC time, host, place, portal glyphs, glyph tool, description, related links, sharing | Yes, as a page of its own |
+| Old links | `?event_id=` with an event's ID, or with the four digits from before version 1 | Yes. They lead to the event's new address |
+| Time zones | Days and times at the UTC offset chosen in Settings | Yes |
+| Bookmarks | Kept in the browser, with an own list, import and export | Step 2 |
+| National holidays | A list by month, with search | Step 2. The data is kept |
+| Change log | What changed in the calendar | Step 2. The data is kept |
+| Anthem | Plays once a visitor turns it on | Step 2 |
+| Submitting | Visitors with an AGT username and a captcha, members without; a limit per hour; one cover image | Step 3. Submitted events are kept with their status |
+| My submissions | Members edit and withdraw their pending events | Step 3 |
+| Moderation | Moderators edit, publish, reject and unpublish | Step 3 |
+| Members | Editors and Moderators, with local and AGT accounts | Yes, with Remember me and signing out everywhere |
+| Dashboard | Events, National holidays, Change log, Members, Settings, Server log, Audit log, Migrate from Amplify, Backup & restore, Account | All but Events, National holidays and Change log (step 4). Migrate from Amplify does not move in |
+
+## What changes on purpose
+
+- An event opens as a page instead of a dialog, as articles and logs do. Submitting, My submissions and Moderation become
+  pages as well.
+- On a phone, or with large text, a month is the list of its days with events instead of a table to scroll sideways.
+- Host and the other filters are in the Filters dialog. The label "Database live" is gone, and the change log moves to the footer.
+- The Admin still creates and edits events in the dashboard, so that the calendar works without members.
+- Migrate from Amplify is gone: the live data has been moved long since, and a backup brings it here.
+- An image that no event uses is deleted after a day, as in every app.
+- Members get a display name, at most 42 characters and unique, as in every AGT app. The upgrade numbers names where it must.
+- The installation without Docker is gone. The names of the variables, the service and the files are those of every AGT app, so the
+  data comes in with a backup.

@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 import { buildApp } from './app';
 import type { AppDefinition } from './app';
-import { backupBeforeUpgrade } from './backup';
+import { backupBeforeUpgrade, storedFile } from './backup';
 import { ConfigError, envName } from './config';
 import type { CoreContext } from './context';
 import { OperationLock } from './dataWrite';
@@ -172,7 +172,7 @@ async function start<Context extends CoreContext>(
         throw new Error(`the backup before its upgrade failed: ${(error as Error).message}`);
       });
     }
-    migrate(db, app.schema, (migration) => migrations.push(migration));
+    migrate(db, app.schema, { onApplied: (migration) => migrations.push(migration), readUpload: storedFile(config.uploadsDir) });
   } catch (error) {
     logs.close();
     refuse(new Error(`the database ${config.databaseFile} cannot be opened: ${(error as Error).message}`));

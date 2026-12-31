@@ -92,4 +92,4 @@ export const SCHEMA: AppSchema = {
 
 /** Opens Dispatch's database and runs its pending migrations. */
 export const openDatabase = (file: string, options: { onMigration?: OnOwnedMigration } = {}): Db =>
-  openMigrated(file, SCHEMA, options.onMigration);
+  openMigrated(file, SCHEMA, { onApplied: options.onMigration });

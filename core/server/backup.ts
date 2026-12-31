@@ -18,7 +18,7 @@ import { deleteUploadRows, readsUploads, storedUploads } from './repository/uplo
 import type { UploadRecord } from './repository/uploads';
 import type { AppSettings } from './settings';
 import { earlierVersion, expectedTables, migrate, schemaVersions, unsupportedSchema } from './schema';
-import type { AppSchema, SchemaVersions } from './schema';
+import type { AppSchema, ReadUpload, SchemaVersions } from './schema';
 import { missingTables, schemaVersion } from './sqlite';
 import type { Db } from './sqlite';
 import { openSafeZip, writeZip, ZipRejectedError } from './zip';
@@ -159,6 +159,12 @@ function dropMissingUploads(app: BackupDefinition, snapshotDb: Db, uploadsDir: s
   }
   return missing.map(uploadFileName);
 }
+
+/** Reads the files of an uploads folder, for an upgrade. */
+export const storedFile = (uploadsDir: string): ReadUpload => (name) => {
+  const file = path.join(uploadsDir, path.basename(name));
+  return existsSync(file) ? readFileSync(file) : null;
+};
 
 /** The stored files the snapshot's upload rows name, sorted; without a snapshot to ask, all of them. */
 function uploadFiles(app: BackupDefinition, snapshotDb: Db | null, uploadsDir: string): string[] {
@@ -386,7 +392,7 @@ export async function stageRestore(app: BackupDefinition, context: CoreContext, 
       if (schemaVersion(db) < 1) throw new RestoreRejectedError('database.sqlite does not have the expected schema.');
       db.pragma('foreign_keys = ON');
       let upgraded = earlierVersion(db) !== null;
-      migrate(db, app.schema, () => { upgraded = true; });
+      migrate(db, app.schema, { onApplied: () => { upgraded = true; }, readUpload: (name) => uploads.get(name) ?? null });
       const missing = missingTables(db, expectedTables(app.schema));
       if (missing.length > 0) throw new RestoreRejectedError(`database.sqlite is missing tables: ${missing.join(', ')}`);
       const foreignKeyProblems = db.pragma('foreign_key_check') as unknown[];
