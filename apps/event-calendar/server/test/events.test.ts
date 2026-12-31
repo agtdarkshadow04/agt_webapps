@@ -35,13 +35,13 @@ async function upload(server: TestServer, cookie: string) {
 const HIDDEN: EventStatus[] = ['unpublished', 'pending', 'rejected'];
 
 describe('the calendar\'s events', () => {
-  it('are listed in order of their start, only the published ones and without their texts', async () => {
+  it('are listed in order of their start and then their name, only the published ones and without their texts', async () => {
     const server = await testServer();
-    addEvent(server, { name: 'Later', start: '2026-10-01T00:00:00.000Z' });
+    for (const name of ['Later', 'Also later', 'Much later', 'Even later']) addEvent(server, { name, start: '2026-10-01T00:00:00.000Z' });
     const first = addEvent(server, { name: 'Sooner', start: '2026-09-01T00:00:00.000Z', legacyId: 'C3D4' });
     for (const status of HIDDEN) addEvent(server, { name: status, start: '2026-09-02T00:00:00.000Z', status });
     const { items } = (await server.app.inject('/api/events')).json();
-    assert.deepEqual(items.map(({ name }: { name: string }) => name), ['Sooner', 'Later']);
+    assert.deepEqual(items.map(({ name }: { name: string }) => name), ['Sooner', 'Also later', 'Even later', 'Later', 'Much later']);
     assert.deepEqual(items[0], {
       id: first, legacyId: 'C3D4', name: 'Sooner', type: 'Race', civilization: null, start: '2026-09-01T00:00:00.000Z', end: null,
       galaxy: 'Euclid', region: 'Core', system: 'Athena', planet: null, portalCode: '0123456789AB',
