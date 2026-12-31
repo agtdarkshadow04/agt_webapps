@@ -1,5 +1,6 @@
 /** What a backup holds beyond the core's own data. */
 import type { BackupDefinition } from '@agt/core/server/backup';
+import { ensureCaptchaKey } from './captcha';
 import { APP_TITLE } from './config';
 import { SETTINGS } from './context';
 import { SCHEMA } from './db';
@@ -10,5 +11,6 @@ export const BACKUP: BackupDefinition = {
   schema: SCHEMA,
   settings: SETTINGS,
   contentCounts,
+  onRestore: ensureCaptchaKey,
   images: { unlink: removeCovers },
 };

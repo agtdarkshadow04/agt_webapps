@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Browser, Page } from '@playwright/test';
-import { ADMIN_STATE, E2E_ADMIN, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, E2E_ADMIN, expect, expectGoodPage, expectNoAxeViolations, test } from './fixtures';
 
 // The app from its first members on: an Editor writes articles, readers find them, and a Moderator looks after them.
 
@@ -8,17 +8,6 @@ const PASSWORD = 'member password 1234';
 const EDITOR = { username: 'editor1', displayName: 'Editor One', role: 'Editor', level: '2' };
 const MODERATOR = { username: 'moderator1', displayName: 'Moderator One', role: 'Moderator', level: '5' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-
-/** The page as it is fits every width, and axe finds nothing on it. */
-async function expectGoodPage(page: Page, label: string) {
-  await expectNoAxeViolations(page, label);
-  const size = page.viewportSize()!;
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: size.height });
-    expect(await hasHorizontalScroll(page), `${label} at ${width} px`).toBe(false);
-  }
-  await page.setViewportSize(size);
-}
 
 async function signIn(page: Page, { username, displayName }: typeof EDITOR) {
   await page.goto('/?page=login');

@@ -4,7 +4,7 @@
 
 The events of the Alliance of Galactic Travellers: a calendar that everyone can browse by month, search and filter, and a page
 for each event with its time, place and portal address. Readers bookmark events in their own browser, and find the AGT's national
-holidays and the calendar's change log.
+holidays and the calendar's change log. Anyone can submit an event, with or without an account, and Moderators review it before it appears.
 
 It runs completely locally with **Docker Compose**: a Fastify server with a SQLite database serves the public pages and
 an admin dashboard. There are no cloud services and no third-party CDNs. The server makes no outbound requests, except
@@ -75,14 +75,29 @@ types, hosts, places and portal codes; **Filters** has the event type, the host,
 month, and the address names them, so a link shows the same calendar. An event's portal address opens in the glyph tool that
 `site.glyphToolUrl` names.
 
+## Submitting events
+
+**Add an event** in the header opens the form. Its description is Markdown, with a live preview. Every new event waits until a
+Moderator publishes it.
+
+- **Visitors** give an AGT username, which only the Admin sees, and solve a captcha that runs on this server and in their browser,
+  without any other service. Their event can have a cover image, but no images in its description.
+- **Members** need no captcha. **My submissions**, in the account window, lists their events, which they can edit and
+  withdraw while they wait.
+- **Moderators** open the events that wait with the shield beside the search field. They edit, publish or reject them, and can unpublish
+  an event later.
+
+`submissions` in `config.yaml` or the settings turns submitting off, and limits how many events each address or member can send within a
+time. `altcha` sets how hard the captcha is and how long it is valid.
+
 ## Members
 
 Everyone reads the published events. Members with an account sign in on the public site:
 
 | Role | What they can do |
 | --- | --- |
-| Editor | Submit events |
-| Moderator | Also review the events that others submit |
+| Editor | Submit events without a captcha, with images in the description, and change them while they wait |
+| Moderator | Also edit, publish, reject and unpublish everyone's events |
 
 The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
 

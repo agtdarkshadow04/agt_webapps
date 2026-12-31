@@ -9,7 +9,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | --- | --- | --- |
 | 1 | The month view with search and filters, an event's page, accounts, and the upgrade of 3.x's data | Done |
 | 2 | Bookmarks with import and export, national holidays, the change log, the anthem | Done |
-| 3 | The public form with its captcha and cover images, My submissions, Moderation | |
+| 3 | The public form with its captcha and cover images, My submissions, Moderation | Done |
 | 4 | The dashboard's Events, National holidays and Change log tabs | |
 | 5 | Comparing old and new on a copy of the data, then the first beta | |
 
@@ -26,9 +26,9 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | National holidays | A list through the year | Yes |
 | Change log | What changed in the calendar | Yes, from the footer |
 | Anthem | Plays once a visitor turns it on | Yes, in Settings |
-| Submitting | Visitors with an AGT username and a captcha, members without; a limit per hour; one cover image | Step 3. Submitted events are kept with their status |
-| My submissions | Members edit and withdraw their pending events | Step 3 |
-| Moderation | Moderators edit, publish, reject and unpublish | Step 3 |
+| Submitting | Visitors with an AGT username and a captcha, members without; a limit per hour; one cover image | Yes, as a page with the editor of the other apps |
+| My submissions | Members edit and withdraw their pending events | Yes, from the account window |
+| Moderation | Moderators edit, publish, reject and unpublish | Yes, from the search field's row and on the event's page |
 | Members | Editors and Moderators, with local and AGT accounts | Yes, with Remember me and signing out everywhere |
 | Dashboard | Events, National holidays, Change log, Members, Settings, Server log, Audit log, Migrate from Amplify, Backup & restore, Account | All but Events, National holidays and Change log (step 4). Migrate from Amplify does not move in |
 

@@ -16,11 +16,22 @@ export const APP_TITLE = 'AGT Event Calendar';
 /** No two apps have the same port: the root README lists them. */
 export const DEFAULT_PORT = 8080;
 
+const SubmissionsMax = Type.Integer({ minimum: 1, maximum: 10_000 });
+const SubmissionsWindow = Type.Integer({ minimum: 1, maximum: 1440 });
+
 /** Every key is optional, and an unknown one stops the start. */
 const ConfigFileSchema = Type.Object({
   ...CORE_SECTIONS,
   site: section({ ...CORE_SECTIONS.site.properties, glyphToolUrl: Type.Optional(HttpUrl) }),
   iam: iamSection(MEMBER_ROLES),
+  submissions: section({
+    enabled: Type.Optional(Type.Boolean()),
+    rateLimit: section({ max: Type.Optional(SubmissionsMax), windowMinutes: Type.Optional(SubmissionsWindow) }),
+  }),
+  altcha: section({
+    cost: Type.Optional(Type.Integer({ minimum: 1000, maximum: 10_000_000 })),
+    challengeTtlSeconds: Type.Optional(Type.Integer({ minimum: 30, maximum: 3600 })),
+  }),
 }, { additionalProperties: false });
 
 type ConfigFile = Static<typeof ConfigFileSchema>;
@@ -29,6 +40,9 @@ type ConfigFile = Static<typeof ConfigFileSchema>;
 export const EDITABLE_SETTINGS = {
   ...siteSettings(APP_TITLE),
   'site.glyphToolUrl': { schema: HttpUrl, default: 'https://glyph.nms-agt.com/', description: 'The glyph tool that an event\'s portal address opens in.' },
+  'submissions.enabled': { schema: Type.Boolean(), default: true, description: 'Visitors and members submit events.' },
+  'submissions.rateLimit.max': { schema: SubmissionsMax, default: 5, description: 'Events that one visitor address, or one member, may submit within the window.' },
+  'submissions.rateLimit.windowMinutes': { schema: SubmissionsWindow, default: 60, description: 'The window of the submission limit, in minutes.' },
   ...IMAGE_SETTINGS,
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,
@@ -36,7 +50,11 @@ export const EDITABLE_SETTINGS = {
   ...LOG_SETTINGS,
 } satisfies Record<string, SettingDefinition>;
 
-export interface ResolvedConfig extends CoreConfig<ConfigFile> { iam: IamConfig }
+export interface ResolvedConfig extends CoreConfig<ConfigFile> {
+  iam: IamConfig;
+  /** The captcha of visitors who submit an event: how much work it is, and how long it can be solved. */
+  altcha: { cost: number; challengeTtlSeconds: number };
+}
 
 export const parseConfigText = (text: string): ConfigFile => parseConfig(ConfigFileSchema, text);
 
@@ -47,5 +65,6 @@ export function loadConfig(filePath: string, env: NodeJS.ProcessEnv, baseDir = p
   return {
     ...resolveCoreConfig(file, rawText, filePath, { app: APP_NAME, port: DEFAULT_PORT, envHost: env.AGT_EVENT_CALENDAR_SERVER_HOST, baseDir }),
     iam: resolveIam(file.iam, 'Editor'),
+    altcha: { cost: file.altcha?.cost ?? 5000, challengeTtlSeconds: file.altcha?.challengeTtlSeconds ?? 600 },
   };
 }

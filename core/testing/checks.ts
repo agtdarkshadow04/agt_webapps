@@ -190,7 +190,7 @@ export function checkApiDocument(createServer: CreateServer, isViewerRoute: (url
         const expected = signIn.includes(route.url) ? SECURITY.csrf
           : route.url.startsWith('/api/admin/') ? route.method === 'GET' ? SECURITY.adminRead : SECURITY.adminWrite
             : route.url.startsWith('/api/member/') ? route.method === 'GET' ? SECURITY.memberRead : SECURITY.memberWrite
-              : isViewerRoute(route.url) ? SECURITY.viewer : SECURITY.public;
+              : isViewerRoute(route.url) ? SECURITY.viewer : route.method === 'GET' ? SECURITY.public : SECURITY.csrf;
         assert.deepEqual(operation.security, expected, `${label} security`);
       }
     });

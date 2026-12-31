@@ -286,3 +286,30 @@
   margin: 0.25rem 0 0;
   color: var(--muted);
 }
+
+/* The form of an event. */
+.cover-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.cover-choice img {
+  max-width: min(100%, 14rem);
+  height: auto;
+}
+
+/* ALTCHA's widget brings its own look, in the app's colours. */
+.captcha {
+  --altcha-color-base: var(--surface);
+  --altcha-color-base-content: var(--text);
+  --altcha-color-neutral: var(--line-strong);
+  --altcha-color-neutral-content: var(--text);
+  --altcha-color-primary: var(--agt-orange);
+  --altcha-color-primary-content: var(--bg);
+  --altcha-border-color: var(--line-strong);
+  --altcha-checkbox-border-color: var(--muted);
+  --altcha-max-width: 100%;
+}

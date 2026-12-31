@@ -315,3 +315,28 @@ describe('an app', () => {
     assert.equal(memberCount(context.db), 0);
   });
 });
+
+describe("a rate limit of an app's own", () => {
+  it('counts per member instead of per address, and follows a changed setting at once (SEC-7)', async () => {
+    let max = 2;
+    const { send, create, signIn } = await people({
+      ...PEOPLE,
+      routes: () => [route({
+        method: 'POST', url: '/api/member/thing', auth: 'member', writesData: false, rateLimit: { limit: () => ({ max, windowMinutes: 1 }), perMember: true },
+        operationId: 'makeThing', tag: 'example', summary: 'Makes a thing.', schema: { response: { 200: Type.Object({}) } }, handler: async () => ({}),
+      })],
+    });
+    await create('ana');
+    await create('ben');
+    const [ana, ben] = [(await signIn('ana')).cookie, (await signIn('ben')).cookie];
+    const statuses = async (cookie: string, times: number) => {
+      const found = [];
+      for (let time = 0; time < times; time += 1) found.push((await send('POST', '/api/member/thing', cookie)).statusCode);
+      return found;
+    };
+    assert.deepEqual(await statuses(ana, 3), [200, 200, 429]);
+    assert.deepEqual(await statuses(ben, 1), [200], 'at the same address');
+    max = 10;
+    assert.deepEqual(await statuses(ana, 1), [200]);
+  });
+});

@@ -6,7 +6,7 @@ export default browserTests({
   envPrefix: 'AGT_EVENT_CALENDAR',
   port: E2E_PORT,
   // AGT sign-in, with a stand-in for AGT IAM: a test never calls the real one.
-  config: ['iam:', '  enabled: true', `  baseUrl: http://127.0.0.1:${E2E_IAM_PORT}`, '  appId: app-e2e', '  roleMap:', '    SUBADMIN1: Moderator'],
+  config: ['altcha:', '  cost: 1000', 'iam:', '  enabled: true', `  baseUrl: http://127.0.0.1:${E2E_IAM_PORT}`, '  appId: app-e2e', '  roleMap:', '    SUBADMIN1: Moderator'],
   env: { AGT_EVENT_CALENDAR_IAM_API_KEY: E2E_IAM_API_KEY },
   services: [{
     command: 'node ../../libraries/agt-sign-in/testing/fake-iam.ts', port: E2E_IAM_PORT,

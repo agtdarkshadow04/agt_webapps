@@ -8,6 +8,14 @@ import type { AppContext } from './context';
 import * as repo from './repository';
 import { ChangeListSchema, EventListSchema, EventParams, EventSchema, HolidayListSchema } from './schemas';
 
+/** How the database has an ID, or the four hexadecimal digits of an old link; null for anything else. */
+export function knownEventId(id: string): string | null {
+  if (isUuidV4(id)) return id.toLowerCase();
+  return isLegacyEventId(id) ? id.toUpperCase() : null;
+}
+
+export const eventNotFound = () => new HttpError(404, 'not_found', 'Event not found.');
+
 export function eventRoutes(context: AppContext): RouteDefinition[] {
   return [
     route({
@@ -23,9 +31,9 @@ export function eventRoutes(context: AppContext): RouteDefinition[] {
       operationId: 'getEvent', tag: 'events', summary: 'Returns a published event by its ID, or by the four hexadecimal digits of an old link.',
       schema: { params: EventParams, response: { 200: EventSchema } },
       handler: async ({ params: { id } }) => {
-        const known = isUuidV4(id) ? id.toLowerCase() : isLegacyEventId(id) && id.toUpperCase();
+        const known = knownEventId(id);
         const event = known ? repo.getPublishedEvent(context.db, known) : null;
-        if (!event) throw new HttpError(404, 'not_found', 'Event not found.');
+        if (!event) throw eventNotFound();
         return event;
       },
     }),

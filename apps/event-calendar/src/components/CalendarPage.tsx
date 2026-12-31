@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { errorText } from '@agt/core/lib/errors';
+import { formatTranslation } from '@agt/core/lib/translations';
 import { ActionBar } from '@agt/core/ui/ActionBar';
 import { ActiveFilters, FiltersButton, FiltersDialog } from '@agt/core/ui/Filters';
 import { FormField } from '@agt/core/ui/FormField';
+import { ShieldCheckIcon } from '@agt/core/ui/Icons';
+import { QuietLink } from '@agt/core/ui/QuietButton';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { dayOf, monthOf } from '../lib/calendar';
 import { EVERY_EVENT, FILTER_KEYS, WHEN, filterEvents, valuesOf } from '../lib/eventSearch';
 import type { EventFilters } from '../lib/eventSearch';
 import type { EventSummary } from '../lib/events';
+import { viewHref } from '../lib/pages';
 import type { Translations } from '../translations';
 import { Month } from './Month';
 
@@ -28,12 +32,15 @@ interface CalendarPageProps {
   onMonth: (month: string | null) => void;
   onFilters: (filters: EventFilters) => void;
   onOpen: (id: string) => void;
+  /** How many events wait for the reader's review; null for whoever does not review. */
+  toReview: number | null;
+  onModeration: () => void;
   pinned: boolean;
   onPin: (pinned: boolean) => void;
 }
 
 /** The front page: a month of events, with a search and filters that hold for every month. */
-export function CalendarPage({ t, locale, timeZone, month, filters, events, failure, onMonth, onFilters, onOpen, pinned, onPin }: CalendarPageProps) {
+export function CalendarPage({ t, locale, timeZone, month, filters, events, failure, onMonth, onFilters, onOpen, toReview, onModeration, pinned, onPin }: CalendarPageProps) {
   const [words, setWords] = useState(filters.q);
   const [filtering, setFiltering] = useState(false);
   useEffect(() => setWords(filters.q), [filters.q]);
@@ -50,6 +57,10 @@ export function CalendarPage({ t, locale, timeZone, month, filters, events, fail
       <p className="home-intro">{t.pageIntro}</p>
       <ActionBar t={t} label={t.listActions} pinned={pinned} onPin={onPin}>
         <SearchField label={t.searchEvents} words={words} onWords={setWords} onSearch={() => change({})} />
+        {toReview !== null && (
+          <QuietLink icon={<ShieldCheckIcon />} label={toReview ? formatTranslation(t.countedLink, { label: t.moderation, count: toReview }) : t.moderation}
+            count={toReview} href={viewHref({ kind: 'moderation' })} onNavigate={onModeration} />
+        )}
         <FiltersButton t={t} count={active.length} open={filtering} onOpen={() => setFiltering(true)} />
         <ActiveFilters t={t} filters={active} />
       </ActionBar>

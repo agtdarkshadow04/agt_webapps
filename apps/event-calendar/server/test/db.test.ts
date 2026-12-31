@@ -151,5 +151,6 @@ describe('the database', () => {
     const cover = await server.app.inject(event.coverUrl);
     assert.deepEqual(cover.rawPayload, PNG);
     assert.equal((await server.app.inject(`/uploads/${MEMBERS}.png`)).statusCode, 404, 'the cover of a pending event stays hidden');
+    assert.equal((await server.app.inject('/api/submissions/captcha')).statusCode, 200, 'the captcha has a key');
   });
 });

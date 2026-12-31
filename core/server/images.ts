@@ -122,8 +122,8 @@ export function checkImage(file: UploadedFile): DetectedImage {
 export const uploadFile = (context: CoreContext, upload: Pick<UploadRecord, 'id' | 'extension'>) =>
   path.join(context.config.uploadsDir, `${upload.id}.${upload.extension}`);
 
-/** Stores a member's image inside the route's data write: the file first, then its row (BAK-8). */
-export function storeUpload(context: CoreContext, member: AdminMember, file: UploadedFile): UploadRecord {
+/** Stores an image of a member, or of a visitor (`null`), inside the route's data write: the file first, then its row (BAK-8). */
+export function storeUpload(context: CoreContext, member: AdminMember | null, file: UploadedFile): UploadRecord {
   const detected = checkImage(file);
   const data = file.data!;
   const id = randomUUID();
@@ -134,7 +134,7 @@ export function storeUpload(context: CoreContext, member: AdminMember, file: Upl
   renameSync(temporary, target);
   try {
     return repo.insertUpload(context.db, {
-      ...detected, id, uploaderType: 'member', uploadedBy: member.id,
+      ...detected, id, uploaderType: member ? 'member' : 'anonymous', uploadedBy: member?.id ?? null,
       sizeBytes: data.length, sha256: createHash('sha256').update(data).digest('hex'),
     });
   } catch (error) {
