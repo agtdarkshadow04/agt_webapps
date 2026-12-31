@@ -50,14 +50,3 @@ CREATE TABLE national_holidays (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 ) STRICT;
-
--- An entry of the calendar's change log, written by the Admin.
-CREATE TABLE changelog (
-  id TEXT PRIMARY KEY NOT NULL,
-  date TEXT NOT NULL,
-  changes TEXT NOT NULL,
-  published INTEGER NOT NULL DEFAULT 1 CHECK (published IN (0, 1)),
-  version INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-) STRICT;

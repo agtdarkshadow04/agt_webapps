@@ -80,7 +80,7 @@ test.describe('a browser that keeps nothing', () => {
   });
 });
 
-test('the national holidays and the change log open from the header and the footer', async ({ page }) => {
+test('the national holidays open from the header', async ({ page }) => {
   await page.goto('/');
   const holidays = page.getByRole('button', { name: 'AGT National Holidays' });
   await holidays.click();
@@ -90,12 +90,6 @@ test('the national holidays and the change log open from the header and the foot
   await expectNoAxeViolations(page, 'the holidays');
   await page.keyboard.press('Escape');
   await expect(holidays).toBeFocused();
-  await page.getByRole('button', { name: 'AGT Links' }).click();
-  await page.getByRole('button', { name: 'Change Log' }).click();
-  const changes = page.getByRole('dialog', { name: 'Change Log' });
-  await expect(changes.getByRole('heading', { level: 3 })).toHaveText(['March 4, 2026']);
-  await expect(changes.getByText('Fixed links')).toBeVisible();
-  await expectNoAxeViolations(page, 'the change log');
 });
 
 test('the anthem plays only while a reader wants it', async ({ page }) => {

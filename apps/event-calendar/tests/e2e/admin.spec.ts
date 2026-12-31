@@ -105,15 +105,3 @@ test('the Admin keeps the national holidays', async ({ page }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(rows).toHaveCount(2);
 });
-
-test('the Admin keeps the change log', async ({ page }) => {
-  await openTab(page, 'Change log');
-  await expect(page.locator('.member-row')).toHaveCount(1);
-  await expectGoodPage(page, 'the change log');
-  await page.getByRole('button', { name: /^Edit: / }).click();
-  const dialog = page.getByRole('dialog');
-  await expectGoodPage(page, 'the change log form');
-  await dialog.getByLabel('Changes').fill('New filters\nFixed links\nA new header');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(page.locator('.member-row li')).toHaveText(['New filters', 'Fixed links', 'A new header']);
-});

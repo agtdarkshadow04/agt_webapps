@@ -1,4 +1,4 @@
-/** The dashboard's National holidays and Change log tabs. What is not published is only there. */
+/** The dashboard's National holidays tab. What is not published is only there. */
 import { setAudit } from '@agt/core/server/audit';
 import type { FieldError } from '@agt/core/lib/errors';
 import { isUuidV4 } from '@agt/core/lib/validation';
@@ -6,13 +6,12 @@ import { HttpError } from '@agt/core/server/http';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { NoContent } from '@agt/core/server/schemas';
-import { checkChange, checkHoliday } from '../src/lib/listInput';
+import { checkHoliday } from '../src/lib/listInput';
 import type { AppContext } from './context';
-import { CHANGES, HOLIDAYS } from './repository/lists';
+import { HOLIDAYS } from './repository/lists';
 import type { ContentList } from './repository/lists';
 import {
-  AdminChangeListSchema, AdminChangeResultSchema, AdminHolidayListSchema, AdminHolidayResultSchema, ChangeInputSchema, ChangeReplaceSchema, EventParams, EventVersionQuery,
-  HolidayInputSchema, HolidayReplaceSchema,
+  AdminHolidayListSchema, AdminHolidayResultSchema, EventParams, EventVersionQuery, HolidayInputSchema, HolidayReplaceSchema,
 } from './schemas';
 
 const conflict = () => new HttpError(409, 'conflict', 'It has changed meanwhile. Load it again.');
@@ -78,46 +77,6 @@ export function adminListRoutes(context: AppContext): RouteDefinition[] {
         const holiday = find(HOLIDAYS, request.params.id, request.query.version);
         remove(HOLIDAYS, holiday.id, holiday.version);
         setAudit(request, { targetType: 'holiday', targetId: holiday.id, details: { name: holiday.name } });
-        return reply.status(204).send(null);
-      },
-    }),
-
-    route({
-      method: 'GET', url: '/api/admin/changelog', auth: 'admin', writesData: false,
-      operationId: 'listAdminChanges', tag: 'events', summary: 'Lists every entry of the calendar\'s change log, published or not, the newest first.',
-      schema: { response: { 200: AdminChangeListSchema } },
-      handler: async () => ({ items: CHANGES.all(context.db), nextCursor: null }),
-    }),
-    route({
-      method: 'POST', url: '/api/admin/changelog', auth: 'admin', writesData: true,
-      operationId: 'createChange', tag: 'events', summary: 'Adds an entry to the change log.',
-      schema: { body: ChangeInputSchema, response: { 201: AdminChangeResultSchema } },
-      handler: async (request, reply) => {
-        const entry = CHANGES.insert(context.db, accepted(checkChange(request.body)));
-        setAudit(request, { targetType: 'changelog', targetId: entry.id, details: { date: entry.date, published: entry.published } });
-        return reply.status(201).send({ entry, notices: [] });
-      },
-    }),
-    route({
-      method: 'PUT', url: '/api/admin/changelog/:id', auth: 'admin', writesData: true,
-      operationId: 'replaceChange', tag: 'events', summary: 'Replaces an entry of the change log.',
-      schema: { params: EventParams, body: ChangeReplaceSchema, response: { 200: AdminChangeResultSchema } },
-      handler: async (request) => {
-        const { version, ...raw } = request.body;
-        const before = find(CHANGES, request.params.id, version);
-        const { after, changed } = replace(CHANGES, before, accepted(checkChange(raw)));
-        setAudit(request, { targetType: 'changelog', targetId: after.id, details: { date: after.date, changed } });
-        return { entry: after, notices: [] };
-      },
-    }),
-    route({
-      method: 'DELETE', url: '/api/admin/changelog/:id', auth: 'admin', writesData: true,
-      operationId: 'deleteChange', tag: 'events', summary: 'Deletes an entry of the change log.',
-      schema: { params: EventParams, querystring: EventVersionQuery, response: { 204: NoContent } },
-      handler: async (request, reply) => {
-        const entry = find(CHANGES, request.params.id, request.query.version);
-        remove(CHANGES, entry.id, entry.version);
-        setAudit(request, { targetType: 'changelog', targetId: entry.id, details: { date: entry.date } });
         return reply.status(204).send(null);
       },
     }),

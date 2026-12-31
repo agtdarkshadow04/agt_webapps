@@ -2,7 +2,7 @@
 
 Read the suite's [`AGENTS.md`](../../AGENTS.md) and its [guide](../../docs/guide.md) first: their rules hold here. This file has only what is the app's own.
 
-The app: a calendar of events that everyone browses by month. Editors submit events, and Moderators review them. Version 3 is in [its former repository](https://github.com/agtdarkshadow04/agt_event_calendar); what has moved in so far is in [`docs/move.md`](docs/move.md). Port **8080**, variables `AGT_EVENT_CALENDAR_*`.
+The app: a calendar of events that everyone browses by month. Editors submit events, and Moderators review them. Version 3 is in [its former repository](https://github.com/agtdarkshadow04/agt_event_calendar). Port **8080**, variables `AGT_EVENT_CALENDAR_*`.
 
 ## Where things live
 
@@ -15,7 +15,7 @@ The app: a calendar of events that everyone browses by month. Editors submit eve
 | `server/eventRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent. |
 | `server/submissionRoutes.ts`, `server/captcha.ts` | A visitor's event, and the captcha that it needs. The captcha's key is in `app_secrets`; each solved one works once |
 | `server/memberEventRoutes.ts`, `server/adminEventRoutes.ts` | Members' events and the review, and the Admin's Events tab. What their writes share is in `server/eventWrites.ts` |
-| `server/adminListRoutes.ts` | The Admin's national holidays and change log |
+| `server/adminListRoutes.ts` | The Admin's national holidays |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about events to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
 | `src/lib/` | Roles (`api.ts`), an event (`events.ts`), what it may say (`eventInput.ts`), who may do what with it (`eventRules.ts`), the form (`eventForm.ts`), holidays and changes (`listInput.ts`), days and months (`calendar.ts`), the search and filters (`eventSearch.ts`), bookmarks (`bookmarks.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |

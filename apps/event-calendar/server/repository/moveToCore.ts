@@ -23,7 +23,7 @@ function insert(db: Db, table: string, rows: Row[]): void {
 
 /**
  * Reads every table of 3.x, replaces them with the ones of the core, the libraries and `eventTables`, the app itself, and
- * writes the rows there. What nobody misses stays out: the captchas already solved, and an image whose file is gone.
+ * writes the rows there. What nobody misses stays out: the captchas already solved, the change log, and an image whose file is gone.
  */
 export const moveToCore = (eventTables: string) => (db: Db, readUpload: ReadUpload): void => {
   const now = new Date().toISOString();
@@ -81,5 +81,4 @@ export const moveToCore = (eventTables: string) => (db: Db, readUpload: ReadUplo
     if (cover) insert(db, 'upload_uses', [{ upload_id: cover, target_type: EVENT, target_id: event.id, created_at: now, updated_at: now }]);
   }
   insert(db, 'national_holidays', old.national_holidays);
-  insert(db, 'changelog', old.changelog);
 };

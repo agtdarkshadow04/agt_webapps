@@ -111,7 +111,6 @@ describe('the database', () => {
         assert.deepEqual(db.prepare('SELECT upload_id, target_type, target_id FROM upload_uses ORDER BY upload_id').raw().all(),
           [[PUBLIC, 'event', id('5')], [MEMBERS, 'event', id('6')], [ANONYMOUS, 'event', id('7')]]);
         assert.deepEqual(db.prepare('SELECT name, civilization, date, type, published FROM national_holidays').raw().all(), [['Founding day', 'Hub', '2020-07-01', 'Founding', 0]]);
-        assert.deepEqual(db.prepare('SELECT date, changes, published FROM changelog').raw().all(), [['2025-05-05', 'Something new', 1]]);
         assert.deepEqual(db.prepare('SELECT key, value FROM settings ORDER BY key').raw().all(), [['backup.maxZipBytes', '12345678'], ['site.title', '"Our calendar"']]);
         assert.deepEqual(db.prepare('SELECT id, username, display_name, role FROM members ORDER BY id').raw().all(),
           version >= 3 ? [[id('1'), 'ana', 'ana (2)', 'Moderator'], [id('2'), null, 'ana', 'Editor']] : []);

@@ -1,11 +1,11 @@
-/** The SQL of what the Admin keeps in the dashboard: the national holidays and the change log. */
+/** The SQL of what the Admin keeps in the dashboard: the national holidays. */
 import { randomUUID } from 'node:crypto';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
 import type { Db } from '@agt/core/server/sqlite';
-import type { AdminChange, AdminHoliday } from '../../src/lib/events';
-import type { ChangeContent, HolidayContent } from '../../src/lib/listInput';
+import type { AdminHoliday } from '../../src/lib/events';
+import type { HolidayContent } from '../../src/lib/listInput';
 
-/** One of the two lists: what the dashboard reads and writes of its table. */
+/** A list: what the dashboard reads and writes of its table. */
 export interface ContentList<Item extends { id: string; version: number }, Content> {
   all: (db: Db) => Item[];
   get: (db: Db, id: string) => Item | null;
@@ -49,5 +49,3 @@ function contentList<Item extends { id: string; version: number; published: bool
 
 /** Through the year, as the calendar lists them. */
 export const HOLIDAYS = contentList<AdminHoliday, HolidayContent>('national_holidays', ['name', 'civilization', 'date', 'type', 'published'], 'substr(date, 6), name, id');
-/** The newest first. */
-export const CHANGES = contentList<AdminChange, ChangeContent>('changelog', ['date', 'changes', 'published'], 'date DESC, created_at DESC, id');

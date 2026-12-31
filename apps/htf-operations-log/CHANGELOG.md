@@ -5,6 +5,13 @@ All notable changes to HTF Operations Log are documented in this file. The forma
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 2.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_htf_operations_log/blob/main/CHANGELOG.md).
 
+## [2.0.0-beta.2] - 2026-12-31
+
+### Changed
+
+- **My logs** and **My images** are on lines of their own in the account window.
+- Uses the shared code that came with the AGT Event Calendar.
+
 ## [2.0.0-beta.1] - 2026-12-29
 
 HTF Operations Log becomes part of the AGT Web Application Suite, one repository with every AGT app.

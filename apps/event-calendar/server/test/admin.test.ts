@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { closedAfterTests } from '@agt/core/testing/server';
-import type { AdminChange, AdminEvent, AdminHoliday, EventContent } from '../../src/lib/events';
+import type { AdminEvent, AdminHoliday, EventContent } from '../../src/lib/events';
 import { insertEvent } from '../repository/submissions';
 import { CSRF, PNG, createMember, createTestServer, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
@@ -37,7 +37,7 @@ it('the dashboard\'s routes are for the Admin only, with the CSRF header', async
   const { server, send } = await dashboard();
   await createMember(server, { username: 'mod', displayName: 'Mo', role: 'Moderator' });
   const moderator = await memberCookie(server, 'mod');
-  for (const path of ['events', 'holidays', 'changelog']) {
+  for (const path of ['events', 'holidays']) {
     for (const cookie of ['', moderator]) assert.equal((await server.app.inject({ url: `/api/admin/${path}`, headers: { cookie } })).statusCode, 401, path);
     assert.equal((await send('POST', `/api/admin/${path}`, {}, {})).statusCode, 403, path);
   }
@@ -127,47 +127,34 @@ describe('the Admin\'s events', () => {
   });
 });
 
-describe('national holidays and the change log', () => {
-  const lists = [
-    {
-      path: 'holidays', key: 'holiday', type: 'holiday', wrong: { name: '' }, field: 'name', change: { type: 'Festival' },
-      content: { name: 'Founding Day', civilization: 'AGT', date: '2018-11-05', type: 'Anniversary', published: false },
-      created: { name: 'Founding Day', published: false }, changed: { name: 'Founding Day', changed: ['type', 'published'] },
-    },
-    {
-      path: 'changelog', key: 'entry', type: 'changelog', wrong: { date: '2026-02-30' }, field: 'date', change: { changes: 'New filters\nFixed links' },
-      content: { date: '2026-03-04', changes: 'New filters', published: false },
-      created: { date: '2026-03-04', published: false }, changed: { date: '2026-03-04', changed: ['changes', 'published'] },
-    },
-  ];
-  for (const { path, key, type, wrong, field, change, content, created, changed } of lists) {
-    it(`${path}: the Admin adds, publishes, changes and deletes one`, async () => {
-      const { server, send } = await dashboard();
-      const url = `/api/admin/${path}`;
-      const everyone = async () => (await server.app.inject(`/api/${path}`)).json().items.length;
-      const refused = await send('POST', url, { ...content, ...wrong });
-      assert.deepEqual([refused.statusCode, refused.json().fields?.[0].field], [400, field]);
+describe('national holidays', () => {
+  it('are added, published, changed and deleted by the Admin', async () => {
+    const { server, send } = await dashboard();
+    const url = '/api/admin/holidays';
+    const content = { name: 'Founding Day', civilization: 'AGT', date: '2018-11-05', type: 'Anniversary', published: false };
+    const everyone = async () => (await server.app.inject('/api/holidays')).json().items.length;
+    const refused = await send('POST', url, { ...content, name: '' });
+    assert.deepEqual([refused.statusCode, refused.json().fields?.[0].field], [400, 'name']);
 
-      const response = await send('POST', url, content);
-      assert.equal(response.statusCode, 201, response.body);
-      const item = response.json()[key] as AdminHoliday | AdminChange;
-      assert.deepEqual(item, { ...content, id: item.id, version: 1 });
-      assert.deepEqual([lastAudit(server).targetType, lastAudit(server).details], [type, created]);
-      assert.equal(await everyone(), 0, 'it is not published yet');
+    const response = await send('POST', url, content);
+    assert.equal(response.statusCode, 201, response.body);
+    const item = response.json().holiday as AdminHoliday;
+    assert.deepEqual(item, { ...content, id: item.id, version: 1 });
+    assert.deepEqual([lastAudit(server).targetType, lastAudit(server).details], ['holiday', { name: 'Founding Day', published: false }]);
+    assert.equal(await everyone(), 0, 'it is not published yet');
 
-      const after = { ...content, ...change, published: true };
-      const replaced = await send('PUT', `${url}/${item.id}`, { ...after, version: 1 });
-      assert.deepEqual(replaced.json()[key], { ...after, id: item.id, version: 2 }, replaced.body);
-      assert.deepEqual(lastAudit(server).details, changed);
-      assert.equal(await everyone(), 1);
-      assert.deepEqual((await send('GET', url)).json(), { items: [replaced.json()[key]], nextCursor: null });
+    const after = { ...content, type: 'Festival', published: true };
+    const replaced = await send('PUT', `${url}/${item.id}`, { ...after, version: 1 });
+    assert.deepEqual(replaced.json().holiday, { ...after, id: item.id, version: 2 }, replaced.body);
+    assert.deepEqual(lastAudit(server).details, { name: 'Founding Day', changed: ['type', 'published'] });
+    assert.equal(await everyone(), 1);
+    assert.deepEqual((await send('GET', url)).json(), { items: [replaced.json().holiday], nextCursor: null });
 
-      assert.equal((await send('PUT', `${url}/${item.id}`, { ...after, version: 1 })).statusCode, 409);
-      assert.equal((await send('DELETE', `${url}/${item.id}?version=1`)).statusCode, 409);
-      for (const id of [UNKNOWN, 'nothing']) assert.equal((await send('PUT', `${url}/${id}`, { ...after, version: 1 })).statusCode, 404);
-      assert.equal((await send('DELETE', `${url}/${item.id}?version=2`)).statusCode, 204);
-      assert.equal((await send('DELETE', `${url}/${item.id}?version=2`)).statusCode, 404);
-      assert.equal(await everyone(), 0);
-    });
-  }
+    assert.equal((await send('PUT', `${url}/${item.id}`, { ...after, version: 1 })).statusCode, 409);
+    assert.equal((await send('DELETE', `${url}/${item.id}?version=1`)).statusCode, 409);
+    for (const id of [UNKNOWN, 'nothing']) assert.equal((await send('PUT', `${url}/${id}`, { ...after, version: 1 })).statusCode, 404);
+    assert.equal((await send('DELETE', `${url}/${item.id}?version=2`)).statusCode, 204);
+    assert.equal((await send('DELETE', `${url}/${item.id}?version=2`)).statusCode, 404);
+    assert.equal(await everyone(), 0);
+  });
 });
