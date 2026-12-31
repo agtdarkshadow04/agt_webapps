@@ -30,6 +30,14 @@ CREATE INDEX events_status_start ON events (status, start_utc);
 CREATE INDEX events_submitted_by ON events (submitted_by_member_id);
 CREATE INDEX events_cover ON events (cover_image_id);
 
+-- The captchas that have been solved: each lets one event in. A row goes once its captcha has expired.
+CREATE TABLE altcha_used (
+  challenge_id TEXT PRIMARY KEY NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) STRICT;
+
 -- A civilization's holiday, every year on the day and month of `date` (YYYY-MM-DD, its first).
 CREATE TABLE national_holidays (
   id TEXT PRIMARY KEY NOT NULL,

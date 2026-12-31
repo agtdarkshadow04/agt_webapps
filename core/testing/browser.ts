@@ -53,6 +53,21 @@ export async function expectNoAxeViolations(page: Page, label: string) {
   expect(summary, `axe violations on ${label}`).toEqual([]);
 }
 
+/** The page as it is fits every width, at twice the text size too, and axe finds nothing on it. */
+export async function expectGoodPage(page: Page, label: string) {
+  await expectNoAxeViolations(page, label);
+  const size = page.viewportSize()!;
+  for (const fontSize of ['', '200%']) {
+    await page.evaluate((value) => { document.documentElement.style.fontSize = value; }, fontSize);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: size.height });
+      expect(await hasHorizontalScroll(page), `${label} at ${width} px, text ${fontSize || '100%'}`).toBe(false);
+    }
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await page.setViewportSize(size);
+}
+
 /** First-run setup through the UI (AUTH-5), once, as the setup project the other tests depend on; saves the signed-in Admin. */
 export function firstRunSetup(): void {
   test('first-run setup creates the admin account and signs in', async ({ page }) => {

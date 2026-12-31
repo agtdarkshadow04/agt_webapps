@@ -41,12 +41,16 @@ What else changes:
 - The month, the search and the filters are in the address, so a link shows the same calendar.
 - Search and filters work as in every AGT app: the search field, and a dialog with event type, host, galaxy and date.
 - Clearing all bookmarks asks first.
+- An event's description is written in the editor of the other AGT apps, with a live preview, and members can put images in it.
+- The events that wait for review are counted beside the search field, for Moderators.
 - Remember me at the sign-in, if the Admin allows it.
 
 ### Changed
 
 - **The shared look and parts of every AGT app:** the header, the page of an event with its action bar, dialogs, Settings and the
   Admin dashboard. Links to events from older versions still work.
+- Submitting an event, My submissions and Moderation are pages instead of dialogs. What can be done with an event is on its page.
+- The Admin's limit on submissions counts per member for members, and per address for visitors.
 - The change log is in the footer.
 - On a phone, or with large text, a month is the list of its days that have events.
 - An image that no event uses is deleted after a day.

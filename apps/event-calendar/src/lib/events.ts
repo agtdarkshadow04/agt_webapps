@@ -29,6 +29,32 @@ export interface CalendarEvent extends EventSummary {
   coverUrl: string | null;
 }
 
+/** What a form sends. */
+export interface EventContent extends Omit<EventSummary, 'id' | 'legacyId'> {
+  description: string;
+  links: string[];
+  coverImageId: string | null;
+}
+
+export type EventAction = 'edit' | 'withdraw' | 'publish' | 'reject' | 'unpublish';
+
+/** An event of a member's own list, or of the Moderators'. */
+export interface ManagedEventSummary extends EventSummary {
+  status: EventStatus;
+  coverUrl: string | null;
+  /** Null for an event of a visitor, the Admin or a member who is gone, and for whoever may not know it. */
+  submittedBy: string | null;
+  submittedAt: string;
+}
+
+/** An event as the member may work on it. */
+export interface ManagedEvent extends CalendarEvent, Omit<ManagedEventSummary, keyof EventSummary> {
+  coverImageId: string | null;
+  version: number;
+  /** What the member may do with it. */
+  actions: EventAction[];
+}
+
 export interface Holiday {
   id: string;
   name: string;

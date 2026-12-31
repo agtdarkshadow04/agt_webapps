@@ -31,6 +31,14 @@ type RouteDocs =
   | { hide?: undefined; operationId: string; tag: string; summary: string; description?: string }
   | { hide: true; operationId?: undefined; tag?: undefined; summary?: undefined; description?: undefined };
 
+/** A limit that `rateLimits.*` does not have, such as one that the Admin sets in the dashboard. */
+export interface OwnRateLimit {
+  /** Asked at every request, so that a changed setting holds at once. */
+  limit: () => { max: number; windowMinutes: number };
+  /** Counts per signed-in member instead of per address. */
+  perMember?: true;
+}
+
 interface RouteRules {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** Under `/api/`, or a page or file path for a hidden route, such as an uploaded image. */
@@ -42,8 +50,8 @@ interface RouteRules {
   writesData: boolean;
   /** Audits a GET route, such as a download or an export (LOG-11). Every write is audited anyway. */
   audit?: true;
-  /** The `rateLimits.*` setting that limits it (SEC-7). Each route counts on its own. */
-  rateLimit?: keyof CoreContext['config']['rateLimits'];
+  /** The `rateLimits.*` setting that limits it (SEC-7), or a limit of the app's own. Each route counts on its own. */
+  rateLimit?: keyof CoreContext['config']['rateLimits'] | OwnRateLimit;
   /** A request without a body counts as one with `{}`. */
   bodyOptional?: true;
   /** The form of a multipart body, for the API document: the handler reads and checks the parts itself. */
@@ -97,6 +105,7 @@ function problemOf(entry: RouteDefinition, hasMembers: boolean): string | null {
   if ((auth === 'member' || auth === 'viewer') && !hasMembers) return 'is for members, but the app has none';
   if (auth === 'viewer' && write) return "changes something, so auth: 'viewer' is not enough";
   if ((csrf === true) !== (auth === 'none' && write)) return "needs csrf: true exactly when it is a write with auth: 'none'";
+  if (typeof entry.rateLimit === 'object' && entry.rateLimit.perMember && auth !== 'member') return "counts per member, so it needs auth: 'member'";
   if ((entry.prepare || entry.settle) && !entry.writesData) return 'has prepare or settle, which only run with writesData: true';
   // Without one, Fastify would write the answer with the error's schema.
   if (!entry.hide && !Object.keys(entry.schema.response ?? {}).some((status) => status.startsWith('2'))) return 'has no schema for its answer';
@@ -126,6 +135,16 @@ function securityOf({ auth, csrf, method }: RouteDefinition) {
   return csrf ? SECURITY.csrf : SECURITY.public;
 }
 
+function rateLimitOf(rule: NonNullable<RouteDefinition['rateLimit']>, context: CoreContext) {
+  const { limit, perMember }: OwnRateLimit = typeof rule === 'string' ? { limit: () => context.config.rateLimits[rule] } : rule;
+  return {
+    max: () => limit().max,
+    timeWindow: () => limit().windowMinutes * 60_000,
+    // The authentication hook has run by now.
+    ...(perMember ? { keyGenerator: (request: FastifyRequest) => `member:${request.member!.id}` } : {}),
+  };
+}
+
 export interface RoutesOptions {
   /** The error responses every route of the app declares (API-11). */
   errorResponses: { default: TSchema };
@@ -150,12 +169,11 @@ export function registerRoutes(app: FastifyInstance, context: CoreContext, table
   app.decorate('apiRoutes', table.filter((entry) => entry.url.startsWith('/api/')));
   for (const entry of table) {
     const { method, url, writesData, audit, bodyOptional, multipart, prepare, settle, schema, handler } = entry;
-    const limit = entry.rateLimit && context.config.rateLimits[entry.rateLimit];
     app.route({
       method, url,
       config: {
         entry, writesData, audit, multipartBody: multipart, prepare, settle,
-        ...(limit ? { rateLimit: { max: limit.max, timeWindow: limit.windowMinutes * 60_000 } } : {}),
+        ...(entry.rateLimit ? { rateLimit: rateLimitOf(entry.rateLimit, context) } : {}),
       },
       schema: entry.hide ? { hide: true, ...schema } : {
         operationId: entry.operationId, tags: [entry.tag], summary: entry.summary,

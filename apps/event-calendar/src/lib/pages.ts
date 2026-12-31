@@ -1,6 +1,6 @@
 /**
  * The pages and their addresses: `/` with a month and the calendar's search and filters (`?month=2026-09&type=Race`),
- * `?event=<id>`, `?page=login` and `?page=images`. Links from before version 4 name an event with `event_id`.
+ * `?event=<id>`, `?page=submit` (with `&id=` to edit an event), and `?page=` with `submissions`, `moderation`, `login` or `images`. Links from before version 4 name an event with `event_id`.
  */
 import { isMonth } from './calendar';
 import { EVERY_EVENT, filterParams, filtersFromParams } from './eventSearch';
@@ -10,6 +10,10 @@ export type View =
   /** Without a month, the current one. */
   | { kind: 'home'; month: string | null; filters: EventFilters }
   | { kind: 'event'; id: string }
+  /** The form: of a new event without an ID. */
+  | { kind: 'submit'; id: string | null }
+  | { kind: 'submissions' }
+  | { kind: 'moderation' }
   | { kind: 'login' }
   | { kind: 'images' };
 
@@ -24,6 +28,7 @@ export function viewHref(view: View): string {
       return params.size > 0 ? `/?${params}` : '/';
     }
     case 'event': return eventHref(view.id);
+    case 'submit': return `?page=submit${view.id ? `&id=${encodeURIComponent(view.id)}` : ''}`;
     default: return `?page=${view.kind}`;
   }
 }
@@ -34,7 +39,8 @@ export function viewFromSearch(search: string): View {
   const event = params.get('event') || params.get('event_id');
   if (event) return { kind: 'event', id: event };
   const page = params.get('page');
-  if (page === 'login' || page === 'images') return { kind: page };
+  if (page === 'submit') return { kind: page, id: params.get('id') || null };
+  if (page === 'submissions' || page === 'moderation' || page === 'login' || page === 'images') return { kind: page };
   const month = params.get('month') ?? '';
   return { kind: 'home', month: isMonth(month) ? month : null, filters: filtersFromParams(params) };
 }

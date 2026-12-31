@@ -7,6 +7,8 @@ import type { CorePublicSettings, ImagePublicSettings, MemberPublicSettings } fr
 export interface PublicSettings extends CorePublicSettings, MemberPublicSettings, ImagePublicSettings {
   iam: PublicAgtSignIn;
   glyphToolUrl: string;
+  /** Whether anyone can submit an event at the moment. */
+  submissionsOpen: boolean;
 }
 
 /** Least powerful first. */

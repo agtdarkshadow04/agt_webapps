@@ -1,5 +1,6 @@
-/** What the core has to know about the events that use images as their covers. The core does the rest. */
+/** What the core has to know about the events that show images. The core does the rest. */
 import type { ImagesDefinition } from '@agt/core/server/images';
+import { canSeeEvent } from '../src/lib/eventRules';
 import { eventHref } from '../src/lib/pages';
 import { BACKUP } from './backup';
 import type { AppContext } from './context';
@@ -10,8 +11,11 @@ export const IMAGES: ImagesDefinition<AppContext> = {
   uploadRole: 'Editor',
   content: ({ db }, { targetId }) => {
     const event = getEventOfImage(db, targetId);
-    return event && { title: event.name, status: event.status, creatorId: event.submittedBy, url: event.status === 'published' ? eventHref(event.id) : null };
+    return event && { title: event.name, status: event.status, creatorId: event.submittedById, url: event.status === 'published' ? eventHref(event.id) : null };
   },
-  // Everyone sees the cover of a published event, and nobody but its uploader and the Admin any other.
-  readable: ({ db }, { targetId }) => (getEventOfImage(db, targetId)?.status === 'published' ? { url: eventHref(targetId) } : null),
+  // Everyone sees the images of a published event. Of any other, only who sees the event.
+  readable: ({ db }, { targetId }, viewer) => {
+    const event = getEventOfImage(db, targetId);
+    return event && (event.status === 'published' || (viewer && canSeeEvent(viewer, event))) ? { url: eventHref(targetId) } : null;
+  },
 };

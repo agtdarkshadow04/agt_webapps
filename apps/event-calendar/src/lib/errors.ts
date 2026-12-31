@@ -2,9 +2,9 @@
 import { AGT_SIGN_IN_ERROR_CODES, AGT_SIGN_IN_FIELD_CODES } from '@agt/agt-sign-in/lib/errors';
 import { CORE_ERROR_CODES, CORE_FIELD_CODES } from '@agt/core/lib/errors';
 
-export const ERROR_CODES = [...CORE_ERROR_CODES, 'setup_password_missing', ...AGT_SIGN_IN_ERROR_CODES] as const;
+export const ERROR_CODES = [...CORE_ERROR_CODES, 'setup_password_missing', 'submissions_closed', 'captcha_failed', ...AGT_SIGN_IN_ERROR_CODES] as const;
 
 /** Codes that only the dashboard gets; their texts are in `src/admin/i18n.ts`. */
 export const ADMIN_ERROR_CODES = ['file_required'] as const;
 
-export const FIELD_CODES = [...CORE_FIELD_CODES, ...AGT_SIGN_IN_FIELD_CODES] as const;
+export const FIELD_CODES = [...CORE_FIELD_CODES, ...AGT_SIGN_IN_FIELD_CODES, 'end_before_start'] as const;

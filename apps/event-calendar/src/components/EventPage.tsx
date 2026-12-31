@@ -15,9 +15,11 @@ import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { dayOf, formatAt, monthOf } from '../lib/calendar';
 import { getEvent, glyphToolUrl } from '../lib/eventApi';
 import { EVERY_EVENT } from '../lib/eventSearch';
-import type { CalendarEvent } from '../lib/events';
+import type { CalendarEvent, ManagedEvent } from '../lib/events';
 import { eventHref, viewHref } from '../lib/pages';
+import { getManagedEvent } from '../lib/submissionApi';
 import type { Translations } from '../translations';
+import { StatusChip, useEventActions } from './EventReview';
 
 interface EventPageProps {
   t: Translations;
@@ -27,6 +29,13 @@ interface EventPageProps {
   id: string;
   /** The event is there, under this ID. */
   onFound: (id: string) => void;
+  /** Undefined until the server has said whether the reader is a member: they may see more, and do something with it. */
+  isMember: boolean | undefined;
+  onEdit: (id: string) => void;
+  /** A member has taken it a step further. */
+  onChanged: () => void;
+  /** It is gone. */
+  onWithdrawn: () => void;
   onHome: () => void;
   onMonth: (month: string) => void;
   isBookmarked: (id: string) => boolean;
@@ -38,19 +47,33 @@ interface EventPageProps {
 }
 
 /** One event: when and where it is, who hosts it, and what they say about it. */
-export function EventPage({ t, locale, timeZone, id, onFound, onHome, onMonth, isBookmarked, onBookmark, glyphTool, publicUrl, pinned, onPin }: EventPageProps) {
-  const [event, setEvent] = useState<CalendarEvent | null>(null);
+export function EventPage({ t, locale, timeZone, id, isMember, onFound, onEdit, onChanged, onWithdrawn, onHome, onMonth, isBookmarked, onBookmark, glyphTool, publicUrl, pinned, onPin }: EventPageProps) {
+  const [event, setEvent] = useState<CalendarEvent | ManagedEvent | null>(null);
+  const [load, setLoad] = useState(0);
   const [failure, setFailure] = useState<unknown>(null);
+  /** Which load the event on the page is from. */
+  const loaded = useRef(0);
   const { offsetMinutes } = timeZone;
 
   useEffect(() => {
     // An old link has just got the event's own address.
-    if (event?.id === id) return undefined;
+    if (isMember === undefined || (event?.id === id && loaded.current === load)) return undefined;
+    loaded.current = load;
     const controller = new AbortController();
-    getEvent(id, controller.signal).then((found) => { setEvent(found); onFound(found.id); })
+    (isMember ? getManagedEvent : getEvent)(id, controller.signal).then((found) => { setEvent(found); onFound(found.id); })
       .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
     return () => controller.abort();
-  }, [id]);
+  }, [id, isMember, load]);
+
+  const managed = event && 'actions' in event ? event : null;
+  const { buttons, question } = useEventActions({
+    t, event: managed, onEdit: () => onEdit(id), onStale: () => setLoad((count) => count + 1),
+    onChanged: (after) => {
+      onChanged();
+      if (after) setEvent(after);
+      else onWithdrawn();
+    },
+  });
 
   if (failure instanceof ApiError && failure.status === 404) return <MissingEvent t={t} onHome={onHome} />;
   if (failure !== null) return <p className="error-note" role="alert">{errorText(failure, t)}</p>;
@@ -58,34 +81,44 @@ export function EventPage({ t, locale, timeZone, id, onFound, onHome, onMonth, i
 
   const local = (time: string) => <time dateTime={time}>{formatAt(Date.parse(time), locale, offsetMinutes, { dateStyle: 'full', timeStyle: 'short' })} ({timeZone.label})</time>;
   const month = monthOf(dayOf(Date.parse(event.start), offsetMinutes));
+  // Only what everyone can see is worth a bookmark or a link.
+  const isPublic = !managed || managed.status === 'published';
   return (
-    <Reader t={t} id="event-title" title={event.name} text={event.description} pinned={pinned} onPin={onPin}
-      chips={<Chip>{event.type}</Chip>}
-      facts={[
-        { label: t.startLocal, value: local(event.start) },
-        ...(event.end ? [{ label: t.endLocal, value: local(event.end) }] : []),
-        ...(event.civilization ? [{ label: t.host, value: event.civilization }] : []),
-      ]}
-      actions={(
-        <>
-          <QuietButton icon={<BookmarkIcon />} label={t.bookmark} aria-pressed={isBookmarked(event.id)} onClick={() => onBookmark(event.id)} />
-          <QuietLink icon={<CalendarIcon />} label={t.showInCalendar} href={viewHref({ kind: 'home', month, filters: EVERY_EVENT })} onNavigate={() => onMonth(month)} />
-        </>
-      )}
-      cover={(
-        <>
-          {event.coverUrl && (
-            <figure className="event-cover">
-              <SafeImage src={event.coverUrl} alt={formatTranslation(t.coverArtworkFor, { name: event.name })} fallbackAlt="" />
-            </figure>
-          )}
-          <EventDetails t={t} locale={locale} event={event} glyphTool={glyphTool} />
-        </>
-      )}>
-      {event.description.trim() === '' && <p>{t.noDescription}</p>}
-      <EventLinks t={t} links={event.links} />
-      <ShareLinks t={t} title={event.name} href={eventHref(event.id)} isPublic publicUrl={publicUrl} />
-    </Reader>
+    <>
+      <Reader t={t} id="event-title" title={event.name} text={event.description} pinned={pinned} onPin={onPin}
+        chips={<>{!isPublic && <StatusChip t={t} status={managed.status} />}<Chip>{event.type}</Chip></>}
+        facts={[
+          { label: t.startLocal, value: local(event.start) },
+          ...(event.end ? [{ label: t.endLocal, value: local(event.end) }] : []),
+          ...(event.civilization ? [{ label: t.host, value: event.civilization }] : []),
+        ]}
+        actions={(
+          <>
+            {isPublic && (
+              <>
+                <QuietButton icon={<BookmarkIcon />} label={t.bookmark} aria-pressed={isBookmarked(event.id)} onClick={() => onBookmark(event.id)} />
+                <QuietLink icon={<CalendarIcon />} label={t.showInCalendar} href={viewHref({ kind: 'home', month, filters: EVERY_EVENT })} onNavigate={() => onMonth(month)} />
+              </>
+            )}
+            {buttons}
+          </>
+        )}
+        cover={(
+          <>
+            {event.coverUrl && (
+              <figure className="event-cover">
+                <SafeImage src={event.coverUrl} alt={formatTranslation(t.coverArtworkFor, { name: event.name })} fallbackAlt="" />
+              </figure>
+            )}
+            <EventDetails t={t} locale={locale} event={event} glyphTool={glyphTool} />
+          </>
+        )}>
+        {event.description.trim() === '' && <p>{t.noDescription}</p>}
+        <EventLinks t={t} links={event.links} />
+        {isPublic && <ShareLinks t={t} title={event.name} href={eventHref(event.id)} isPublic publicUrl={publicUrl} />}
+      </Reader>
+      {question}
+    </>
   );
 }
 

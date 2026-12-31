@@ -58,7 +58,8 @@ field truthfully:
 - `auth`: `admin` under `/api/admin/` and `member` under `/api/member/` ✓. Elsewhere `none`, or `viewer` for a public
   read that shows a signed-in member more.
 - `writesData`: whether it changes the main database or the uploads.
-- `rateLimit` for a route that checks a password, takes an upload or lets visitors write.
+- `rateLimit` for a route that checks a password, takes an upload or lets visitors write: one of the core's limits, or an own
+  one with `limit`. With `perMember` it counts each member instead of each address.
 - `audit: true` for a GET that downloads or exports private data.
 - `prepare` for slow work, such as asking another service. It runs before the data write, never inside it.
 - Schemas for everything that goes in and out ✓. The answer holds only the fields its schema lists, so a public route

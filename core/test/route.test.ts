@@ -56,6 +56,7 @@ describe('the checks of the table', () => {
       [{ schema: {} }, /no schema for its answer/],
       [{ url: '/thing' }, /not under \/api\//],
       [{ prepare: async () => undefined }, /writesData: true/],
+      [{ rateLimit: { limit: () => ({ max: 1, windowMinutes: 1 }), perMember: true } }, /counts per member/],
     ] as [Partial<RouteDefinition>, RegExp][]) {
       assert.throws(check([entry(changes)]), problem, JSON.stringify(changes));
     }

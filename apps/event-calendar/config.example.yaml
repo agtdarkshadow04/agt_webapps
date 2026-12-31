@@ -85,6 +85,14 @@
     # WRITE: Editor
     # ADMIN: Moderator
 
+# The captcha of visitors who submit an event. It runs on this server alone
+# (ALTCHA, proof of work); its key is created at the first start.
+# altcha:
+  # How much work a browser has to do. Higher is slower for everyone.
+  # cost: 5000                   # 1000–10000000
+  # How long a captcha can be solved and used, in seconds.
+  # challengeTtlSeconds: 600     # 30–3600
+
 # ---------------------------------------------------------------------------
 # The settings below can also be edited in the admin dashboard, unless they
 # are defined here.
@@ -99,6 +107,14 @@
   # The address visitors use, for links built outside a request, e.g. https://event-calendar.example.org. Unset by default.
   # Config file only (CFG-5): the dashboard cannot set it.
   # publicUrl: https://event-calendar.example.org
+
+# submissions:
+  # Whether visitors and members can submit events.
+  # enabled: true
+  # How many events one visitor address, or one member, may submit.
+  # rateLimit:
+    # max: 5                     # 1–10000
+    # windowMinutes: 60          # 1–1440
 
 # uploads:
   # The largest image a member may upload, in bytes; at most 10 MB.

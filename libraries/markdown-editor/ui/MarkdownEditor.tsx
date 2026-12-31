@@ -39,8 +39,11 @@ interface MarkdownEditorProps {
   locale: string;
   text: string;
   onChange: (text: string) => void;
-  /** Keeps the member's work, and only that: any other step is a button of the page's Title Bar. */
-  onSave: () => void;
+  /**
+   * Keeps the writer's work, and only that: any other step is a button of the page's Title Bar. Left out where there is
+   * nothing to keep it in, such as a form that is only sent.
+   */
+  onSave?: () => void;
   onClose: () => void;
   /** There are changes that are not saved: Close asks first. */
   dirty: boolean;
@@ -50,8 +53,8 @@ interface MarkdownEditorProps {
   error?: string;
   /** The most characters the app takes. */
   maxLength: number;
-  /** `uploads.maxImageBytes`. */
-  maxImageBytes: number;
+  /** `uploads.maxImageBytes`, or null for a writer who may not upload images. */
+  maxImageBytes: number | null;
   /** Whether the action bar stays below the header. The app keeps the choice in its settings. */
   pinned: boolean;
   onPin: (pinned: boolean) => void;
@@ -218,7 +221,7 @@ export function MarkdownEditor({
     key: 'link', icon: <LinkIcon />, label: t.editorLink, run: () => edit((before, start, end) => linkText(before, start, end, t.editorLinkText)),
   };
   const bulletedList = lines('bulletedList', <BulletedListIcon />, t.editorBulletedList);
-  const image: Action = { key: 'image', icon: <ImagePlusIcon />, label: t.insertImage, run: () => setDialog('image'), opensDialog: true };
+  const image: Action[] = maxImageBytes === null ? [] : [{ key: 'image', icon: <ImagePlusIcon />, label: t.insertImage, run: () => setDialog('image'), opensDialog: true }];
   const others: Action[] = [
     lines('numberedList', <NumberedListIcon />, t.editorNumberedList),
     lines('checkList', <CheckListIcon />, t.editorCheckList),
@@ -249,18 +252,18 @@ export function MarkdownEditor({
       <ActionBar t={t} label={t.editorActions} pinned={pinned} onPin={phone ? undefined : onPin} end={(
         <>
           <QuietButton icon={<XIcon />} label={t.editorClose} onClick={() => (dirty ? setDialog('close') : onClose())} />
-          {!readOnly && <QuietButton icon={<SaveIcon />} label={t.editorSave} main onClick={onSave} />}
+          {!readOnly && onSave && <QuietButton icon={<SaveIcon />} label={t.editorSave} main onClick={onSave} />}
         </>
       )}>
         <QuietButton icon={<ContentsIcon />} label={t.contents} aria-pressed={contents} disabled={headings.length === 0} onClick={() => toggle('contents')} />
-        {phone ? writing && [bold, link, image].map(button) : (
+        {phone ? writing && [bold, link, ...image].map(button) : (
           <>
             <ActionBarSeparator />
             {[undo, redo].map(button)}
             <ActionBarSeparator />
             {[heading2, heading3, bold, italic].map(button)}
             <ActionBarSeparator />
-            {[link, bulletedList, image].map(button)}
+            {[link, bulletedList, ...image].map(button)}
           </>
         )}
         <ActionBarSpace />
@@ -285,7 +288,7 @@ export function MarkdownEditor({
           <section ref={previewRef} className="markdown-editor-preview" aria-label={t.editorPreview} tabIndex={0}>{rendered}</section>
         )}
       </div>
-      {dialog === 'image' && (
+      {dialog === 'image' && maxImageBytes !== null && (
         <ImageDialog t={t} locale={locale} title={t.insertImage} confirmLabel={t.insertImage} maxBytes={maxImageBytes} onCancel={() => setDialog(null)}
           onDone={(upload, alt) => insertAfterDialog(insertBlock, imageMarkdown(alt, upload.url), t.imageInserted)} />
       )}

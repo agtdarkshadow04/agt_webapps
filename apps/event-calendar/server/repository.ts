@@ -5,10 +5,10 @@ import { assertDataWrite } from '@agt/core/server/dataWrite';
 import type { Db } from '@agt/core/server/sqlite';
 import type { CalendarChange, CalendarEvent, EventStatus, EventSummary, Holiday } from '../src/lib/events';
 
-/** What an image belongs to when it is an event's cover. */
+/** What an image belongs to when an event shows it. */
 export const EVENT = 'event';
 
-const SUMMARY = `e.id, e.legacy_id AS legacyId, e.name, e.type, e.civilization, e.start_utc AS start, e.end_utc AS end,
+export const SUMMARY = `e.id, e.legacy_id AS legacyId, e.name, e.type, e.civilization, e.start_utc AS start, e.end_utc AS end,
   e.galaxy, e.region, e.system, e.planet, e.portal_code AS portalCode`;
 
 /** Every published event without its texts, the first to start first. */
@@ -37,10 +37,10 @@ export const listPublishedChanges = (db: Db): CalendarChange[] =>
   (db.prepare('SELECT id, date, changes FROM changelog WHERE published = 1 ORDER BY date DESC, created_at DESC, id').all() as { id: string; date: string; changes: string }[])
     .map(({ changes, ...entry }) => ({ ...entry, changes: changes.split(/[,\n]/).map((change) => change.trim()).filter(Boolean) }));
 
-/** The event of a cover image, whatever its status. */
+/** The event that shows an image, whatever its status. */
 export const getEventOfImage = (db: Db, id: string) =>
-  (db.prepare('SELECT id, name, status, submitted_by_member_id AS submittedBy FROM events WHERE id = ?').get(id) as
-    { id: string; name: string; status: EventStatus; submittedBy: string | null } | undefined) ?? null;
+  (db.prepare('SELECT id, name, status, submitted_by_member_id AS submittedById FROM events WHERE id = ?').get(id) as
+    { id: string; name: string; status: EventStatus; submittedById: string | null } | undefined) ?? null;
 
 /** Leaves the events without a cover that had one of these images, before the images go. */
 export function removeCovers(db: Db, uploadIds: readonly string[]): void {

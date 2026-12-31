@@ -1,21 +1,10 @@
 import type { Page } from '@playwright/test';
-import { ADMIN_STATE, E2E_ADMIN, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
+import { ADMIN_STATE, E2E_ADMIN, expect, expectGoodPage, expectNoAxeViolations, test } from './fixtures';
 
 // The app from its first member on: an Editor signs in, writes a note with an image, changes it and deletes it.
 
 const EDITOR = { username: 'editor1', password: 'member password 1234', displayName: 'Editor One' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-
-/** The page as it is fits every width, and axe finds nothing on it. */
-async function expectGoodPage(page: Page, label: string) {
-  await expectNoAxeViolations(page, label);
-  const size = page.viewportSize()!;
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: size.height });
-    expect(await hasHorizontalScroll(page), `${label} at ${width} px`).toBe(false);
-  }
-  await page.setViewportSize(size);
-}
 
 async function signIn(page: Page) {
   await page.goto('/');

@@ -8,6 +8,7 @@ it('every page has an address that leads back to it', () => {
   const views: View[] = [
     HOME, { kind: 'home', month: '2026-09', filters: { q: 'a&b', type: 'Race', civilization: 'Ä B', galaxy: 'Euclid', when: 'next30' } },
     { kind: 'event', id: 'a&b' }, { kind: 'login' }, { kind: 'images' },
+    { kind: 'submit', id: null }, { kind: 'submit', id: 'a&b' }, { kind: 'submissions' }, { kind: 'moderation' },
   ];
   for (const view of views) assert.deepEqual(viewFromSearch(new URL(viewHref(view), 'http://localhost').search), view);
   assert.equal(viewHref(HOME), '/');
