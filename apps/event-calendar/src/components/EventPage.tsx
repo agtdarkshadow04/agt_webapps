@@ -5,11 +5,11 @@ import { portalAddressOf } from '@agt/core/lib/portal';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { Chip } from '@agt/core/ui/Chip';
-import { CalendarIcon } from '@agt/core/ui/Icons';
+import { BookmarkIcon, CalendarIcon } from '@agt/core/ui/Icons';
 import { SafeImage } from '@agt/core/ui/Markdown';
 import { NavLink } from '@agt/core/ui/NavLink';
 import { PortalAddress } from '@agt/core/ui/PortalAddress';
-import { QuietLink } from '@agt/core/ui/QuietButton';
+import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { Reader } from '@agt/core/ui/Reader';
 import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { dayOf, formatAt, monthOf } from '../lib/calendar';
@@ -29,6 +29,8 @@ interface EventPageProps {
   onFound: (id: string) => void;
   onHome: () => void;
   onMonth: (month: string) => void;
+  isBookmarked: (id: string) => boolean;
+  onBookmark: (id: string) => void;
   glyphTool: string | null;
   publicUrl: string | null;
   pinned: boolean;
@@ -36,7 +38,7 @@ interface EventPageProps {
 }
 
 /** One event: when and where it is, who hosts it, and what they say about it. */
-export function EventPage({ t, locale, timeZone, id, onFound, onHome, onMonth, glyphTool, publicUrl, pinned, onPin }: EventPageProps) {
+export function EventPage({ t, locale, timeZone, id, onFound, onHome, onMonth, isBookmarked, onBookmark, glyphTool, publicUrl, pinned, onPin }: EventPageProps) {
   const [event, setEvent] = useState<CalendarEvent | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const { offsetMinutes } = timeZone;
@@ -65,7 +67,10 @@ export function EventPage({ t, locale, timeZone, id, onFound, onHome, onMonth, g
         ...(event.civilization ? [{ label: t.host, value: event.civilization }] : []),
       ]}
       actions={(
-        <QuietLink icon={<CalendarIcon />} label={t.showInCalendar} href={viewHref({ kind: 'home', month, filters: EVERY_EVENT })} onNavigate={() => onMonth(month)} />
+        <>
+          <QuietButton icon={<BookmarkIcon />} label={t.bookmark} aria-pressed={isBookmarked(event.id)} onClick={() => onBookmark(event.id)} />
+          <QuietLink icon={<CalendarIcon />} label={t.showInCalendar} href={viewHref({ kind: 'home', month, filters: EVERY_EVENT })} onNavigate={() => onMonth(month)} />
+        </>
       )}
       cover={(
         <>

@@ -135,7 +135,8 @@ is in the way of something that is really needed, stop and ask the maintainer.
 - Show Markdown only with the core's `Markdown`, and check addresses that people enter with `safeHttpUrl()`. Never turn
   text into HTML ✓.
 - Call the API only with `apiRequest()` ✓. Every load and every change shows that it is running, that it worked, or what
-  went wrong. Never keep server data in the browser ✓.
+  went wrong. Never keep server data in the browser ✓; what a reader keeps there themselves, such as bookmarks, goes
+  through `createBrowserStore()`.
 - A form checks its input with the same functions in `src/lib/` as the server, and shows the server's errors at their
   fields.
 - Something that cannot be undone asks first. Nothing plays sound until the reader turns it on.

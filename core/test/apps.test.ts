@@ -39,7 +39,7 @@ describe('the code of every app', () => {
 
   it('calls the API, keeps settings and formats values with the core\'s functions', () => {
     refuse(pages, /\bfetch\(/, 'use apiRequest() of @agt/core/lib/client');
-    refuse(pages, /\b(localStorage|sessionStorage|indexedDB)\b/, 'use createSettingsStore() of @agt/core/lib/displaySettings, and never keep server data');
+    refuse(pages, /\b(localStorage|sessionStorage|indexedDB)\b/, 'use createSettingsStore() of @agt/core/lib/displaySettings or createBrowserStore() of @agt/core/lib/browserStore, and never keep server data');
     refuse(pages, /<svg\b/, 'icons are in @agt/core/ui/Icons');
   });
 

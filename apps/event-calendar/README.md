@@ -3,7 +3,8 @@
 > **AI Disclosure:** This software was created using generative AI.
 
 The events of the Alliance of Galactic Travellers: a calendar that everyone can browse by month, search and filter, and a page
-for each event with its time, place and portal address.
+for each event with its time, place and portal address. Readers bookmark events in their own browser, and find the AGT's national
+holidays and the calendar's change log.
 
 It runs completely locally with **Docker Compose**: a Fastify server with a SQLite database serves the public pages and
 an admin dashboard. There are no cloud services and no third-party CDNs. The server makes no outbound requests, except

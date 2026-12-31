@@ -244,3 +244,45 @@
   padding-left: 1.2rem;
   overflow-wrap: anywhere;
 }
+
+/* The lists in dialogs: bookmarks, holidays and the change log. */
+.bookmarks-note {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+.bookmarks-missing {
+  margin-bottom: 1rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.bookmarks-missing p {
+  margin: 0 0 0.6rem;
+}
+
+.dialog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.dialog-list > li {
+  padding: 0.8rem 0;
+}
+
+.dialog-list > li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.dialog-list h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.dialog-list p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}

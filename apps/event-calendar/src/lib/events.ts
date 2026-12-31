@@ -29,5 +29,21 @@ export interface CalendarEvent extends EventSummary {
   coverUrl: string | null;
 }
 
+export interface Holiday {
+  id: string;
+  name: string;
+  civilization: string;
+  /** The first one, `YYYY-MM-DD`; it returns every year. */
+  date: string;
+  type: string;
+}
+
+export interface CalendarChange {
+  id: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  changes: string[];
+}
+
 /** An ID from before 1.0, in any case. */
 export const isLegacyEventId = (value: string): boolean => /^[0-9a-f]{4}$/i.test(value);

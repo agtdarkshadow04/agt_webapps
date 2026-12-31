@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 
-/** Events for the browser tests, written straight into the server's database, as the old app's events come in. */
+/** Events, holidays and changes for the browser tests, written straight into the server's database, as the old app's events come in. */
 
 const base = {
   name: '', legacyId: null as string | null, status: 'published', type: 'Race', civilization: null as string | null, start: '', end: null as string | null,
@@ -30,7 +30,12 @@ export function seedEvents(): Seed {
     };
     return db.transaction(() => {
       // After a failed test, the rest run in a new process, which seeds again.
-      db.prepare('DELETE FROM events').run();
+      for (const table of ['events', 'national_holidays', 'changelog']) db.prepare(`DELETE FROM ${table}`).run();
+      const now = new Date().toISOString();
+      const holiday = db.prepare(`INSERT INTO national_holidays (id, name, civilization, date, type, published, created_at, updated_at) VALUES (?, ?, ?, ?, 'Anniversary', 1, ?, ?)`);
+      holiday.run(randomUUID(), 'Founding Day', 'AGT', '2018-11-05', now, now);
+      holiday.run(randomUUID(), 'Launch Day', 'Galactic Hub', '2021-02-28', now, now);
+      db.prepare('INSERT INTO changelog (id, date, changes, published, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)').run(randomUUID(), '2026-03-04', 'New filters, Fixed links', now, now);
       return {
         rally: insert({
           name: 'Euclid Rally', legacyId: 'C3D4', civilization: 'Galactic Hub', start: '2031-09-10T10:00:00.000Z', end: '2031-09-12T18:00:00.000Z',

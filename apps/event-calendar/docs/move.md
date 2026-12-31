@@ -8,7 +8,7 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | Step | What it brings | State |
 | --- | --- | --- |
 | 1 | The month view with search and filters, an event's page, accounts, and the upgrade of 3.x's data | Done |
-| 2 | Bookmarks with import and export, national holidays, the change log, the anthem | |
+| 2 | Bookmarks with import and export, national holidays, the change log, the anthem | Done |
 | 3 | The public form with its captcha and cover images, My submissions, Moderation | |
 | 4 | The dashboard's Events, National holidays and Change log tabs | |
 | 5 | Comparing old and new on a copy of the data, then the first beta | |
@@ -22,10 +22,10 @@ current app keeps running, untouched, until the maintainer switches. This file g
 | An event | Cover, local and UTC time, host, place, portal glyphs, glyph tool, description, related links, sharing | Yes, as a page of its own |
 | Old links | `?event_id=` with an event's ID, or with the four digits from before version 1 | Yes. They lead to the event's new address |
 | Time zones | Days and times at the UTC offset chosen in Settings | Yes |
-| Bookmarks | Kept in the browser, with an own list, import and export | Step 2 |
-| National holidays | A list by month, with search | Step 2. The data is kept |
-| Change log | What changed in the calendar | Step 2. The data is kept |
-| Anthem | Plays once a visitor turns it on | Step 2 |
+| Bookmarks | Kept in the browser, with an own list, import and export | Yes. Bookmarks and files of version 3 still work |
+| National holidays | A list through the year | Yes |
+| Change log | What changed in the calendar | Yes, from the footer |
+| Anthem | Plays once a visitor turns it on | Yes, in Settings |
 | Submitting | Visitors with an AGT username and a captcha, members without; a limit per hour; one cover image | Step 3. Submitted events are kept with their status |
 | My submissions | Members edit and withdraw their pending events | Step 3 |
 | Moderation | Moderators edit, publish, reject and unpublish | Step 3 |
