@@ -9,8 +9,9 @@
 import type { FastifyRequest } from 'fastify';
 import { Type } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
+import { isIsoDate } from '@agt/core/lib/datetime';
 import type { AdminMember } from '@agt/core/lib/members';
-import { daysBefore, isIsoDate, utcToday } from '../src/lib/articles';
+import { daysBefore, utcToday } from '../src/lib/articles';
 import { fieldError } from '../src/lib/errors';
 import { isUuidV4 } from '@agt/core/lib/validation';
 import { categoryNameError, civilizationNameError } from '../src/lib/validation';

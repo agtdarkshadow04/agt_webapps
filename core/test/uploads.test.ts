@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatBytes, imageFileProblem, imageMarkdown, insertBlock, parseUploadUrl, uploadIdsIn, uploadPath } from '../lib/uploads';
+import { formatBytes, imageFileProblem, imageMarkdown, insertBlock, parseUploadUrl, uploadIdsIn, uploadPath, withUploadUrls } from '../lib/uploads';
 
 const A = '0b6f3c1e-8a2d-4c7e-9f10-2a3b4c5d6e7f';
 const B = '9d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';
@@ -20,6 +20,13 @@ describe('upload paths (#9)', () => {
     assert.deepEqual(uploadIdsIn(text), [B, A]);
     assert.deepEqual(uploadIdsIn(`/uploads/${A}.pngx`), []);
     assert.deepEqual(uploadIdsIn('no images'), []);
+  });
+
+  it('gives the uploads of a text other addresses, and nothing else', () => {
+    const show = (text: string) => withUploadUrls(text, (id) => `/other/${id}`);
+    assert.equal(show(`/uploads/${A}.png`), `/other/${A}`);
+    assert.equal(show(`![a](/uploads/${B}.png "x") [b](</uploads/${A}.gif>)`), `![a](/other/${B} "x") [b](</other/${A}>)`);
+    for (const text of [`![a](https://other.example/uploads/${A}.png)`, `/uploads/${A}.pngx`, 'no images']) assert.equal(show(text), text);
   });
 });
 

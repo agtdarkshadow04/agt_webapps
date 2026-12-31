@@ -1,24 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@agt/core/lib/client';
 import { errorText } from '@agt/core/lib/errors';
-import { portalAddressOf } from '@agt/core/lib/portal';
 import { formatTranslation } from '@agt/core/lib/translations';
-import { safeHttpUrl } from '@agt/core/lib/urls';
 import { Chip } from '@agt/core/ui/Chip';
 import { BookmarkIcon, CalendarIcon } from '@agt/core/ui/Icons';
 import { SafeImage } from '@agt/core/ui/Markdown';
 import { NavLink } from '@agt/core/ui/NavLink';
-import { PortalAddress } from '@agt/core/ui/PortalAddress';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { Reader } from '@agt/core/ui/Reader';
 import { ShareLinks } from '@agt/core/ui/ShareLinks';
 import { dayOf, formatAt, monthOf } from '../lib/calendar';
-import { getEvent, glyphToolUrl } from '../lib/eventApi';
+import { getEvent } from '../lib/eventApi';
 import { EVERY_EVENT } from '../lib/eventSearch';
 import type { CalendarEvent, ManagedEvent } from '../lib/events';
 import { eventHref, viewHref } from '../lib/pages';
-import { getManagedEvent } from '../lib/submissionApi';
+import { MEMBER_EVENTS } from '../lib/submissionApi';
 import type { Translations } from '../translations';
+import { EventDetails, EventLinks } from './EventDetails';
 import { StatusChip, useEventActions } from './EventReview';
 
 interface EventPageProps {
@@ -60,7 +58,7 @@ export function EventPage({ t, locale, timeZone, id, isMember, onFound, onEdit, 
     if (isMember === undefined || (event?.id === id && loaded.current === load)) return undefined;
     loaded.current = load;
     const controller = new AbortController();
-    (isMember ? getManagedEvent : getEvent)(id, controller.signal).then((found) => { setEvent(found); onFound(found.id); })
+    (isMember ? MEMBER_EVENTS.get : getEvent)(id, controller.signal).then((found) => { setEvent(found); onFound(found.id); })
       .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
     return () => controller.abort();
   }, [id, isMember, load]);
@@ -119,46 +117,6 @@ export function EventPage({ t, locale, timeZone, id, isMember, onFound, onEdit, 
       </Reader>
       {question}
     </>
-  );
-}
-
-/** Where an event is, and its time for everyone. */
-function EventDetails({ t, locale, event, glyphTool }: Pick<EventPageProps, 't' | 'locale' | 'glyphTool'> & { event: CalendarEvent }) {
-  const utc = (time: string) => <time dateTime={time}>{formatAt(Date.parse(time), locale, 0, { dateStyle: 'medium', timeStyle: 'short' })}</time>;
-  return (
-    <section aria-label={t.eventInformation}>
-      <dl className="event-details">
-        <div><dt>{t.startUtc}</dt><dd>{utc(event.start)}</dd></div>
-        {event.end && <div><dt>{t.endUtc}</dt><dd>{utc(event.end)}</dd></div>}
-        <div><dt>{t.galaxy}</dt><dd>{event.galaxy}</dd></div>
-        <div><dt>{t.region}</dt><dd>{event.region}</dd></div>
-        <div><dt>{t.system}</dt><dd>{event.system}</dd></div>
-        {event.planet && <div><dt>{t.planet}</dt><dd>{event.planet}</dd></div>}
-        <div className="event-portal">
-          <dt>{t.portalCode}</dt>
-          <dd>
-            <PortalAddress code={event.portalCode} />
-            {glyphTool && portalAddressOf(event.portalCode) && (
-              <a className="event-glyph-tool" href={glyphToolUrl(glyphTool, event)} target="_blank" rel="noopener noreferrer">
-                {t.openGlyphTool}<span className="sr-only">{` (${t.opensInNewTab})`}</span>
-              </a>
-            )}
-          </dd>
-        </div>
-        <div><dt>{t.eventId}</dt><dd>{event.id}</dd></div>
-      </dl>
-    </section>
-  );
-}
-
-function EventLinks({ t, links }: { t: Translations; links: string[] }) {
-  const safe = links.map(safeHttpUrl).filter((link) => link !== null);
-  if (safe.length === 0) return null;
-  return (
-    <section className="event-links" aria-labelledby="event-links-heading">
-      <h2 id="event-links-heading">{t.relatedLinks}</h2>
-      <ul>{safe.map((link) => <li key={link}><a href={link} target="_blank" rel="noopener noreferrer">{link}</a></li>)}</ul>
-    </section>
   );
 }
 

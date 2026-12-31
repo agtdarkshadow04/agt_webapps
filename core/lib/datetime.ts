@@ -28,3 +28,12 @@ export function formatTimestamp(timestamp: string, locale: string, offsetMinutes
   if (Number.isNaN(time)) return timestamp;
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(time + offsetMinutes * 60_000));
 }
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar date written as `YYYY-MM-DD`. */
+export function isIsoDate(value: string): boolean {
+  const date = ISO_DATE.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+  // February 30 would become March 2.
+  return date !== null && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}

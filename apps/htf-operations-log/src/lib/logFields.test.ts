@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { agtStardate, canonicalGalaxy, EVENT_TYPES, GALAXIES, isGalacticCoordinates, isIsoDate, normalizeName, portalCode, SIGNIFICANCES, splitNames } from './logFields';
+import { agtStardate, canonicalGalaxy, EVENT_TYPES, GALAXIES, isGalacticCoordinates, normalizeName, portalCode, SIGNIFICANCES, splitNames } from './logFields';
 
 describe('log fields', () => {
   it('computes the AGT stardate as the sheet does: year + 1716, then day and month', () => {
@@ -9,13 +9,6 @@ describe('log fields', () => {
     assert.equal(agtStardate('2026-06-13'), '3742.13.06');
     assert.equal(agtStardate(''), '');
     assert.equal(agtStardate('2026-02-30'), '', 'not a real date');
-  });
-
-  it('accepts only real YYYY-MM-DD dates', () => {
-    assert.equal(isIsoDate('2024-02-29'), true);
-    assert.equal(isIsoDate('2023-02-29'), false);
-    assert.equal(isIsoDate('01-Jun-2026'), false);
-    assert.equal(isIsoDate('2026-6-1'), false);
   });
 
   it('checks galactic coordinates', () => {

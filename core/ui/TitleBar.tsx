@@ -19,18 +19,21 @@ export interface TitleBarProps {
   chips?: ReactNode;
   /** Authors, dates and the like, each with its label. */
   facts?: Fact[];
+  /** The title's level: 2 below another title, as in the dashboard. */
+  level?: 1 | 2;
 }
 
 /**
  * The head of a page: the large title with nothing above it, or the fields to edit it, then its chips, then a row of
  * facts. A new page moves focus to the title.
  */
-export function TitleBar({ id, title, fields, onSubmit, chips, facts = [] }: TitleBarProps) {
+export function TitleBar({ id, title, fields, onSubmit, chips, facts = [], level = 1 }: TitleBarProps) {
+  const Heading = `h${level}` as const;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
     <header className="title-bar">
-      <h1 id={id} ref={heading} className={fields ? 'sr-only' : 'title-bar-title'} tabIndex={-1}>{title}</h1>
+      <Heading id={id} ref={heading} className={fields ? 'sr-only' : 'title-bar-title'} tabIndex={-1}>{title}</Heading>
       {fields && (
         <form className="title-bar-fields" noValidate aria-labelledby={id} onSubmit={(event) => { event.preventDefault(); onSubmit?.(); }}>
           {fields}

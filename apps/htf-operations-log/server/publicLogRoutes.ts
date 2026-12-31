@@ -1,4 +1,5 @@
 /** The published logs, for everyone. */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 import { isUuidV4 } from '@agt/core/lib/validation';
 import { ATOM_ENTRIES, atomFeed } from '@agt/core/server/atom';
@@ -7,7 +8,7 @@ import { HttpError } from '@agt/core/server/http';
 import { binaryResponse } from '@agt/core/server/openapi';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
-import { EVENT_TYPES, SIGNIFICANCES, STARDATE_OFFSET, isIsoDate } from '../src/lib/logFields';
+import { EVENT_TYPES, SIGNIFICANCES, STARDATE_OFFSET } from '../src/lib/logFields';
 import { checkFilters } from '../src/lib/logSearch';
 import type { LogFilters, NamePage } from '../src/lib/logSearch';
 import type { Count, TimelineYear } from '../src/lib/logs';

@@ -3,8 +3,8 @@
  * returns, so that whatever reads the sheet's CSV, the AGT History App included, only changes its URL.
  * `tests/fixtures/sheet/ProcessedLogs.csv` is the golden file; `processedLogsCsv.test.ts` rewrites it byte for byte.
  */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { writeCsv } from '@agt/core/lib/csv';
-import { isIsoDate } from './logFields';
 
 /** Row 1 of the sheet's CSV: this text and 29 empty cells. */
 export const PROCESSED_LOGS_BANNER = 'Published reports are displayed here.';

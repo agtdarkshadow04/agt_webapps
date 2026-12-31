@@ -85,6 +85,24 @@ export const EventListQuery = Type.Object({
 
 const EventStatusSchema = Type.Union([Type.Literal('pending'), Type.Literal('published'), Type.Literal('unpublished'), Type.Literal('rejected')]);
 
+const Published = Type.Boolean({ description: 'Whether everyone sees it.' });
+const editable = { published: Published, version: Type.Integer() };
+export const HolidayInputSchema = Type.Object({
+  name: text(), civilization: text('Whose holiday it is.'), date: text('The first one, as YYYY-MM-DD. It returns every year.'), type: text(), published: Published,
+}, closed);
+export const HolidayReplaceSchema = Type.Object({ ...HolidayInputSchema.properties, version: Version }, closed);
+const AdminHolidaySchema = Type.Object({ ...HolidayListSchema.properties.items.items.properties, ...editable });
+export const AdminHolidayListSchema = Type.Object({ items: Type.Array(AdminHolidaySchema), nextCursor: HolidayListSchema.properties.nextCursor });
+export const ChangeInputSchema = Type.Object({
+  date: text('YYYY-MM-DD.'), changes: text('What changed. A comma or a new line starts the next change.'), published: Published,
+}, closed);
+export const ChangeReplaceSchema = Type.Object({ ...ChangeInputSchema.properties, version: Version }, closed);
+const AdminChangeSchema = Type.Object({ id: Uuid, ...ChangeInputSchema.properties, ...editable });
+export const AdminChangeListSchema = Type.Object({ items: Type.Array(AdminChangeSchema), nextCursor: ChangeListSchema.properties.nextCursor });
+const NoNotices = Type.Array(FieldErrorSchema, { description: 'Always empty so far.' });
+export const AdminHolidayResultSchema = Type.Object({ holiday: AdminHolidaySchema, notices: NoNotices });
+export const AdminChangeResultSchema = Type.Object({ entry: AdminChangeSchema, notices: NoNotices });
+
 const ManagedEventSummarySchema = Type.Object({
   ...EventSummarySchema.properties,
   status: EventStatusSchema,
@@ -101,11 +119,25 @@ export const ManagedEventSchema = Type.Object({
   coverImageId: Nullable(Uuid),
   version: Type.Integer(),
   actions: Type.Array(Type.Union([
-    Type.Literal('edit'), Type.Literal('withdraw'), Type.Literal('publish'), Type.Literal('reject'), Type.Literal('unpublish'),
+    Type.Literal('edit'), Type.Literal('withdraw'), Type.Literal('publish'), Type.Literal('reject'), Type.Literal('unpublish'), Type.Literal('delete'),
   ]), { description: 'What the caller may do with it.' }),
 });
-export const EventResultSchema = Type.Object({ event: ManagedEventSchema, notices: Type.Array(FieldErrorSchema, { description: 'Always empty so far.' }) });
+export const EventResultSchema = Type.Object({ event: ManagedEventSchema, notices: NoNotices });
 export const EventCountsSchema = Type.Object({ pending: Type.Integer() });
+
+const AgtUsername = Nullable(Type.String({ description: 'The AGT username that a visitor gave with it. Nobody has checked it.' }));
+export const AdminEventListQuery = Type.Object({
+  ...EventListQuery.properties,
+  status: Type.Optional(EventStatusSchema),
+  q: Type.Optional(Type.String({ maxLength: 200, description: 'Words in the name, type, host or place.' })),
+}, closed);
+export const AdminEventPageSchema = Type.Object({
+  items: Type.Array(Type.Object({ ...ManagedEventSummarySchema.properties, agtUsername: AgtUsername })),
+  nextCursor: Nullable(Type.String()),
+  counts: Type.Object({ pending: Type.Integer(), published: Type.Integer(), unpublished: Type.Integer(), rejected: Type.Integer() }, { description: 'Of all events.' }),
+});
+export const AdminEventSchema = Type.Object({ ...ManagedEventSchema.properties, agtUsername: AgtUsername });
+export const AdminEventResultSchema = Type.Object({ event: AdminEventSchema, notices: NoNotices });
 
 export const SubmissionSchema = Type.Object({ id: Uuid, status: Type.Literal('pending') });
 /** What the ALTCHA widget reads. */

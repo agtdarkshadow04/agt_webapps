@@ -157,7 +157,30 @@ export function imageRoutes<Context extends CoreContext>({ images, roles, settin
     if (setting('uploads.membersManage') !== true) throw new HttpError(403, 'member_images_closed', 'Managing your own images is switched off.');
   }
 
+  /** Stores the image that a form has as `file`. */
+  async function receive(request: FastifyRequest, uploader: AdminMember | 'admin') {
+    const form = await readMultipart(request, { fileFields: ['file'], maxFileBytes: setting('uploads.maxImageBytes') as number });
+    try {
+      const file = form.files.get('file');
+      if (!file?.data || file.data.length === 0) throw imageRejected();
+      const upload = storeUpload(context, uploader, file);
+      setAudit(request, { targetType: 'upload', targetId: upload.id, details: { mimeType: upload.mimeType, sizeBytes: upload.sizeBytes, useCount: 0 } });
+      return fileFields(upload);
+    } finally {
+      form.cleanup();
+    }
+  }
+
   return [
+    ...(images.adminUploads ? [route({
+      method: 'POST', url: '/api/admin/uploads', auth: 'admin', writesData: true, rateLimit: 'adminUploads',
+      multipart: UploadFormSchema,
+      operationId: 'uploadAdminImage', tag: 'images',
+      summary: 'Uploads an image (PNG, JPEG, WebP or GIF) for content that the Admin writes.',
+      schema: { response: { 201: UploadSchema } },
+      handler: async (request, reply) => reply.status(201).send(await receive(request, 'admin')),
+    })] : []),
+
     route({
       method: 'GET', url: '/api/admin/images', auth: 'admin', writesData: false,
       operationId: 'listImages', tag: 'images',
@@ -251,16 +274,7 @@ export function imageRoutes<Context extends CoreContext>({ images, roles, settin
       handler: async (request, reply) => {
         const member = request.member!;
         if (!roleAtLeast(member.role, images.uploadRole)) throw new HttpError(403, 'forbidden', 'Your role does not upload images.');
-        const form = await readMultipart(request, { fileFields: ['file'], maxFileBytes: setting('uploads.maxImageBytes') as number });
-        try {
-          const file = form.files.get('file');
-          if (!file?.data || file.data.length === 0) throw imageRejected();
-          const upload = storeUpload(context, member, file);
-          setAudit(request, { targetType: 'upload', targetId: upload.id, details: { mimeType: upload.mimeType, sizeBytes: upload.sizeBytes, useCount: 0 } });
-          return reply.status(201).send(fileFields(upload));
-        } finally {
-          form.cleanup();
-        }
+        return reply.status(201).send(await receive(request, member));
       },
     }),
 

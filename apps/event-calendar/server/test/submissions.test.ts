@@ -7,7 +7,7 @@ import { deriveKey } from 'altcha-lib/algorithms/sha';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { closedAfterTests } from '@agt/core/testing/server';
 import type { EventContent, EventStatus, ManagedEvent } from '../../src/lib/events';
-import { insertPendingEvent, setEventStatus } from '../repository/submissions';
+import { insertEvent, setEventStatus } from '../repository/submissions';
 import { CSRF, PNG, createMember, createTestServer, memberCookie, multipart, setupAdmin } from './helpers';
 import type { TestServer } from './helpers';
 
@@ -140,7 +140,7 @@ async function people(config = '') {
   const idOf = (username: string) => (server.context.db.prepare('SELECT id FROM members WHERE username = ?').get(username) as { id: string }).id;
   /** An event of `editor1` with a status. */
   const add = (status: EventStatus) => asOperationOwner(() => {
-    const id = insertPendingEvent(server.context.db, { ...EVENT, name: status }, { memberId: idOf('editor1') });
+    const id = insertEvent(server.context.db, { ...EVENT, name: status }, { memberId: idOf('editor1') });
     setEventStatus(server.context.db, id, 1, status);
     return id;
   });

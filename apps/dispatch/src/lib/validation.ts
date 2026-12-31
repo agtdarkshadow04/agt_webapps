@@ -4,10 +4,10 @@
  *
  * Everything in this module is pure: no DOM, no Node APIs.
  */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { IMAGE_ALT_MAX } from '@agt/core/lib/uploads';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { isUuidV4, lengthOf } from '@agt/core/lib/validation';
-import { isIsoDate } from './articles';
 import { fieldError } from './errors';
 import type { FieldError } from './errors';
 

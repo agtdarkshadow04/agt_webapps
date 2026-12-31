@@ -4,8 +4,9 @@
  * export). This app's image paths, `/uploads/<id>.<ext>`, are written as absolute links on `site.publicUrl` (or the
  * page's own origin), so they keep working outside Dispatch, and import maps them back.
  */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { parse, stringify } from 'yaml';
-import { articleSummary, isIsoDate } from './articles';
+import { articleSummary } from './articles';
 import { absoluteUploadLinks, fileSlug, rewriteLinkUrls } from '@agt/core/lib/markdownFile';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 

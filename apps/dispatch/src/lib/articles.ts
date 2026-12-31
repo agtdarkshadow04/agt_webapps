@@ -2,6 +2,7 @@
  * Articles (#7, docs/PLAN.md §4–§6): their statuses, the API shapes the reading pages use, the AGT date and the
  * summary fallback. Shared by the server and the browser; pure, no DOM.
  */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { excerptOf } from '@agt/core/lib/excerpt';
 import type { SecurityLevel } from '@agt/core/lib/members';
 
@@ -146,14 +147,6 @@ export interface ArticleCounts {
 // ------------------------------------------------------------------ dates
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** A real calendar date written as `YYYY-MM-DD`. */
-export function isIsoDate(value: string): boolean {
-  const match = ISO_DATE.exec(value);
-  if (!match) return false;
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return date.toISOString().slice(0, 10) === value;
-}
 
 /** The AGT year is the Earth year plus this (plan §5.1, as the HTF Operations Log's stardate). */
 export const AGT_YEAR_OFFSET = 1716;

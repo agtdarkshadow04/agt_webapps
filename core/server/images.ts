@@ -47,6 +47,8 @@ export interface UsingContent {
 export interface ImagesDefinition<Context extends CoreContext = CoreContext> extends ImageLinks {
   /** The least role that uploads images. */
   uploadRole: MemberRole;
+  /** The Admin writes content too, in the dashboard, and uploads images for it. */
+  adminUploads?: boolean;
   /** The content of a use, or null if it is gone. */
   content: (context: Context, target: ImageTarget) => UsingContent | null;
   /**
@@ -122,9 +124,10 @@ export function checkImage(file: UploadedFile): DetectedImage {
 export const uploadFile = (context: CoreContext, upload: Pick<UploadRecord, 'id' | 'extension'>) =>
   path.join(context.config.uploadsDir, `${upload.id}.${upload.extension}`);
 
-/** Stores an image of a member, or of a visitor (`null`), inside the route's data write: the file first, then its row (BAK-8). */
-export function storeUpload(context: CoreContext, member: AdminMember | null, file: UploadedFile): UploadRecord {
+/** Stores an image of a member, the Admin, or a visitor (`null`), inside the route's data write: the file first, then its row (BAK-8). */
+export function storeUpload(context: CoreContext, uploader: AdminMember | 'admin' | null, file: UploadedFile): UploadRecord {
   const detected = checkImage(file);
+  const member = uploader === 'admin' ? null : uploader;
   const data = file.data!;
   const id = randomUUID();
   const target = uploadFile(context, { id, extension: detected.extension });
@@ -134,7 +137,7 @@ export function storeUpload(context: CoreContext, member: AdminMember | null, fi
   renameSync(temporary, target);
   try {
     return repo.insertUpload(context.db, {
-      ...detected, id, uploaderType: member ? 'member' : 'anonymous', uploadedBy: member?.id ?? null,
+      ...detected, id, uploaderType: uploader === 'admin' ? 'admin' : member ? 'member' : 'anonymous', uploadedBy: member?.id ?? null,
       sizeBytes: data.length, sha256: createHash('sha256').update(data).digest('hex'),
     });
   } catch (error) {

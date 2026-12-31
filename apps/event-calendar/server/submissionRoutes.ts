@@ -1,7 +1,6 @@
 /** Submitting an event: by visitors, with an AGT username and a captcha, and by members. */
 import { Type } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
-import type { FieldError } from '@agt/core/lib/errors';
 import { setAudit } from '@agt/core/server/audit';
 import { HttpError, readMultipart } from '@agt/core/server/http';
 import { checkImage, storeUpload } from '@agt/core/server/images';
@@ -14,7 +13,8 @@ import { checkAgtUsername, checkEvent, labelOf } from '../src/lib/eventInput';
 import { newCaptcha, useCaptcha } from './captcha';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
-import { insertPendingEvent } from './repository/submissions';
+import { refuse } from './eventWrites';
+import { insertEvent } from './repository/submissions';
 import { CaptchaSchema, EventContentSchema, SubmissionSchema } from './schemas';
 
 export function requireOpenSubmissions(context: AppContext): void {
@@ -25,10 +25,6 @@ export function requireOpenSubmissions(context: AppContext): void {
 export const submissionLimit = (context: AppContext) => () => ({
   max: SETTINGS.setting(context, 'submissions.rateLimit.max'), windowMinutes: SETTINGS.setting(context, 'submissions.rateLimit.windowMinutes'),
 });
-
-export function refuse(errors: FieldError[]): void {
-  if (errors.length > 0) throw new HttpError(400, 'validation_failed', 'The event is not complete or has mistakes.', errors);
-}
 
 /** The event that a visitor's form has as JSON. */
 function readEvent(text: string | undefined): EventContent {
@@ -80,7 +76,7 @@ export function submissionRoutes(context: AppContext): RouteDefinition[] {
         // Last of all, so that a mistake does not use it up.
         if (!await useCaptcha(context, form.fields.altcha)) throw new HttpError(400, 'captcha_failed', 'The captcha is not solved, has expired or was used before.');
         const cover = file ? storeUpload(context, null, file) : null;
-        const id = insertPendingEvent(context.db, { ...event, coverImageId: cover?.id ?? null }, { agtUsername: username });
+        const id = insertEvent(context.db, { ...event, coverImageId: cover?.id ?? null }, { agtUsername: username });
         setAudit(request, { targetType: 'event', targetId: id, details: { name: event.name, cover: cover !== null } });
         return reply.status(201).send({ id, status: 'pending' as const });
       },

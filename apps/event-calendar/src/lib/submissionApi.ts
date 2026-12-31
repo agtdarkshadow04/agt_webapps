@@ -1,6 +1,8 @@
 /** The calls for submitting events and reviewing them. */
 import { apiRequest } from '@agt/core/lib/client';
-import type { EventAction, EventContent, ManagedEvent, ManagedEventSummary } from './events';
+import { uploadAdminImage, uploadImage } from '@agt/core/lib/imageApi';
+import type { Upload } from '@agt/core/lib/imageApi';
+import type { AdminEvent, EventAction, EventContent, ManagedEvent, ManagedEventSummary } from './events';
 
 export const CAPTCHA_URL = '/api/submissions/captcha';
 
@@ -23,20 +25,29 @@ export const listManagedEvents = (kind: EventListKind, cursor: string | null, si
 
 export const countPendingEvents = (signal?: AbortSignal) => apiRequest<{ pending: number }>('/api/member/events/counts', { signal }).then(({ pending }) => pending);
 
-const addressOf = (id: string) => `/api/member/events/${encodeURIComponent(id)}`;
-const eventOf = ({ event }: { event: ManagedEvent }) => event;
-
-export const getManagedEvent = (id: string, signal?: AbortSignal) => apiRequest<ManagedEvent>(addressOf(id), { signal });
-export const submitAsMember = (event: EventContent) => apiRequest<{ event: ManagedEvent }>('/api/member/events', { method: 'POST', json: event }).then(eventOf);
-export const replaceEvent = ({ id, version }: ManagedEvent, event: EventContent) =>
-  apiRequest<{ event: ManagedEvent }>(addressOf(id), { method: 'PUT', json: { ...event, version } }).then(eventOf);
-
 export type EventStep = Exclude<EventAction, 'edit'>;
-/** Takes the event a step further. Null once it is withdrawn: it is gone. */
-export async function takeStep({ id, version }: ManagedEvent, step: EventStep): Promise<ManagedEvent | null> {
-  if (step === 'withdraw') {
-    await apiRequest(`${addressOf(id)}?version=${version}`, { method: 'DELETE' });
-    return null;
-  }
-  return eventOf(await apiRequest<{ event: ManagedEvent }>(`${addressOf(id)}/${step}`, { method: 'POST', json: { version } }));
+type OneEvent<Event> = { event: Event };
+
+/** The calls for one event, the same for a member and for the Admin. */
+function eventCalls<Event extends ManagedEvent>(path: string, upload: (file: File) => Promise<Upload>) {
+  const addressOf = (id: string) => `${path}/${encodeURIComponent(id)}`;
+  return {
+    /** Stores a cover before the event that shows it. */
+    upload,
+    get: (id: string, signal?: AbortSignal) => apiRequest<Event>(addressOf(id), { signal }),
+    create: async (event: EventContent) => (await apiRequest<OneEvent<Event>>(path, { method: 'POST', json: event })).event,
+    replace: async ({ id, version }: ManagedEvent, event: EventContent) =>
+      (await apiRequest<OneEvent<Event>>(addressOf(id), { method: 'PUT', json: { ...event, version } })).event,
+    /** Takes the event a step further. Null once it is gone. */
+    async take({ id, version }: ManagedEvent, step: EventStep): Promise<Event | null> {
+      if (step === 'withdraw' || step === 'delete') {
+        await apiRequest(`${addressOf(id)}?version=${version}`, { method: 'DELETE' });
+        return null;
+      }
+      return (await apiRequest<OneEvent<Event>>(`${addressOf(id)}/${step}`, { method: 'POST', json: { version } })).event;
+    },
+  };
 }
+
+export const MEMBER_EVENTS = eventCalls('/api/member/events', uploadImage);
+export const ADMIN_EVENTS = eventCalls<AdminEvent>('/api/admin/events', uploadAdminImage);

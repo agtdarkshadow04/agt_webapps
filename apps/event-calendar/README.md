@@ -86,6 +86,8 @@ Moderator publishes it.
   withdraw while they wait.
 - **Moderators** open the events that wait with the shield beside the search field. They edit, publish or reject them, and can unpublish
   an event later.
+- **The Admin** does all of this in the dashboard's **Events** tab, without a member account, and also creates and deletes events. A new one
+  is on the calendar once it is published. **National holidays** and **Change log** have a tab each.
 
 `submissions` in `config.yaml` or the settings turns submitting off, and limits how many events each address or member can send within a
 time. `altcha` sets how hard the captcha is and how long it is valid.

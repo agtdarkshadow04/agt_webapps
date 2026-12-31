@@ -1,10 +1,11 @@
 /** What a log may say. The form checks it first, and the server decides. */
+import { isIsoDate } from '@agt/core/lib/datetime';
 import { coreFieldError, fieldErrorText } from '@agt/core/lib/errors';
 import type { ErrorParams, FieldError } from '@agt/core/lib/errors';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { errorsOf, lengthOf } from '@agt/core/lib/validation';
-import { DEFAULT_GALAXY, MAX_PLANET_INDEX, canonicalGalaxy, isEventType, isGalacticCoordinates, isIsoDate, isSignificance, splitNames } from './logFields';
+import { DEFAULT_GALAXY, MAX_PLANET_INDEX, canonicalGalaxy, isEventType, isGalacticCoordinates, isSignificance, splitNames } from './logFields';
 import type { LogContent } from './logs';
 
 /** The longest texts, in characters, and the most links and images. The text's length is the limit of the HTF's former form. */

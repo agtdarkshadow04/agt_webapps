@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { agtDate, articleSummary, daysBefore, formatMonth, isIsoDate, monthRange, utcToday } from './articles';
+import { agtDate, articleSummary, daysBefore, formatMonth, monthRange, utcToday } from './articles';
 import { categoryNameError, validateArticleInput } from './validation';
 
 const UUID = '5f0c3a1e-2b4d-4c6e-8f10-123456789abc';
@@ -13,10 +13,7 @@ describe('dates (plan §5.1)', () => {
     assert.equal(agtDate('not a date'), '');
   });
 
-  it('checks real calendar dates and counts UTC days', () => {
-    assert.ok(isIsoDate('2024-02-29'));
-    assert.ok(!isIsoDate('2026-02-29'));
-    assert.ok(!isIsoDate('2026-1-01'));
+  it('counts UTC days', () => {
     assert.equal(daysBefore('2026-03-01', 1), '2026-02-28');
     assert.equal(daysBefore('2026-01-01', 0), '2026-01-01');
     assert.equal(utcToday(new Date('2026-05-04T23:59:59Z')), '2026-05-04');

@@ -44,6 +44,7 @@ What else changes:
 - An event's description is written in the editor of the other AGT apps, with a live preview, and members can put images in it.
 - The events that wait for review are counted beside the search field, for Moderators.
 - Remember me at the sign-in, if the Admin allows it.
+- The dashboard's Events tab has a search, shows an event as its page does, and has the same editor.
 
 ### Changed
 

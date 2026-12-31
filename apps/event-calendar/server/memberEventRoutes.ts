@@ -1,36 +1,32 @@
 /** Members' events: submitting, their own list, and the review by Moderators. `src/lib/eventRules.ts` says who may do what. */
 import type { FastifyRequest } from 'fastify';
-import { coreFieldError } from '@agt/core/lib/errors';
-import type { FieldError } from '@agt/core/lib/errors';
-import { setAudit } from '@agt/core/server/audit';
 import { decodeCursor, encodeCursor } from '@agt/core/server/cursor';
 import { HttpError } from '@agt/core/server/http';
-import { getUpload, uploadsOwnedBy } from '@agt/core/server/repository/uploads';
+import { uploadsOwnedBy } from '@agt/core/server/repository/uploads';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { NoContent } from '@agt/core/server/schemas';
 import { roleAtLeast } from '../src/lib/api';
-import { changedEventFields, checkEvent, labelOf } from '../src/lib/eventInput';
+import { changedEventFields } from '../src/lib/eventInput';
 import { canSeeEvent, eventActions, isInvolved } from '../src/lib/eventRules';
-import type { EventAction, EventContent, EventStatus, ManagedEvent } from '../src/lib/events';
+import type { EventAction, EventContent, ManagedEvent } from '../src/lib/events';
 import type { AppContext } from './context';
 import { eventNotFound, knownEventId } from './eventRoutes';
+import { STATUS_AFTER, auditEvent, checkedEvent, eventConflict } from './eventWrites';
 import * as repo from './repository/submissions';
 import {
   EventContentSchema, EventCountsSchema, EventListQuery, EventParams, EventReplaceSchema, EventResultSchema, EventVersionQuery, EventVersionSchema, ManagedEventPageSchema, ManagedEventSchema,
 } from './schemas';
-import { refuse, requireOpenSubmissions, submissionLimit } from './submissionRoutes';
+import { requireOpenSubmissions, submissionLimit } from './submissionRoutes';
 
 const PAGE_SIZE = 24;
 
-/** A Moderator's decisions, and what each makes of an event. */
+/** A Moderator's decisions. */
 const DECISIONS = {
-  publish: { status: 'published', operationId: 'publishEvent', summary: 'Publishes an event that waits for review (Moderators).' },
-  reject: { status: 'rejected', operationId: 'rejectEvent', summary: 'Rejects an event that waits for review (Moderators).' },
-  unpublish: { status: 'unpublished', operationId: 'unpublishEvent', summary: 'Takes a published event off the calendar (Moderators).' },
-} as const satisfies Partial<Record<EventAction, { status: EventStatus; operationId: string; summary: string }>>;
-
-const conflict = () => new HttpError(409, 'conflict', 'The event has changed meanwhile. Load it again.');
+  publish: { operationId: 'publishEvent', summary: 'Publishes an event that waits for review (Moderators).' },
+  reject: { operationId: 'rejectEvent', summary: 'Rejects an event that waits for review (Moderators).' },
+  unpublish: { operationId: 'unpublishEvent', summary: 'Takes a published event off the calendar (Moderators).' },
+} as const;
 
 export function memberEventRoutes(context: AppContext): RouteDefinition[] {
   /** What the member may not see does not exist for them. */
@@ -44,7 +40,7 @@ export function memberEventRoutes(context: AppContext): RouteDefinition[] {
   /** The event at this version, if the member may do this with it. */
   function findFor(action: EventAction, request: FastifyRequest, id: string, version: number): repo.EventRecord {
     const event = find(request, id);
-    if (event.version !== version) throw conflict();
+    if (event.version !== version) throw eventConflict();
     if (!eventActions(request.member!, event).includes(action)) throw new HttpError(403, 'forbidden', 'You may not do this with this event.');
     return event;
   }
@@ -59,29 +55,8 @@ export function memberEventRoutes(context: AppContext): RouteDefinition[] {
     if (!roleAtLeast(member!.role, 'Moderator')) throw new HttpError(403, 'forbidden', 'Only Moderators review events.');
   }
 
-  /** An event shows the images that it has already, and the writer's own. */
-  function imageErrors({ member }: FastifyRequest, event: EventContent, before: EventContent | null): FieldError[] {
-    const present = before ? repo.imagesOf(before) : [];
-    const added = repo.imagesOf(event).filter((id) => !present.includes(id));
-    const own = uploadsOwnedBy(context.db, added, member!.id);
-    const { coverImageId } = event;
-    const wrong = added.filter((id) => !own.has(id));
-    const coverIsWrong = coverImageId !== null && wrong.includes(coverImageId);
-    return [
-      ...(coverIsWrong ? [coreFieldError('coverImageId', 'not_allowed', labelOf('coverImageId'))] : []),
-      // An image that is gone shows nothing, so a link to it may stay.
-      ...(wrong.some((id) => id !== coverImageId && getUpload(context.db, id)) ? [coreFieldError('description', 'not_allowed', labelOf('description'))] : []),
-    ];
-  }
-
-  function checked(request: FastifyRequest, raw: EventContent, before: EventContent | null): EventContent {
-    const { event, errors } = checkEvent(raw);
-    refuse([...errors, ...imageErrors(request, event, before)]);
-    return event;
-  }
-
-  const audited = (request: FastifyRequest, { id, name }: { id: string; name: string }, details: Record<string, unknown> = {}) =>
-    setAudit(request, { targetType: 'event', targetId: id, details: { name, ...details } });
+  const checked = (request: FastifyRequest, raw: EventContent, before: EventContent | null) =>
+    checkedEvent(context, raw, before, (ids) => uploadsOwnedBy(context.db, ids, request.member!.id));
 
   const list = (submittedBy: string | null, { cursor, limit = PAGE_SIZE }: { cursor?: string; limit?: number }) => {
     const { items, next } = repo.listManagedEvents(context.db, { submittedBy, limit, after: decodeCursor(cursor) });
@@ -112,7 +87,7 @@ export function memberEventRoutes(context: AppContext): RouteDefinition[] {
       schema: { response: { 200: EventCountsSchema } },
       handler: async (request) => {
         requireModerator(request);
-        return { pending: repo.countPendingEvents(context.db) };
+        return { pending: repo.countEvents(context.db).pending };
       },
     }),
 
@@ -123,8 +98,8 @@ export function memberEventRoutes(context: AppContext): RouteDefinition[] {
       handler: async (request, reply) => {
         requireOpenSubmissions(context);
         const event = checked(request, request.body, null);
-        const id = repo.insertPendingEvent(context.db, event, { memberId: request.member!.id });
-        audited(request, { id, name: event.name }, { cover: event.coverImageId !== null });
+        const id = repo.insertEvent(context.db, event, { memberId: request.member!.id });
+        auditEvent(request, { id, name: event.name }, { cover: event.coverImageId !== null });
         return reply.status(201).send({ event: managed(request, id), notices: [] });
       },
     }),
@@ -144,8 +119,8 @@ export function memberEventRoutes(context: AppContext): RouteDefinition[] {
         const { version, ...raw } = request.body;
         const before = findFor('edit', request, request.params.id, version);
         const event = checked(request, raw, before);
-        if (!repo.updateEvent(context.db, before.id, version, event)) throw conflict();
-        audited(request, { id: before.id, name: event.name }, { changed: changedEventFields(before, event) });
+        if (!repo.updateEvent(context.db, before.id, version, event)) throw eventConflict();
+        auditEvent(request, { id: before.id, name: event.name }, { changed: changedEventFields(before, event) });
         return { event: managed(request, before.id), notices: [] };
       },
     }),
@@ -157,22 +132,22 @@ export function memberEventRoutes(context: AppContext): RouteDefinition[] {
       handler: async (request, reply) => {
         const { version } = request.query;
         const event = findFor('withdraw', request, request.params.id, version);
-        if (!repo.deleteEvent(context.db, event.id, version)) throw conflict();
-        audited(request, event);
+        if (!repo.deleteEvent(context.db, event.id, version)) throw eventConflict();
+        auditEvent(request, event);
         return reply.status(204).send(null);
       },
     }),
 
     ...(Object.keys(DECISIONS) as (keyof typeof DECISIONS)[]).map((step) => {
-      const { status, ...docs } = DECISIONS[step];
+      const status = STATUS_AFTER[step];
       return route({
-        method: 'POST', url: `/api/member/events/:id/${step}`, auth: 'member', writesData: true, ...docs, tag: 'submissions',
+        method: 'POST', url: `/api/member/events/:id/${step}`, auth: 'member', writesData: true, ...DECISIONS[step], tag: 'submissions',
         schema: { params: EventParams, body: EventVersionSchema, response: { 200: EventResultSchema } },
         handler: async (request) => {
           const { version } = request.body;
           const event = findFor(step, request, request.params.id, version);
-          if (!repo.setEventStatus(context.db, event.id, version, status)) throw conflict();
-          audited(request, event, { from: event.status, to: status });
+          if (!repo.setEventStatus(context.db, event.id, version, status)) throw eventConflict();
+          auditEvent(request, event, { from: event.status, to: status });
           return { event: managed(request, event.id), notices: [] };
         },
       });

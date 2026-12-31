@@ -115,7 +115,7 @@ async function gallery(definition = GALLERY) {
     return { id: created.json().member.id as string, cookie: cookieOf(await send('POST', '/api/member/login', '', { username, password: PASSWORD, rememberMe: false })) };
   };
   const [ana, ben, rea] = [await member('ana', 'Writer', 1), await member('ben', 'Reviewer', 0), await member('rea', 'Reader', 1)];
-  const post = (cookie: string, data: Buffer, fileName = 'map.png', type = 'image/png') => send('POST', '/api/member/uploads', cookie, Buffer.concat([
+  const post = (cookie: string, data: Buffer, fileName = 'map.png', type = 'image/png', url = '/api/member/uploads') => send('POST', url, cookie, Buffer.concat([
     Buffer.from(`--x\r\nContent-Disposition: form-data; name="file"; filename="${fileName}"\r\nContent-Type: ${type}\r\n\r\n`), data, Buffer.from('\r\n--x--\r\n'),
   ]), { 'content-type': 'multipart/form-data; boundary=x' });
   const upload = async (cookie: string) => {
@@ -140,6 +140,21 @@ function note(fields: Partial<Note>): string {
 }
 
 describe('uploading (SEC-9, UPL-1)', () => {
+  it('is the Admin\'s too in an app where the Admin writes content', async () => {
+    const forAdmin = [undefined, undefined, '/api/admin/uploads'] as const;
+    const without = await gallery();
+    assert.equal((await without.post(without.admin, png(), ...forAdmin)).statusCode, 404);
+    const { context, admin, ana, post, see } = await gallery({ ...GALLERY, images: { ...GALLERY.images!, adminUploads: true } });
+    assert.equal((await post(ana.cookie, png(), ...forAdmin)).statusCode, 401);
+    assert.equal((await post(admin, SVG, ...forAdmin)).json().error, 'image_rejected');
+    const response = await post(admin, png(), ...forAdmin);
+    assert.equal(response.statusCode, 201, response.body);
+    const { id, url } = response.json();
+    assert.equal(getUpload(context.db, id)!.uploaderType, 'admin');
+    assert.deepEqual([await see(url), await see(url, ana.cookie), await see(url, admin)], [404, 404, 404], 'only the Admin\'s route shows it until it is used');
+    assert.equal(await see(`/api/admin/images/${id}/file`, admin), 'private');
+  });
+
   it('needs the role the app names, and a real image of at most the set size', async () => {
     const { context, ana, ben, rea, post } = await gallery();
     assert.equal((await post('', png())).statusCode, 401);

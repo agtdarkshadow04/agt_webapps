@@ -6,6 +6,8 @@ import type { AppDefinition } from '@agt/core/server/app';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import type { AppStartup } from '@agt/core/server/startup';
 import { MEMBER_ROLES } from '../src/lib/api';
+import { adminEventRoutes } from './adminEventRoutes';
+import { adminListRoutes } from './adminListRoutes';
 import { BACKUP } from './backup';
 import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
@@ -33,6 +35,6 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
       iam: publicAgtSignIn(context), glyphToolUrl: SETTINGS.setting(context, 'site.glyphToolUrl'), submissionsOpen: SETTINGS.setting(context, 'submissions.enabled'),
     }),
   },
-  routes: (context) => [...eventRoutes(context), ...submissionRoutes(context), ...memberEventRoutes(context)],
+  routes: (context) => [...eventRoutes(context), ...submissionRoutes(context), ...memberEventRoutes(context), ...adminEventRoutes(context), ...adminListRoutes(context)],
   start: (_app, { db }) => asOperationOwner(() => ensureCaptchaKey(db)),
 };

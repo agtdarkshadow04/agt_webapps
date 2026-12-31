@@ -1,5 +1,6 @@
 /** Pure helpers for showing operations logs: dates in the reader's language, excerpts and places. */
-import { isIsoDate, splitNames } from './logFields';
+import { isIsoDate } from '@agt/core/lib/datetime';
+import { splitNames } from './logFields';
 import type { LogContent, OperationsLog } from './logs';
 
 /**

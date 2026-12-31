@@ -58,6 +58,8 @@ interface MarkdownEditorProps {
   /** Whether the action bar stays below the header. The app keeps the choice in its settings. */
   pinned: boolean;
   onPin: (pinned: boolean) => void;
+  /** The text as the preview has it, for a writer who gets its images from another address. */
+  previewText?: (text: string) => string;
 }
 
 /** How far down a text area's content the line at `place` starts, measured on a copy with the same width and font. */
@@ -94,7 +96,7 @@ function type(area: HTMLTextAreaElement, { from, to, insert, selectStart, select
  * app and for every member; only the window changes it. It stores exactly the Markdown that is typed.
  */
 export function MarkdownEditor({
-  t, locale, text, onChange, onSave, onClose, dirty, readOnly = false, error, maxLength, maxImageBytes, pinned, onPin,
+  t, locale, text, onChange, onSave, onClose, dirty, readOnly = false, error, maxLength, maxImageBytes, pinned, onPin, previewText,
 }: MarkdownEditorProps) {
   const id = useId();
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -116,7 +118,7 @@ export function MarkdownEditor({
   // The preview and the contents may be a moment behind, so that typing in a long text stays quick.
   const shownText = useDeferredValue(value);
   const headings = useMemo(() => headingsOf(shownText), [shownText]);
-  const rendered = useMemo(() => <Markdown t={t}>{shownText}</Markdown>, [shownText, t]);
+  const rendered = useMemo(() => <Markdown t={t}>{previewText ? previewText(shownText) : shownText}</Markdown>, [shownText, previewText, t]);
   const current = headings.filter(({ start }) => start <= caret).at(-1)?.id ?? null;
 
   // A tablet has room for one pane beside the text: the last one opened.

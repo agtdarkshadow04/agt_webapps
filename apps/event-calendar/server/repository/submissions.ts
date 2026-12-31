@@ -1,4 +1,4 @@
-/** The SQL of events that are submitted and reviewed. A write of an event records the images it uses. */
+/** The SQL of events that are written and reviewed. A write of an event records the images it uses. */
 import { randomUUID } from 'node:crypto';
 import { uploadPath } from '@agt/core/lib/uploads';
 import type { UploadExtension } from '@agt/core/lib/uploads';
@@ -7,7 +7,7 @@ import { assertDataWrite } from '@agt/core/server/dataWrite';
 import { uploadIdsInMarkdown } from '@agt/core/server/markdownUploads';
 import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
-import type { EventContent, EventStatus, ManagedEvent, ManagedEventSummary } from '../../src/lib/events';
+import type { AdminEventSummary, EventContent, EventStatus, ManagedEvent, ManagedEventSummary } from '../../src/lib/events';
 import { EVENT, SUMMARY } from '../repository';
 
 /** With who submitted it, for the rules. A visitor's AGT username is not in it: only the Admin sees that. */
@@ -28,22 +28,43 @@ export function getEventRecord(db: Db, id: string): EventRecord | null {
   return { ...event, links: JSON.parse(links) as string[], coverUrl: coverUrl({ coverExtension, coverImageId: event.coverImageId }) };
 }
 
-/** A member's own events, or everything that waits for review: the newest first. */
-export function listManagedEvents(db: Db, { submittedBy, limit, after }: { submittedBy: string | null; limit: number; after: PagePosition | null }):
-  { items: ManagedEventSummary[]; next: PagePosition | null } {
-  const rows = db.prepare(`SELECT ${MANAGED} ${FROM}
-    WHERE ${submittedBy === null ? "e.status = 'pending'" : 'e.submitted_by_member_id = @submittedBy'}
+interface Paging { limit: number; after: PagePosition | null }
+interface Page<Item> { items: Item[]; next: PagePosition | null }
+
+/** One page of the events that meet the condition, the last submitted first. */
+function eventPage<Item extends ManagedEventSummary>(db: Db, columns: string, condition: string, values: Record<string, string>, { limit, after }: Paging): Page<Item> {
+  const rows = db.prepare(`SELECT ${columns} ${FROM}
+    WHERE ${condition}
       AND (@afterAt IS NULL OR e.created_at < @afterAt OR (e.created_at = @afterAt AND e.id < @afterId))
     ORDER BY e.created_at DESC, e.id DESC LIMIT @take`)
-    .all({ ...(submittedBy === null ? {} : { submittedBy }), afterAt: after?.createdAt ?? null, afterId: after?.id ?? null, take: limit + 1 }) as
-    (Omit<ManagedEventSummary, 'coverUrl'> & Cover)[];
-  const items = rows.slice(0, limit).map(({ coverImageId, coverExtension, ...event }) => ({ ...event, coverUrl: coverUrl({ coverImageId, coverExtension }) }));
+    .all({ ...values, afterAt: after?.createdAt ?? null, afterId: after?.id ?? null, take: limit + 1 }) as (Item & Cover)[];
+  const items = rows.slice(0, limit).map(({ coverImageId, coverExtension, ...event }) => ({ ...event, coverUrl: coverUrl({ coverImageId, coverExtension }) }) as unknown as Item);
   const last = items.at(-1);
   return { items, next: rows.length > limit && last ? { createdAt: last.submittedAt, id: last.id } : null };
 }
 
-export const countPendingEvents = (db: Db): number =>
-  (db.prepare("SELECT count(*) AS count FROM events WHERE status = 'pending'").get() as { count: number }).count;
+/** A member's own events, or everything that waits for review. */
+export const listManagedEvents = (db: Db, { submittedBy, ...paging }: { submittedBy: string | null } & Paging): Page<ManagedEventSummary> =>
+  (submittedBy === null ? eventPage(db, MANAGED, "e.status = 'pending'", {}, paging) : eventPage(db, MANAGED, 'e.submitted_by_member_id = @submittedBy', { submittedBy }, paging));
+
+/** For the Admin: every event, or those with a status, whose name, type, host or place has the words. */
+export function listAdminEvents(db: Db, { status, search, ...paging }: { status: EventStatus | null; search: string } & Paging): Page<AdminEventSummary> {
+  const texts = ['name', 'type', 'civilization', 'galaxy', 'region', 'system'].map((column) => `e.${column} LIKE @pattern ESCAPE '\\'`).join(' OR ');
+  const conditions = [...(status ? ['e.status = @status'] : []), ...(search ? [`(${texts})`] : [])];
+  return eventPage(db, `${MANAGED}, e.submitter_agt_username AS agtUsername`, conditions.join(' AND ') || '1', {
+    ...(status && { status }), ...(search && { pattern: `%${search.replace(/[\\%_]/g, (character) => `\\${character}`)}%` }),
+  }, paging);
+}
+
+/** Whom a visitor said they are, for the Admin only. */
+export const agtUsernameOf = (db: Db, id: string): string | null =>
+  (db.prepare('SELECT submitter_agt_username AS name FROM events WHERE id = ?').get(id) as { name: string | null } | undefined)?.name ?? null;
+
+/** How many events have each status. */
+export function countEvents(db: Db): Record<EventStatus, number> {
+  const rows = db.prepare('SELECT status, count(*) AS count FROM events GROUP BY status').all() as { status: EventStatus; count: number }[];
+  return { pending: 0, published: 0, unpublished: 0, rejected: 0, ...Object.fromEntries(rows.map(({ status, count }) => [status, count])) };
+}
 
 const columnsOf = ({ start, end, links, ...event }: EventContent) => ({ ...event, start, end, links: JSON.stringify(links), now: new Date().toISOString() });
 
@@ -51,15 +72,18 @@ const columnsOf = ({ start, end, links, ...event }: EventContent) => ({ ...event
 export const imagesOf = ({ coverImageId, description }: Pick<EventContent, 'coverImageId' | 'description'>): string[] =>
   [...new Set([...(coverImageId ? [coverImageId] : []), ...uploadIdsInMarkdown(description)])];
 
-/** Stores an event that waits for review, of a member or of whoever gave an AGT username. */
-export function insertPendingEvent(db: Db, event: EventContent, submitter: { memberId: string } | { agtUsername: string }): string {
-  assertDataWrite('insertPendingEvent()');
+/** Whoever submitted an event waits for its review; one of the Admin's is not on the calendar yet either. */
+type Creator = { memberId: string } | { agtUsername: string } | 'admin';
+
+export function insertEvent(db: Db, event: EventContent, creator: Creator): string {
+  assertDataWrite('insertEvent()');
   const id = randomUUID();
+  const status: EventStatus = creator === 'admin' ? 'unpublished' : 'pending';
   db.transaction(() => {
     db.prepare(`INSERT INTO events (id, status, name, type, civilization, start_utc, end_utc, description, links, cover_image_id, galaxy, region, system, planet, portal_code,
         submitted_by_member_id, submitter_agt_username, created_at, updated_at)
-      VALUES (@id, 'pending', @name, @type, @civilization, @start, @end, @description, @links, @coverImageId, @galaxy, @region, @system, @planet, @portalCode,
-        @memberId, @agtUsername, @now, @now)`).run({ ...columnsOf(event), id, memberId: null, agtUsername: null, ...submitter });
+      VALUES (@id, @status, @name, @type, @civilization, @start, @end, @description, @links, @coverImageId, @galaxy, @region, @system, @planet, @portalCode,
+        @memberId, @agtUsername, @now, @now)`).run({ ...columnsOf(event), id, status, memberId: null, agtUsername: null, ...(creator === 'admin' ? {} : creator) });
     recordImageUses(db, { targetType: EVENT, targetId: id }, imagesOf(event));
   })();
   return id;

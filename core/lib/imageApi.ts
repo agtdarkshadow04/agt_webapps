@@ -3,6 +3,7 @@
  * My images (UPL-5) and the Admin's Images tab (UPL-4).
  */
 import { apiRequest } from './client';
+import { withUploadUrls } from './uploads';
 import type { UploadMimeType } from './uploads';
 
 /** An uploaded image, as `POST /api/member/uploads` answers: unused until some content uses it. */
@@ -62,12 +63,17 @@ const query = (cursor: string | null, unused: boolean) => {
   return text ? `?${text}` : '';
 };
 
-/** Uploads an image for the member's content. */
-export function uploadImage(file: File): Promise<Upload> {
+function upload(path: string, file: File): Promise<Upload> {
   const body = new FormData();
   body.append('file', file);
-  return apiRequest<Upload>('/api/member/uploads', { method: 'POST', body });
+  return apiRequest<Upload>(path, { method: 'POST', body });
 }
+
+/** Uploads an image for the member's content. */
+export const uploadImage = (file: File): Promise<Upload> => upload('/api/member/uploads', file);
+
+/** Uploads an image for content that the Admin writes, in an app with `adminUploads`. */
+export const uploadAdminImage = (file: File): Promise<Upload> => upload('/api/admin/uploads', file);
 
 export const listMyImages = (cursor: string | null, unused: boolean, signal?: AbortSignal) =>
   apiRequest<ImagePage<MemberImage>>(`/api/member/images${query(cursor, unused)}`, { signal });
@@ -85,3 +91,9 @@ export const cleanUpImages = () => apiRequest<{ deleted: number; bytes: number }
 
 /** The Admin's preview of an image (UPL-4): the image route never reads the Admin cookie (MEM-5). */
 export const adminImageFile = (id: string) => `/api/admin/images/${encodeURIComponent(id)}/file`;
+
+/**
+ * A Markdown text, or an image's address, with the uploads at the Admin's route: the Admin sees those of unpublished content
+ * only there.
+ */
+export const withAdminImages = (text: string): string => withUploadUrls(text, (id) => `${window.location.origin}${adminImageFile(id)}`);

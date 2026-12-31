@@ -9,6 +9,7 @@ import { getEventOfImage } from './repository';
 export const IMAGES: ImagesDefinition<AppContext> = {
   ...BACKUP.images!,
   uploadRole: 'Editor',
+  adminUploads: true,
   content: ({ db }, { targetId }) => {
     const event = getEventOfImage(db, targetId);
     return event && { title: event.name, status: event.status, creatorId: event.submittedById, url: event.status === 'published' ? eventHref(event.id) : null };
