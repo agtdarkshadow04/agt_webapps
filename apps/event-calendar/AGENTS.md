@@ -2,7 +2,7 @@
 
 Read the suite's [`AGENTS.md`](../../AGENTS.md) and its [guide](../../docs/guide.md) first: their rules hold here. This file has only what is the app's own.
 
-The app: a calendar of events that everyone browses by month. Editors submit events, and Moderators review them. Version 3 is in [its former repository](https://github.com/agtdarkshadow04/agt_event_calendar); what has moved in so far is in [`docs/move.md`](docs/move.md). Port **8080**, variables `AGT_EVENT_CALENDAR_*`.
+The app: a calendar of events that everyone browses by month. Editors submit events, and Moderators review them. Version 3 is in [its former repository](https://github.com/agtdarkshadow04/agt_event_calendar). Port **8080**, variables `AGT_EVENT_CALENDAR_*`.
 
 ## Where things live
 
