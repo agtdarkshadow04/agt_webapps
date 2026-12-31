@@ -15,7 +15,7 @@ The app: a calendar of events that everyone browses by month. Editors submit eve
 | `server/eventRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent. |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about events to show their covers and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
-| `src/lib/` | Roles (`api.ts`), an event (`events.ts`), days and months (`calendar.ts`), the search and filters (`eventSearch.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
+| `src/lib/` | Roles (`api.ts`), an event (`events.ts`), days and months (`calendar.ts`), the search and filters (`eventSearch.ts`), bookmarks (`bookmarks.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
@@ -33,6 +33,7 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
 
 - A day is a number, and only `src/lib/calendar.ts` works with it: at the reader's UTC offset, never in the browser's time zone.
 - An end at midnight does not touch the day that begins then.
+- Bookmarks and the anthem's setting keep version 3's names and format in the browser, so its readers keep both.
 - A new string goes into every language, and a new error code into `src/lib/errors.ts` with its text.
 - A change that ships bumps the version (`npm version X.Y.Z --no-git-tag-version`) and gets an entry in `CHANGELOG.md`.
 - One server test file: `node ../../core/build/bundle.mjs test server/test/events.test.ts`.

@@ -32,19 +32,22 @@ What else changes:
   `ana (2)`.
 - Programs that use the API: `GET /api/events` answers without descriptions, links and covers, which are in
   `GET /api/events/{id}`. An image's address is `/uploads/…` instead of
-  `/api/images/{id}`.
+  `/api/images/{id}`. `GET /api/holidays` and
+  `GET /api/changelog` answer with `items`, and each entry of the change log has its changes as a list.
 
 ### Added
 
 - Every event has its own page, with links that share it on other sites and one that copies its address.
 - The month, the search and the filters are in the address, so a link shows the same calendar.
 - Search and filters work as in every AGT app: the search field, and a dialog with event type, host, galaxy and date.
+- Clearing all bookmarks asks first.
 - Remember me at the sign-in, if the Admin allows it.
 
 ### Changed
 
 - **The shared look and parts of every AGT app:** the header, the page of an event with its action bar, dialogs, Settings and the
   Admin dashboard. Links to events from older versions still work.
+- The change log is in the footer.
 - On a phone, or with large text, a month is the list of its days that have events.
 - An image that no event uses is deleted after a day.
 

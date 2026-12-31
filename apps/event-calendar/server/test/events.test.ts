@@ -103,3 +103,38 @@ describe('the calendar\'s events', () => {
     assert.equal((await server.app.inject(image.url)).statusCode, 200);
   });
 });
+
+describe('the other public lists', () => {
+  const add = (server: TestServer, table: string, rows: Record<string, unknown>[]) => asOperationOwner(() => {
+    const now = new Date().toISOString();
+    for (const values of rows) {
+      const row: Record<string, unknown> = { id: randomUUID(), published: 1, created_at: now, updated_at: now, ...values };
+      server.context.db.prepare(`INSERT INTO ${table} (${Object.keys(row).join()}) VALUES (${Object.keys(row).map((key) => `@${key}`).join()})`).run(row);
+    }
+  });
+
+  it('are the published holidays, through the year whatever year they began', async () => {
+    const server = await testServer();
+    add(server, 'national_holidays', [
+      { name: 'Founding Day', civilization: 'AGT', date: '2018-11-05', type: 'Anniversary' },
+      { name: 'Launch Day', civilization: 'Galactic Hub', date: '2021-02-28', type: 'Anniversary' },
+      { name: 'Secret Day', civilization: 'AGT', date: '2020-01-01', type: 'Party', published: 0 },
+    ]);
+    const { items, nextCursor } = (await server.app.inject('/api/holidays')).json();
+    assert.deepEqual(items.map(({ name }: { name: string }) => name), ['Launch Day', 'Founding Day']);
+    assert.deepEqual({ ...items[0], id: '' }, { id: '', name: 'Launch Day', civilization: 'Galactic Hub', date: '2021-02-28', type: 'Anniversary' });
+    assert.equal(nextCursor, null);
+  });
+
+  it('are the published changes, the newest first, each one by itself', async () => {
+    const server = await testServer();
+    add(server, 'changelog', [
+      { date: '2025-01-02', changes: 'Older' },
+      { date: '2026-03-04', changes: 'New filters, faster months\n\n, Fixed links ' },
+      { date: '2026-05-06', changes: 'Not yet', published: 0 },
+    ]);
+    const { items } = (await server.app.inject('/api/changelog')).json();
+    assert.deepEqual(items.map(({ date, changes }: { date: string; changes: string[] }) => [date, changes]),
+      [['2026-03-04', ['New filters', 'faster months', 'Fixed links']], ['2025-01-02', ['Older']]]);
+  });
+});

@@ -38,4 +38,24 @@ export const EventListSchema = Type.Object({
   items: Type.Array(EventSummarySchema),
   nextCursor: Type.Null({ description: 'There is always one page.' }),
 });
+export const HolidayListSchema = Type.Object({
+  items: Type.Array(Type.Object({
+    id: Uuid,
+    name: Type.String(),
+    civilization: Type.String(),
+    date: Type.String({ description: 'The first one, as YYYY-MM-DD. It returns every year.' }),
+    type: Type.String(),
+  })),
+  nextCursor: Type.Null({ description: 'There is always one page.' }),
+});
+
+export const ChangeListSchema = Type.Object({
+  items: Type.Array(Type.Object({
+    id: Uuid,
+    date: Type.String({ description: 'YYYY-MM-DD.' }),
+    changes: Type.Array(Type.String()),
+  })),
+  nextCursor: Type.Null({ description: 'There is always one page.' }),
+});
+
 export const EventParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
