@@ -4,7 +4,7 @@ import type { UploadExtension } from '@agt/core/lib/uploads';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
 import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
-import type { CategoryInput, ManagedCategory } from '../../src/lib/categories';
+import type { CategoryInput, CategoryUse, ManagedCategory } from '../../src/lib/categories';
 import type { QuestionStatus } from '../../src/lib/questionRules';
 import { sortCategories } from '../../src/lib/quiz';
 import { CATEGORY } from './images';
@@ -113,4 +113,21 @@ export function moveQuestions(db: Db, fromId: string, toId: string, memberId: st
       .run(toId, memberId, new Date().toISOString(), fromId);
     return { moved: changes, sameText };
   })();
+}
+
+interface CategoryUseRow { id: string; name: string; daily: number; ranked: number; dailyQuestions: number; rankedQuestions: number }
+
+/** Whether the Daily Challenge and ranked runs draw from each category, and how many questions each could draw: a ranked run has none with an image. */
+export const categoryUses = (db: Db): CategoryUse[] =>
+  (db.prepare(`SELECT id, name, daily, ranked,
+      (SELECT count(*) FROM questions WHERE category_id = categories.id AND status = 'approved') AS dailyQuestions,
+      (SELECT count(*) FROM questions WHERE category_id = categories.id AND status = 'approved' AND image_id IS NULL) AS rankedQuestions
+    FROM categories ORDER BY priority, name COLLATE NOCASE`).all() as CategoryUseRow[])
+    .map((row) => ({ ...row, daily: row.daily === 1, ranked: row.ranked === 1 }));
+
+/** Not a change of the category itself, so its version stays. */
+export function setCategoryUses(db: Db, uses: readonly Pick<CategoryUse, 'id' | 'daily' | 'ranked'>[]): void {
+  assertDataWrite('setCategoryUses');
+  const update = db.prepare('UPDATE categories SET daily = ?, ranked = ? WHERE id = ?');
+  db.transaction(() => uses.forEach(({ id, daily, ranked }) => update.run(daily ? 1 : 0, ranked ? 1 : 0, id)))();
 }

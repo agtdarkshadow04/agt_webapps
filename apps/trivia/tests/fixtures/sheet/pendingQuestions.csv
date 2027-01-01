@@ -1,0 +1,9 @@
+category,isApproved,adminNotes,isMultiAnswer,question,answers,correctAnswer,author
+Deep Space,TRUE,,FALSE,Which of these is a star?,"Sun, Moon, Comet",Sun,Ana
+deep space,TRUE,,TRUE,Which of these are planets?,"Mars, Venus, Sirius","Mars,Venus",Ana
+Old Ships,FALSE,Check the year.,FALSE,How many engines did it have?,"2,3,4",3,
+,FALSE,,FALSE,,,,
+,FALSE,,FALSE,,,,
+,FALSE,,FALSE,,,,
+,FALSE,,FALSE,,,,
+,FALSE,,FALSE,,,,

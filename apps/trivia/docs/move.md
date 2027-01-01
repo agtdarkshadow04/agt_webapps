@@ -12,7 +12,7 @@ last step.
 | 2 | The home page, the Daily Challenge with streaks, the score history | Done |
 | 3 | Ranked mode with its board, seasons and Hall of Fame | Done |
 | 4 | Writing and reviewing questions, reports, managing categories | Done |
-| 5 | The dashboard's settings for ranked, daily and seasons, and the sheet import | |
+| 5 | The dashboard's settings for ranked, daily and seasons, and the sheet import | Done |
 | 6 | Comparing old and new on a copy of the data, then the first beta | |
 
 ## What it does today
@@ -24,14 +24,14 @@ last step.
 | Types of questions | Multiple choice, true or false, number, short answer, fill in the blank, put in order, match the pairs | Yes |
 | Category links | `?category=` with the short name | Yes |
 | Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Yes. The list of categories is at `?page=play` |
-| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Yes, with the same questions as before. A question that is unpublished during the day is left out of open attempts. The Admin's choice of categories comes with step 5 |
+| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Yes, with the same questions as before. A question that is unpublished during the day is left out of open attempts. The Admin chooses its categories |
 | My scores | Saved results, numbers for each category, clearing them | Yes |
-| Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Yes, on one page, with the same rules. The Admin's choice of categories and the planning of seasons come with step 5 |
+| Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Yes, on one page, with the same rules. The Admin chooses its categories and plans the seasons |
 | Writing questions | Drafts, review, notes, images, a preview | Yes, for Editors and Moderators, each question on a page of its own. Saved with the button, as before |
 | Reports | Members report a question, and Moderators resolve it | Yes. The questions with open reports are a filter of the questions, and a report is closed on the page of its question |
 | Managing categories | Create, change, cover, move the questions, feature, delete | Yes, in a dialog on the page of the categories |
 | Members | Players, Editors and Moderators, with local and AGT accounts | Yes, with Remember me and signing out everywhere. The last sign-in is not shown |
-| Dashboard | Members, Settings, Import, Server log, Audit log, Backup & restore, Account | All but the settings of ranked and daily and the import (step 5) |
+| Dashboard | Members, Settings, Import, Server log, Audit log, Backup & restore, Account | Yes, and Images. The categories of ranked and daily and the seasons are in a tab of their own. The import stays until the sheet's data is in, and then goes |
 
 ## What changes on purpose
 

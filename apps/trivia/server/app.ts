@@ -12,8 +12,10 @@ import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
 import { dailyRoutes } from './dailyRoutes';
+import { gameRoutes } from './gameRoutes';
 import { homeRoutes } from './homeRoutes';
 import { IMAGES } from './images';
+import { importRoutes } from './importRoutes';
 import { ensureKeys } from './keys';
 import { API_DESCRIPTION } from './openapi';
 import { questionRoutes } from './questionRoutes';
@@ -47,6 +49,8 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
     ...questionRoutes(context),
     ...reportRoutes(context),
     ...categoryRoutes(context),
+    ...gameRoutes(context),
+    ...importRoutes(context),
   ],
   start: (app, context) => {
     asOperationOwner(() => ensureKeys(context.db));
