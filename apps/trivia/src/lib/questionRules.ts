@@ -1,16 +1,8 @@
-/** What a category, a question and an answer may hold. The server and the browser both check with it. */
+/** What a question and an answer may hold. The server and the browser both check with it. */
 import { lengthOf } from '@agt/core/lib/validation';
 import type { FieldError } from './errors';
 import type { GradableQuestion } from './grading';
 import type { PlayerAnswer, QuestionContentFields, QuestionType } from './questionTypes';
-
-/** The limits of a category, counted in Unicode code points like every text limit. */
-export const CATEGORY_LIMITS = {
-  shortName: { max: 16 },
-  name: { max: 100 },
-  description: { max: 300 },
-  priority: { min: 0, max: 100 },
-} as const;
 
 /** The limits of a question and its choices. */
 export const QUESTION_LIMITS = {
@@ -36,13 +28,6 @@ export const QUESTION_LIMITS = {
 
 export const QUESTION_STATUSES = ['draft', 'pending', 'approved', 'rejected'] as const;
 export type QuestionStatus = typeof QUESTION_STATUSES[number];
-
-export interface CategoryInput {
-  shortName: string;
-  name: string;
-  description: string;
-  priority: number;
-}
 
 /** A question as stored: every field set. */
 export interface NormalizedQuestion extends QuestionContentFields {

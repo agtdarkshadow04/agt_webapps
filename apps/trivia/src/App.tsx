@@ -23,6 +23,7 @@ import { CategoriesPage } from './components/CategoriesPage';
 import { CategoryPage } from './components/CategoryPage';
 import { DailyPage } from './components/DailyPage';
 import { HomePage } from './components/HomePage';
+import { ManageCategories } from './components/ManageCategories';
 import { QuestionPage } from './components/QuestionPage';
 import { QuestionsPage } from './components/QuestionsPage';
 import { RankedPage } from './components/RankedPage';
@@ -62,7 +63,9 @@ function App() {
   });
   const [showSettings, setShowSettings] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
+  const [managing, setManaging] = useState(false);
   const [categories, setCategories] = useState<PublicCategory[] | null>(null);
+  const [categoryChanges, setCategoryChanges] = useState(0);
   const [failure, setFailure] = useState<unknown>(null);
   const [counts, setCounts] = useState<QuestionCounts | null>(null);
   /** Where a visitor wanted to go before signing in. */
@@ -99,7 +102,7 @@ function App() {
     })
       .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
     return () => controller.abort();
-  }, [needsCategories, visit]);
+  }, [needsCategories, visit, categoryChanges]);
 
   // A link names a category in any spelling, and one that cannot be played leads to the others.
   const code = view.kind === 'category' ? view.shortName : null;
@@ -146,7 +149,8 @@ function App() {
   }
 
   function page() {
-    const list = { t, locale, signedIn: Boolean(member), categories, failure, ...toolbar, onOpen: ({ shortName }: PublicCategory) => openCategory(shortName) };
+    const list = { t, locale, signedIn: Boolean(member), categories, failure, ...toolbar, onOpen: ({ shortName }: PublicCategory) => openCategory(shortName),
+      onManage: member && isReviewer(member) ? () => setManaging(true) : null };
     switch (view.kind) {
       case 'home':
         return (
@@ -208,7 +212,7 @@ function App() {
       if (view.kind === 'questions') {
         return (
           <QuestionsPage key={visit} t={t} locale={locale} offsetMinutes={offsetMinutes} filters={view.filters}
-            review={isReviewer(member) ? { waiting: counts?.pending ?? 0 } : null} {...toolbar}
+            review={isReviewer(member) ? { waiting: counts?.pending ?? 0, reported: counts?.reported ?? 0 } : null} {...toolbar}
             onFilters={openQuestions} onOpen={openQuestion} onNew={() => navigation.open({ kind: 'write', id: null })} />
         );
       }
@@ -231,8 +235,8 @@ function App() {
     );
   }
 
-  /** For a Moderator what waits for review, for an Editor what was rejected. */
-  const todo = counts ? counts.pending ?? counts.rejected : 0;
+  /** For a Moderator what waits for review or was reported, for an Editor what was rejected. */
+  const todo = !counts ? 0 : counts.pending === null ? counts.rejected : counts.pending + (counts.reported ?? 0);
 
   return (
     <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
@@ -260,6 +264,10 @@ function App() {
               <NavLink href={viewHref({ kind: 'images' })} onNavigate={() => { setShowAccount(false); navigation.open({ kind: 'images' }); }}>{t.myImages}</NavLink>
             )}
           </MemberAccount>
+          {managing && (
+            <ManageCategories t={t} locale={locale} maxImageBytes={publicSettings.uploads.maxImageBytes} onClose={() => setManaging(false)}
+              onChanged={() => setCategoryChanges((count) => count + 1)} />
+          )}
           {leave && (
             <ConfirmDialog cancelLabel={t.keepPlaying} onCancel={() => setLeave(null)}
               {...(view.kind === 'ranked'

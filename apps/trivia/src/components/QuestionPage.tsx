@@ -13,6 +13,7 @@ import type { ManagedQuestionDetails } from '../lib/questions';
 import type { Translations } from '../translations';
 import { QuestionChips, RejectionNote, useQuestionActions } from './QuestionActions';
 import { QuestionPreview } from './QuestionPreview';
+import { QuestionReports } from './QuestionReports';
 
 interface QuestionPageProps {
   t: Translations;
@@ -79,6 +80,11 @@ export function QuestionPage({ t, locale, offsetMinutes, id, pinned, onPin, onEd
       </ActionBar>
       {question.actions.length === 0 && <p className="admin-notice">{t.questionReadOnly}</p>}
       <RejectionNote t={t} question={question} />
+      <QuestionReports t={t} locale={locale} offsetMinutes={offsetMinutes} reports={question.reports} onStale={load}
+        onClosed={(closed) => {
+          setQuestion((now) => now && { ...now, reports: now.reports.map((report) => (report.id === closed.id ? closed : report)) });
+          onChanged();
+        }} />
       <QuestionPreview t={t} locale={locale} question={question} imageUrl={question.imageUrl} withoutPrompt />
       <History t={t} locale={locale} offsetMinutes={offsetMinutes} steps={question.events.map(({ action, ...step }) => ({ ...step, label: t[`event.${action}`] }))} />
       {actions.dialog}

@@ -596,23 +596,23 @@
   margin: 0.5rem 0 0;
 }
 
-.question-image-field {
+.image-field {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.question-image-field p {
+.image-field p {
   margin: 0;
 }
 
-.question-image-field img {
+.image-field img {
   max-width: min(100%, 14rem);
   height: auto;
   align-self: flex-start;
 }
 
-.question-image-buttons {
+.image-field-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -620,4 +620,86 @@
 
 .question-preview .explanation p {
   margin-block: 0.5rem;
+}
+
+/* Reports */
+
+.report-question {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.question-reports {
+  margin: 0.75rem 0 1.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.question-reports li {
+  padding: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.question-reports li.is-open {
+  border-color: var(--agt-orange);
+}
+
+.question-reports p {
+  margin: 0;
+}
+
+.report-text {
+  white-space: pre-line;
+}
+
+/* Managing the categories */
+
+.category-rows {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-rows li {
+  padding: 0.75rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.category-rows li > div {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.category-rows p {
+  margin: 0;
+}
+
+.category-cover {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.category-cover legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
 }

@@ -1,6 +1,7 @@
 /** A question as its writer and the Moderators work on it, with its correct answer. */
 import type { QuestionStatus } from './questionRules';
 import type { QuestionContentFields } from './questionTypes';
+import type { QuestionReport } from './reports';
 
 /** What a writer decides. A list has one entry for each choice, item or pair; the fields of other types are empty. */
 export interface QuestionContent extends QuestionContentFields {
@@ -46,6 +47,8 @@ export interface QuestionEvent { id: string; action: QuestionEventName; actorNam
 export interface ManagedQuestionDetails extends ManagedQuestion {
   /** The oldest first. */
   events: QuestionEvent[];
+  /** The open ones first, then the last closed. Empty for whoever does not review. */
+  reports: QuestionReport[];
   /** What the reader may do with it now. */
   actions: QuestionActionName[];
 }
@@ -55,4 +58,6 @@ export interface QuestionCounts {
   rejected: number;
   /** Everyone's that wait for review; null for whoever does not review. */
   pending: number | null;
+  /** Questions with an open report; null for whoever does not review. */
+  reported: number | null;
 }

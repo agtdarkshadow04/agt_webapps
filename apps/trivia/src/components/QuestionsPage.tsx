@@ -6,7 +6,7 @@ import { ActionBar } from '@agt/core/ui/ActionBar';
 import { Card, CardList } from '@agt/core/ui/Cards';
 import { ActiveFilters, FiltersButton, FiltersDialog } from '@agt/core/ui/Filters';
 import { FormField } from '@agt/core/ui/FormField';
-import { PlusIcon, ShieldCheckIcon } from '@agt/core/ui/Icons';
+import { AlertIcon, PlusIcon, ShieldCheckIcon } from '@agt/core/ui/Icons';
 import { QuietButton, QuietLink } from '@agt/core/ui/QuietButton';
 import { SearchField } from '@agt/core/ui/SearchField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
@@ -30,8 +30,8 @@ interface QuestionsPageProps {
   offsetMinutes: number;
   /** As the address has them. */
   filters: QuestionFilters;
-  /** Moderators see everyone's questions, and how many wait for review. Null for whoever sees only their own. */
-  review: { waiting: number } | null;
+  /** Moderators see everyone's questions, how many wait for review, and how many were reported. Null for whoever sees only their own. */
+  review: { waiting: number; reported: number } | null;
   onFilters: (filters: QuestionFilters) => void;
   onOpen: (id: string) => void;
   onNew: () => void;
@@ -88,8 +88,11 @@ export function QuestionsPage({ t, locale, offsetMinutes, filters, review, onFil
     if (key === 'status') return t[`status.${filters.status as QuestionStatus}`];
     return key === 'author' ? t.authorMe : categories.find(({ id }) => id === filters.categoryId)?.name ?? '…';
   };
-  const active = activeFilters(filters).map((key) => ({ key, name: names[key], value: valueOf(key), onRemove: () => change({ [key]: '' }) }));
-  const reviewing = filters.status === 'pending' && !filters.author;
+  const counted = (label: string, count: number) => (count ? formatTranslation(t.countedLink, { label, count }) : label);
+  // The button of the reports says itself that it is on.
+  const active = activeFilters(filters).filter((key) => key !== 'reports').map((key) => ({ key, name: names[key], value: valueOf(key), onRemove: () => change({ [key]: '' }) }));
+  const reviewing = filters.status === 'pending' && !filters.author && !filters.reports;
+  const reported = filters.reports === 'open';
 
   return (
     <section aria-labelledby="questions-title">
@@ -100,8 +103,12 @@ export function QuestionsPage({ t, locale, offsetMinutes, filters, review, onFil
         <QuietLink icon={<PlusIcon />} label={t.newQuestion} main href={viewHref({ kind: 'write', id: null })} onNavigate={onNew} />
         <SearchField label={t.searchQuestions} words={words} onWords={setWords} onSearch={() => change({})} />
         {review && (
-          <QuietButton icon={<ShieldCheckIcon />} label={review.waiting ? formatTranslation(t.countedLink, { label: t.moderation, count: review.waiting }) : t.moderation}
-            count={review.waiting} aria-pressed={reviewing} onClick={() => change({ status: reviewing ? '' : 'pending', author: '' })} />
+          <>
+            <QuietButton icon={<ShieldCheckIcon />} label={counted(t.moderation, review.waiting)} count={review.waiting} aria-pressed={reviewing}
+              onClick={() => change({ status: reviewing ? '' : 'pending', author: '', reports: '' })} />
+            <QuietButton icon={<AlertIcon />} label={counted(t.reportedQuestions, review.reported)} count={review.reported} aria-pressed={reported}
+              onClick={() => change({ status: '', author: '', reports: reported ? '' : 'open' })} />
+          </>
         )}
         <FiltersButton t={t} count={active.length} open={filtering} onOpen={() => setFiltering(true)} />
         <ActiveFilters t={t} filters={active} />

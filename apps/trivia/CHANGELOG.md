@@ -48,6 +48,10 @@ What else changes:
 - **A page for each question** that Editors and Moderators work on: its correct answer, where it stands, the next step, and the
   history of its review. The list of questions has a search and filters, which are in the address, and **Moderation** shows what
   waits, the longest first. The header says how many wait, or how many of an Editor's questions were rejected.
+- **Reports:** members can report a problem with a question after they have answered it, also in the review of their answers.
+  **Reported questions** lists them for Moderators, who close each report on the question's page.
+- **Manage categories**, for Moderators on the page of the categories: create, change and delete them, move their questions to
+  another one, and choose the one that the home page features.
 - The server grades the results in **My scores** itself, and keeps each quiz once.
 - A question can have an image, and an explanation with a source that players see after their answer.
 - A category can have a cover image.
