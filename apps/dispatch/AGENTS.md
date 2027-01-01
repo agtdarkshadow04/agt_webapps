@@ -22,11 +22,11 @@ part you change. Why it works that way is in [`docs/PLAN.md`](docs/PLAN.md).
 | `server/articleExport.ts` | Markdown export. The import runs in the browser |
 | `server/civilizations.ts`, `server/listFetch.ts` | The civilization list and its sync |
 | `server/discord.ts`, `server/embed.ts` | What is posted to Discord, and the headlines that other sites embed |
-| `server/images.ts`, `server/backup.ts` | What the core has to know about articles to show their images and to restore them |
+| `server/images.ts`, `server/drafts.ts`, `server/backup.ts` | What the core has to know about articles to show their images, to keep changes that are not saved yet, and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
 | `src/admin/` | The app's own dashboard tabs, Articles and Civilizations, and `dashboard.ts`, what the core's dashboard has to know |
 | `src/embed/` | The page that other sites embed (`embed.html`) |
-| `src/lib/` | Shared with the server: roles (`api.ts`), who may do what with an article (`articleRules.ts`), checks (`validation.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
+| `src/lib/` | Shared with the server: roles (`api.ts`), who may do what with an article (`articleRules.ts`), the write page's form (`articleForm.ts`), checks (`validation.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `docs/API.md` | The API's conventions, routes and error codes. A new code goes there too |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |

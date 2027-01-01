@@ -4,6 +4,7 @@
  * and the CSRF header on writes; `ArticleService` decides who may do what.
  */
 import type { SecurityLevel } from '@agt/core/lib/members';
+import type { DraftRef } from '@agt/core/lib/drafts';
 import type { FastifyRequest } from 'fastify';
 import type { TSchema } from '@sinclair/typebox';
 import { roleAtLeast } from '../src/lib/api';
@@ -13,6 +14,7 @@ import { setAudit } from '@agt/core/server/audit';
 import { decodeSortedCursor, encodeSortedCursor } from '@agt/core/server/cursor';
 import { articleFiltersOf, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
+import { finishDraft } from '@agt/core/server/repository/drafts';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { HttpError } from '@agt/core/server/http';
@@ -112,6 +114,13 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
   const service = () => new ArticleService(context);
   const adminActor = (): ArticleActor & { kind: 'admin' } => ({ kind: 'admin', username: getAdmin(context.db)?.username ?? 'admin' });
 
+  /** A save, which ends the private draft that it comes from in the same transaction. */
+  const saving = <T>(request: FastifyRequest, draft: DraftRef | undefined, save: () => T): T => context.db.transaction(() => {
+    const saved = save();
+    if (draft) finishDraft(context.db, draft, request.member!.id);
+    return saved;
+  })();
+
   return [
     // ------------------------------------------------------------------ members
     route({
@@ -202,8 +211,8 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
       summary: 'Replaces an article\'s fields at its version: the author until approval, Editors once approved, in place.',
       schema: { params: IdParams, body: ArticleReplaceSchema, response: { 200: ManagedArticleResultSchema } },
       handler: async (request) => {
-        const { version: at, ...fields } = request.body;
-        const { article, changed } = service().update(memberActor(request), request.params.id, at, fields);
+        const { version: at, draft, ...fields } = request.body;
+        const { article, changed } = saving(request, draft, () => service().update(memberActor(request), request.params.id, at, fields));
         audited(request, article, { changed });
         return { article, notices: [] };
       },
@@ -227,8 +236,8 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
       summary: 'Saves one\'s proposed edit of one\'s own published article, a draft until it is submitted (Reporters).',
       schema: { params: IdParams, body: RevisionProposeSchema, response: { 200: ManagedArticleResultSchema } },
       handler: async (request) => {
-        const { version: at, revisionVersion, ...fields } = request.body;
-        const { article, changed } = service().saveRevision(memberActor(request), request.params.id, at, revisionVersion, fields);
+        const { version: at, revisionVersion, draft, ...fields } = request.body;
+        const { article, changed } = saving(request, draft, () => service().saveRevision(memberActor(request), request.params.id, at, revisionVersion, fields));
         audited(request, article, { revision: true, changed });
         return { article, notices: [] };
       },

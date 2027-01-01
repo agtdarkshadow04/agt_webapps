@@ -26,7 +26,7 @@ describe('pages (FE-4)', () => {
 
   it('reads and writes the writing pages (#8) and My images (#9)', () => {
     const id = '5f0c3a1e-2b4d-4c6e-8f10-123456789abc';
-    for (const page of ['images'] as const) {
+    for (const page of ['images', 'drafts'] as const) {
       assert.deepEqual(viewFromSearch(pageHref(page)), { kind: 'page', page });
     }
     assert.deepEqual(viewFromSearch('?page=write'), { kind: 'write', id: null });

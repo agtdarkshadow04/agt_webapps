@@ -5,12 +5,12 @@ import type { ListFilters } from './articleList';
  * The views of the public page (FE-4, no router): the front page at `/`, an article at `?article=<id>` (#7), the
  * pages `?page=login` (the member sign-in, MEM-8) and `?page=categories` (Chief Editors, #7), and the writing pages
  * (#8): `?page=write` (a new article) or `?page=write&id=<id>` (an existing one), `?page=my-articles`,
- * `?page=review`, `?page=deletions`, `?page=deleted` and `?page=all-articles` (#42); My images, `?page=images` (#9, UPL-5); and discovery (#10):
+ * `?page=review`, `?page=deletions`, `?page=deleted` and `?page=all-articles` (#42); My drafts, `?page=drafts`; My images, `?page=images` (#9, UPL-5); and discovery (#10):
  * search, `?page=search&q=…&from=…&to=…&category=…&civilization=…`, statistics, `?page=stats`, and an author's page,
  * `?author=<member id>`. Since #55 the search address is the article list's filtered address, with `status=` and
  * `author=me` too, and the former list pages open it with their filters (`legacyPageFilters()`).
  */
-export const PAGE_NAMES = ['login', 'categories', 'write', 'my-articles', 'review', 'deletions', 'deleted', 'all-articles', 'images', 'search', 'stats'] as const;
+export const PAGE_NAMES = ['login', 'categories', 'write', 'my-articles', 'review', 'deletions', 'deleted', 'all-articles', 'drafts', 'images', 'search', 'stats'] as const;
 export type PageName = (typeof PAGE_NAMES)[number];
 
 export type View =
