@@ -21,6 +21,8 @@ import type { BackupDefinition } from './backup';
 import { backupRoutes } from './backupRoutes';
 import type { CoreContext } from './context';
 import { registerOperationLock } from './dataWrite';
+import { draftRoutes } from './drafts';
+import type { DraftsDefinition } from './drafts';
 import { BODY_LIMIT_BYTES, registerErrorHandler } from './errorHandler';
 import { NO_STORE, registerHeaders } from './headers';
 import type { EmbedPage } from './headers';
@@ -54,6 +56,8 @@ export interface AppDefinition<Context extends CoreContext = CoreContext> extend
   members?: MembersDefinition<Context>;
   /** The images members upload (spec §7.4). Left out by an app without. Needs members, and `IMAGE_SETTINGS`. */
   images?: ImagesDefinition<Context>;
+  /** Keeps what members write until they save it. Left out by an app without. Needs members. */
+  drafts?: DraftsDefinition<Context>;
   /**
    * Does what has to follow a settings change, in the same transaction, such as ending sessions. `before` holds the
    * values until now; if it throws, nothing is changed.
@@ -81,7 +85,7 @@ export interface BuildOptions {
 
 /** The routes every app has. */
 function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Context>, context: Context): RouteDefinition[] {
-  const { members, images, settings, title } = definition;
+  const { members, images, drafts, settings, title } = definition;
   return [
     route({
       method: 'GET', url: '/api/openapi.json', auth: 'none', writesData: false, hide: true,
@@ -123,7 +127,8 @@ function coreRoutes<Context extends CoreContext>(definition: AppDefinition<Conte
     }),
     ...(members ? memberRoutes({ members, settings }, context) : []),
     ...(members?.signInMethods ?? []).flatMap((method) => method.routes?.({ members: members!, settings, title }, context) ?? []),
-    ...(members && images ? imageRoutes({ images, roles: members.roles, settings }, context) : []),
+    ...(members && images ? imageRoutes({ images, drafts, roles: members.roles, settings }, context) : []),
+    ...(members && drafts ? draftRoutes({ drafts, roles: members.roles }, context) : []),
     ...logRoutes(context),
     ...backupRoutes(context, definition),
   ];
@@ -137,6 +142,7 @@ export async function buildApp<Context extends CoreContext>(
   const { members, images, settings } = definition;
   if (members && !settings.keys.includes('session.rememberMe')) throw new Error('An app with members needs SESSION_SETTINGS among its settings.');
   if (images && !(members && settings.keys.includes('uploads.maxImageBytes'))) throw new Error('An app with images needs members, and IMAGE_SETTINGS among its settings.');
+  if (definition.drafts && !members) throw new Error('An app with drafts needs members.');
   const authenticateMember = members && memberAuthentication({ members, settings }, context);
   const table = [...coreRoutes(definition, context), ...definition.routes(context)];
   checkRoutes(table, { hasMembers: authenticateMember !== undefined });

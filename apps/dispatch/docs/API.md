@@ -167,6 +167,7 @@ code. `params` holds values the message needs (`retryAfterSeconds`, `maxBytes`, 
 | `image_rejected` | 415 | An upload is not a PNG, JPEG, WebP or GIF by its bytes, or its declared type or file name does not match them (SEC-9) |
 | `image_in_use` | 409 | A member deletes their own image that content they did not create still uses (UPL-5); only the Admin can |
 | `member_images_closed` | 403 | Members' own images are switched off (`uploads.membersManage`, UPL-5) |
+| `draft_changed` | 409 | A private draft was changed in another window. Dispatch has no such drafts yet, so it never answers this |
 | `unexpected_file` | 400 | An upload contained a file the route does not take |
 | `revision_open` | 409 | An Editor edits a published article while a Reporter's proposed edit of it is open: accept or reject the proposed edit first |
 | `civilization_in_use` | 409 | A civilization added by hand was to be deleted while an article (of any status) names it: the Admin clears it instead |

@@ -10,6 +10,7 @@ import { articleRoutes } from './articleRoutes';
 import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
+import { DRAFTS } from './drafts';
 import { feedbackRoutes } from './feedbackRoutes';
 import { IMAGES } from './images';
 import { API_DESCRIPTION } from './openapi';
@@ -25,6 +26,7 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
   errorResponses,
   members: { roles: MEMBER_ROLES, securityLevels: true, signInMethods: [agtSignInMethod()] },
   images: IMAGES,
+  drafts: DRAFTS,
   publicSettings: { schema: PUBLIC_SETTINGS, values: (context) => ({
       iam: publicAgtSignIn(context),
       siteSubtitle: SETTINGS.setting(context, 'site.subtitle'),

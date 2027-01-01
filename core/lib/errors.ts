@@ -14,7 +14,7 @@ export const CORE_ERROR_CODES = [
   'unauthorized', 'invalid_credentials', 'invalid_setup_password', 'csrf', 'not_found',
   'defined_in_config', 'conflict', 'setup_complete', 'file_too_large', 'field_too_large', 'multipart_required',
   'archive_rejected', 'rate_limited', 'internal', 'maintenance', 'unexpected_file', 'forbidden',
-  'image_rejected', 'image_in_use', 'member_images_closed',
+  'image_rejected', 'image_in_use', 'member_images_closed', 'draft_changed',
 ] as const;
 
 /** The codes of a wrong field that the core has a text for. */

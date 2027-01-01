@@ -112,6 +112,9 @@ is in the way of something that is really needed, stop and ask the maintainer.
 - **Images:** record what each piece of content shows with `recordImageUses()`, in the same write. An image without a
   recorded use is deleted after a day. `readable` in the app's `ImagesDefinition` decides who may see an image, so it never
   allows more than the content's own page. A writer may add only images they uploaded.
+- **Drafts:** an app where members write names `drafts` in its definition, and its page uses `useDraft` and `DraftsPage`. A draft is
+  its writer's alone: no list, search, count, log or other member, the Admin included, learns what is in it. The app's write that
+  saves the content calls `finishDraft()`, and the one that deletes it `deleteDraftsOf()`, each in the same transaction.
 - **Jobs** are started in `start` and run through `context.operation.runJob()`, which keeps them away from a restore.
 
 ## 6. Settings

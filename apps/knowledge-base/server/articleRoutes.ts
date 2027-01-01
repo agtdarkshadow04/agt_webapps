@@ -9,6 +9,7 @@ import { setAudit } from '@agt/core/server/audit';
 import { decodeSortedCursor, encodeSortedCursor } from '@agt/core/server/cursor';
 import { HttpError } from '@agt/core/server/http';
 import { uploadIdsInMarkdown } from '@agt/core/server/markdownUploads';
+import { finishDraft } from '@agt/core/server/repository/drafts';
 import { getUpload, uploadsOwnedBy } from '@agt/core/server/repository/uploads';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
@@ -143,7 +144,12 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
       schema: { body: ArticleCreateSchema, response: { 201: SavedArticleSchema } },
       handler: async (request, reply) => {
         const member = editor(request);
-        const article = repo.insertArticle(context.db, checked(request.body, member, null), member);
+        const { draft, ...written } = request.body;
+        const input = checked(written, member, null);
+        const article = context.db.transaction(() => {
+          if (draft) finishDraft(context.db, draft, member.id);
+          return repo.insertArticle(context.db, input, member);
+        })();
         audited(request, article);
         return reply.code(201).send({ article, notices: [] });
       },
@@ -165,8 +171,13 @@ export function articleRoutes(context: AppContext): RouteDefinition[] {
         const fields: (keyof ArticleInput)[] = (['title', 'body', 'securityLevel'] as const).filter((field) => before[field] !== input[field]);
         if (before.tags.map(({ id }) => id).join() !== input.tagIds.join()) fields.push('tagIds');
         if (thumbnailIdOf(before) !== input.thumbnailId) fields.push('thumbnailId');
-        // Saving what is there already makes no version.
-        const article = fields.length === 0 ? before : repo.updateArticle(context.db, before.id, before.version, input, member);
+        const { draft } = request.body;
+        const article = context.db.transaction(() => {
+          // Saving what is there already makes no version.
+          const saved = fields.length === 0 ? before : repo.updateArticle(context.db, before.id, before.version, input, member);
+          if (saved && draft) finishDraft(context.db, draft, member.id);
+          return saved;
+        })();
         if (!article) throw changed();
         audited(request, article, { fields });
         return { article, notices: [] };

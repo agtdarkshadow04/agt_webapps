@@ -1,30 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import type { Browser, Page } from '@playwright/test';
-import { ADMIN_STATE, E2E_ADMIN, expect, expectGoodPage, expectNoAxeViolations, test } from './fixtures';
+import { ADMIN_STATE, MEMBER_PASSWORD as PASSWORD, E2E_ADMIN, expect, expectGoodPage, expectNoAxeViolations, signIn, test } from './fixtures';
 
 // The app from its first members on: an Editor writes articles, readers find them, and a Moderator looks after them.
 
-const PASSWORD = 'member password 1234';
 const EDITOR = { username: 'editor1', displayName: 'Editor One', role: 'Editor', level: '2' };
 const MODERATOR = { username: 'moderator1', displayName: 'Moderator One', role: 'Moderator', level: '5' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-
-async function signIn(page: Page, { username, displayName }: typeof EDITOR) {
-  await page.goto('/?page=login');
-  await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText(`Signed in as ${displayName}.`)).toBeVisible();
-}
 
 async function writeArticle(page: Page, title: string, level: string, text: string) {
   await page.goto('/?page=write');
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Security level').selectOption(level);
   await page.getByRole('textbox', { name: 'Text' }).fill(text);
-  // What is not saved yet is not lost by a link.
-  await page.getByRole('banner').getByRole('link').first().click();
-  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Article saved.')).toBeVisible();
 }

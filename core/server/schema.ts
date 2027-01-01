@@ -9,6 +9,7 @@
 import coreTables from './migrations/core/0001_initial.sql';
 import memberTables from './migrations/core/0002_members.sql';
 import imageTables from './migrations/core/0003_images.sql';
+import draftTables from './migrations/core/0004_drafts.sql';
 import { applyMigration, checkReferences, openSqlite, runMigrations, schemaVersion, withoutForeignKeys } from './sqlite';
 import type { Db, Migration } from './sqlite';
 
@@ -58,8 +59,9 @@ export const CORE_MIGRATIONS: Migration[] = [
   { version: 1, name: '0001_initial', sql: coreTables },
   { version: 2, name: '0002_members', sql: memberTables },
   { version: 3, name: '0003_images', sql: imageTables },
+  { version: 4, name: '0004_drafts', sql: draftTables },
 ];
-const CORE_TABLES = ['schema_owners', 'settings', 'admin', 'sessions', 'app_secrets', 'members', 'member_sessions', 'uploads', 'upload_uses'];
+const CORE_TABLES = ['schema_owners', 'settings', 'admin', 'sessions', 'app_secrets', 'members', 'member_sessions', 'uploads', 'upload_uses', 'drafts'];
 
 /** `user_version` of a database with `schema_owners`: above every number an app used before, so an older app refuses it. */
 const SEPARATE_LISTS = 1_000_000;

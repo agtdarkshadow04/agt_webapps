@@ -2,6 +2,7 @@
 import { Type } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { SEARCH_LIMITS } from '@agt/core/lib/search';
+import { DraftRefSchema } from '@agt/core/server/drafts';
 import { NoticeSchema, Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ARTICLE_SORTS, SORT_ORDERS } from '../src/lib/articleList';
 import { TAG_LIMITS } from '../src/lib/tags';
@@ -85,11 +86,18 @@ export const StatisticsSchema = Type.Object({
 /** An ID that no route finds is `404`, whatever its form. */
 export const IdParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
 export const ArticleVersion = Type.Object({ version: Version }, { additionalProperties: false });
+/** What an Editor is writing (`DraftArticle` in `src/lib/articles.ts`). */
+export const DraftContentSchema = Type.Object({
+  title: Type.String(), body: Type.String(), securityLevel: Level,
+  tagIds: Type.Array(Type.String({ maxLength: 64 }), { maxItems: 100 }),
+  thumbnail: Type.String({ maxLength: 200, description: 'The address of an uploaded image, or empty.' }),
+}, { additionalProperties: false });
 /** The rules of the fields are in `src/lib/articles.ts`, which the write page checks too. */
 const input = {
   title: Type.String(), body: Type.String(), securityLevel: Level,
   tagIds: Type.Array(Type.String({ maxLength: 64 }), { description: `The IDs of up to ${TAG_LIMITS.forEachArticle} tags.` }),
   thumbnailId: Nullable(Type.String({ maxLength: 64, description: 'The ID of an image that the writer uploaded, or that a version of this article shows.' })),
+  draft: Type.Optional(DraftRefSchema),
 };
 export const ArticleCreateSchema = Type.Object(input, { additionalProperties: false });
 export const ArticleReplaceSchema = Type.Object({ ...input, version: Version }, { additionalProperties: false });

@@ -56,7 +56,21 @@
   gap: 0.9rem;
 }
 
+.changed-meanwhile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.changed-meanwhile p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
 .write-saved {
+  /* Nothing moves when the first save shows. */
+  min-height: 1lh;
   color: var(--success-text);
   font-size: 0.8rem;
 }

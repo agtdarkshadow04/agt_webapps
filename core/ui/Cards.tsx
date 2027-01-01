@@ -19,10 +19,12 @@ interface CardProps {
   /** The dates and names at the bottom. */
   facts: ReactNode;
   /** The excerpt, in a `<p>`, and what else belongs to it. */
-  children: ReactNode;
+  children?: ReactNode;
+  /** Buttons, below everything else. */
+  actions?: ReactNode;
 }
 
-export function Card({ title, href, onOpen, image, chips, facts, children }: CardProps) {
+export function Card({ title, href, onOpen, image, chips, facts, children, actions }: CardProps) {
   return (
     <li className="card">
       {image && <SafeImage key={image} className="card-image" src={image} fallbackAlt="" />}
@@ -30,6 +32,7 @@ export function Card({ title, href, onOpen, image, chips, facts, children }: Car
       {chips && <div className="chips">{chips}</div>}
       {children}
       <p className="card-facts">{facts}</p>
+      {actions && <div>{actions}</div>}
     </li>
   );
 }
