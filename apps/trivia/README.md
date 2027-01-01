@@ -1,0 +1,161 @@
+# AGT Galactic Trivia
+
+> **AI Disclosure:** This software was created using generative AI.
+
+The trivia game of the Alliance of Galactic Travellers: everyone can choose a category and play a quiz, with seven types of
+questions, and sees after each answer whether it was right and why.
+
+It runs completely locally with **Docker Compose**: a Fastify server with a SQLite database serves the public pages and
+an admin dashboard. There are no cloud services and no third-party CDNs. The server makes no outbound requests, except
+to AGT IAM while [AGT sign-in](#agt-sign-in) is on (off by default).
+
+## Installation
+
+Requirements: Docker with the Compose plugin. Installations run released versions, never `main`. Replace
+`trivia-vX.Y.Z` with one from the [releases page](https://github.com/agtdarkshadow04/agt_webapps/releases):
+
+```bash
+git clone https://github.com/agtdarkshadow04/agt_webapps.git
+cd agt_webapps
+git checkout trivia-vX.Y.Z
+cd apps/trivia
+```
+
+```bash
+cp config.example.yaml config.yaml
+cp .env.example .env
+```
+
+Set a temporary `AGT_TRIVIA_SETUP_PASSWORD` in `.env`, then start the app:
+
+```bash
+docker compose up -d --build
+```
+
+It is at `http://localhost:8082/`, over plain HTTP and on this host only. For other machines, put a TLS proxy in front:
+[`deploy/Caddyfile.example`](deploy/Caddyfile.example) is a complete Caddy configuration. Set `server.trustProxy` in
+`config.yaml` to the address the app sees the proxy connect from. Never expose the plain HTTP port itself.
+
+### Upgrading
+
+Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md), and download a backup. Coming from version 2, follow those notes.
+Otherwise, in this folder:
+
+```bash
+git fetch --tags
+git checkout trivia-vX.Y.Z
+docker compose up -d --build
+```
+
+### Going back
+
+An older version can't open the data of a newer one. Changes made since the upgrade are lost.
+
+1. Stop the app with `docker compose down`, and check out the tag you had. For version 2, the upgrade notes say how.
+2. Move the newer data aside. Nothing is deleted:
+
+   ```bash
+   docker compose run --build --rm --no-deps --entrypoint sh agt-trivia -c 'mkdir -p /app/data/rollback && mv /app/data/*.sqlite* /app/data/rollback/'
+   ```
+
+3. Set `AGT_TRIVIA_SETUP_PASSWORD` in `.env` again, and start the app with `docker compose up -d --build`.
+4. Create any Admin account at `/admin` and restore the backup from before the upgrade. It brings the real one back.
+5. Remove the setup password from `.env` and restart.
+
+## First run
+
+1. Open `/admin`, enter the setup password, and choose the Admin's username and a new password.
+2. Remove `AGT_TRIVIA_SETUP_PASSWORD` from `.env` and restart with `docker compose up -d`.
+
+## Playing
+
+A category is played as a short quiz, a long one, or with all its questions. `quiz.shortLength` and `quiz.longLength` say how
+many questions the first two have. The server checks each answer once the player locks it in, and only then sends what was right,
+with the question's explanation. An answer counts when it is right as a whole:
+
+| Type | What counts |
+| --- | --- |
+| Multiple choice, true or false | Every right choice, and no other |
+| Number | A number within the question's tolerance, with the decimal separator of the reader's language or a point |
+| Short answer, fill in the blank | One of the accepted answers. Case, accents, punctuation and a leading "the" or "a" do not matter, and a long answer may have a typo or two |
+| Put in order, match the pairs | Every item in its place |
+
+`/?category=<short name>` links to a category. The texts of questions and categories are in English.
+
+## Members
+
+Everyone plays. Members with an account sign in on the public site:
+
+| Role | What they can do |
+| --- | --- |
+| Player | Play |
+| Editor | Also write questions |
+| Moderator | Also review the questions of others, and manage the categories |
+
+The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
+
+### AGT sign-in
+
+Members can also sign in with their AGT account. Register the app with AGT IAM, set `AGT_TRIVIA_IAM_API_KEY` in `.env`
+and the `iam` section in `config.yaml`, and turn on **AGT sign-in** in the settings. `iam.roleMap` says which AGT IAM
+tier becomes which role.
+
+## Configuration
+
+[`config.example.yaml`](config.example.yaml) lists every key of `config.yaml` with its default. What `config.yaml` sets
+cannot be changed in the dashboard. Secrets are in `.env` only.
+
+## Backup and restore
+
+The dashboard's **Backup & restore** tab downloads everything (data, settings and images) as one ZIP file, and restores
+one. A backup holds password hashes: keep it private. Before every restore the app saves a backup of its own in
+`backups/` in the data directory. The server log and the audit log are not in a backup, and an image deleted now is still in older ones.
+`config.yaml` is in the backup for reading only: a restore never changes it.
+
+## Server log and audit log
+
+The dashboard shows what the server did (kept for 30 days) and who changed what (kept for a year). Both can be exported, and the
+settings change how long they are kept. The audit log has the names of accounts, but no passwords, texts, notes or IP addresses:
+instead of an address, it stores a code made from it with a secret key.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| The server does not start | `docker compose logs agt-trivia` names the reason, such as an unknown key in `config.yaml` |
+| The Admin's password is lost | Restore a backup whose password you know. Otherwise stop the app, run `DELETE FROM admin; DELETE FROM sessions;` in `agt-trivia.sqlite` with the `sqlite3` tool, and set the setup password again |
+| "Maintenance in progress" does not go away | A restore failed. In the same browser, restore the backup that the server log names, or put it back [by hand](#putting-a-backup-back-by-hand) |
+| The server does not start after a restore | The restore was interrupted. Put the backup that the log names back [by hand](#putting-a-backup-back-by-hand) |
+| A member can't sign in | Look in the **Members** tab whether they are active, and whether their account is a local or an AGT one |
+
+## Development
+
+See the [suite's README](../../README.md#development). In this folder:
+
+```bash
+npm run dev:server  # the server on 127.0.0.1:8082, with data in ./data/
+npm run dev         # the pages on :5173, with the API of :8082
+npm run check       # lint, tests and build
+npm run test:e2e    # browser tests
+```
+
+### Putting a backup back by hand
+
+Before a restore, the app saves its data as a backup in `backups/` in the data directory. With the name of that backup in place of
+`<file>`, this puts it back. Nothing is deleted: the data that was there moves to `broken/`.
+
+```bash
+docker compose down
+docker run --rm -v agt-trivia_agt-trivia-data:/data busybox sh -c 'cd /data && mkdir broken && mv agt-trivia.sqlite* uploads broken/; unzip backups/<file> -d restored && mkdir -p restored/uploads && mv restored/database.sqlite agt-trivia.sqlite && mv restored/uploads uploads && rm -r restored && chown -R 1000:1000 agt-trivia.sqlite uploads && rm restore-failed.json'
+docker compose up -d
+```
+
+## Credits
+
+The app bundles these fonts unmodified: **NMS Futura** by NMSCD ([SIL Open Font License 1.1](../../core/public/fonts/NMSFuturaProBook-OFL.txt)),
+**NMS Glyphs Mono**, © 2017 Hello Games & Stephan van der Feest ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/):
+only for non-commercial use), and **Twemoji Country Flags** by Twitter, Inc. and other contributors
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [packaging](../../core/public/fonts/TwemojiCountryFlags-LICENSE.md)). The AGT logo
+belongs to the Alliance of Galactic Travellers.
+
+Licensed under the [MIT License](LICENSE).

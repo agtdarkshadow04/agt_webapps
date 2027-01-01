@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { agtAccounts, agtSignIn } from '@agt/agt-sign-in/ui/agtAccount';
+import { resolveTimeZone } from '@agt/core/lib/displaySettings';
+import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
+import { formatTranslation } from '@agt/core/lib/translations';
+import { safeHttpUrl } from '@agt/core/lib/urls';
+import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { MemberAccount } from '@agt/core/ui/MemberAccount';
+import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
+import { NavLink } from '@agt/core/ui/NavLink';
+import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
+import { SignInPage } from '@agt/core/ui/SignInPage';
+import { SiteFrame } from '@agt/core/ui/SiteFrame';
+import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
+import { useDisplaySettings } from '@agt/core/ui/useDisplaySettings';
+import { useMemberSession } from '@agt/core/ui/useMemberSession';
+import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
+import { useView } from '@agt/core/ui/useView';
+import { CategoryPage } from './components/CategoryPage';
+import { HomePage } from './components/HomePage';
+import { roleAtLeast } from './lib/api';
+import type { PublicCategory, PublicSettings } from './lib/api';
+import { HOME, viewFromSearch, viewHref } from './lib/pages';
+import type { View } from './lib/pages';
+import { listCategories } from './lib/quizApi';
+import { settingsStore } from './lib/settings';
+import { getTranslations } from './translations';
+
+const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
+  ...defaultPublicSettings('AGT Galactic Trivia'), iam: { signIn: false }, quiz: { shortLength: 10, longLength: 30 },
+};
+
+/** The public site: the core's frame around the page that the address names. */
+function App() {
+  const [settings, setSettings] = useDisplaySettings(settingsStore);
+  const publicSettings = usePublicSettings(DEFAULT_PUBLIC_SETTINGS);
+  /** Undefined until the server has said who is signed in, null for a visitor. */
+  const [member, setMember] = useMemberSession();
+  const inProgress = useRef(false);
+  /** Where the player wanted to go during a quiz, until they have decided. */
+  const [leave, setLeave] = useState<(() => void) | null>(null);
+  const { view, visit, navigation } = useView<View>({
+    fromSearch: viewFromSearch, toHref: viewHref,
+    hold: (go) => {
+      if (inProgress.current) setLeave(() => go);
+      return inProgress.current;
+    },
+  });
+  const [showSettings, setShowSettings] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const [categories, setCategories] = useState<PublicCategory[] | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  /** Where a visitor wanted to go before signing in. */
+  const afterSignIn = useRef<View>(HOME);
+  const notices = usePageNotices();
+  const t = getTranslations(settings.locale);
+  const { locale } = settings;
+  const iamUrl = safeHttpUrl(publicSettings.iam.url ?? '');
+
+  useEffect(() => { document.title = publicSettings.siteTitle || t.productName; }, [publicSettings.siteTitle, t.productName]);
+
+  // Signed in already, such as after Back: there is nothing to do on the sign-in page.
+  useEffect(() => {
+    if (member && view.kind === 'login') navigation.replace(HOME);
+  }, [member, view, navigation]);
+
+  // Each visit of the categories looks for new questions.
+  const needsCategories = view.kind === 'home' || view.kind === 'category';
+  useEffect(() => {
+    if (!needsCategories) return undefined;
+    const controller = new AbortController();
+    listCategories(controller.signal).then((found) => {
+      setCategories(found);
+      setFailure(null);
+    })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setFailure(error); });
+    return () => controller.abort();
+  }, [needsCategories, visit]);
+
+  // A link names a category in any spelling, and one that cannot be played leads to the others.
+  const code = view.kind === 'category' ? view.shortName : null;
+  const category = code === null ? undefined : categories?.find(({ shortName }) => shortName.toLowerCase() === code.toLowerCase());
+  useEffect(() => {
+    if (code === null || !categories || inProgress.current) return;
+    if (!category?.questionCount) {
+      navigation.replace(HOME);
+      notices.show('info', formatTranslation(category ? t.emptyCategory : t.unknownCategory, { code }));
+    } else if (category.shortName !== code) navigation.replace({ kind: 'category', shortName: category.shortName });
+  }, [code, category, categories, navigation]);
+
+  /** The browser asks before it closes or reloads the page. */
+  const onInProgress = useCallback((now: boolean) => { inProgress.current = now; }, []);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => { if (inProgress.current) event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
+  const openHome = () => navigation.open(HOME);
+  const openSignIn = (then: View = HOME) => {
+    afterSignIn.current = then;
+    navigation.open({ kind: 'login' });
+  };
+  const toolbar = {
+    pinned: settings.pinToolbar === true,
+    onPin: (pinned: boolean) => setSettings(({ pinToolbar: _was, ...rest }) => (pinned ? { ...rest, pinToolbar: true } : rest)),
+  };
+
+  let account: HeaderAccount | undefined;
+  if (member) {
+    account = {
+      name: member.displayName, role: t[`role.${member.role}`],
+      dialog: { id: 'account-dialog', open: showAccount }, onOpen: () => setShowAccount(true),
+    };
+  } else if (member === null) {
+    account = { signInHref: viewHref({ kind: 'login' }), onSignIn: () => openSignIn(), current: view.kind === 'login' };
+  }
+
+  function page() {
+    const list = { t, locale, categories, failure, ...toolbar, onOpen: ({ shortName }: PublicCategory) => navigation.open({ kind: 'category', shortName }) };
+    switch (view.kind) {
+      case 'home': return <HomePage {...list} q={view.q} onSearch={(q) => navigation.open({ kind: 'home', q })} />;
+      case 'category':
+        if (failure !== null && !category) return <HomePage {...list} q="" onSearch={openHome} />;
+        if (!category) return <p className="loading-note" role="status">{t.loading}</p>;
+        return <CategoryPage key={visit} t={t} locale={locale} category={category} settings={publicSettings} onHome={openHome} onInProgress={onInProgress} />;
+      case 'login':
+        return (
+          <SignInPage t={t} productName={t.productName} rememberMe={publicSettings.rememberMe.enabled}
+            otherAccounts={publicSettings.iam.signIn ? [agtSignIn(t, iamUrl)] : []}
+            onSignedIn={(signedIn) => {
+              setMember(signedIn);
+              navigation.open(afterSignIn.current);
+              afterSignIn.current = HOME;
+              notices.show('success', formatTranslation(t.signedInAs, { name: signedIn.displayName }));
+            }} />
+        );
+      default:
+    }
+    if (member === undefined) return <p className="loading-note" role="status">{t.loading}</p>;
+    if (member === null) {
+      return (
+        <section className="state-panel" aria-labelledby="members-only">
+          <h1 id="members-only">{t.membersOnly}</h1>
+          <p>{t.signInForImages}</p>
+          <p><NavLink className="back-link" href={viewHref({ kind: 'login' })} onNavigate={() => openSignIn(view)}>{t.signIn}</NavLink></p>
+        </section>
+      );
+    }
+    return (
+      <MyImagesPage t={t} locale={locale} offsetMinutes={resolveTimeZone(settings.timeZone).offsetMinutes}
+        useLabel={({ targetType }) => (targetType === 'category' ? t.categoryCover : t.question)} />
+    );
+  }
+
+  return (
+    <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
+      supportUrl={safeHttpUrl(publicSettings.supportUrl)}
+      settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
+      dialogs={(
+        <>
+          <MemberAccount t={t} id="account-dialog" member={member} open={showAccount} onClose={() => setShowAccount(false)} onMember={setMember}
+            roleName={({ role }) => t[`role.${role}`]} securityLevels={false} otherAccounts={agtAccounts(t, iamUrl)}>
+            {publicSettings.uploads.membersManage && member && roleAtLeast(member.role, 'Editor') && (
+              <NavLink href={viewHref({ kind: 'images' })} onNavigate={() => { setShowAccount(false); navigation.open({ kind: 'images' }); }}>{t.myImages}</NavLink>
+            )}
+          </MemberAccount>
+          {leave && (
+            <ConfirmDialog title={t.leaveQuizTitle} text={t.leaveQuizText} confirmLabel={t.leaveQuiz} cancelLabel={t.keepPlaying} onCancel={() => setLeave(null)}
+              onConfirm={() => {
+                setLeave(null);
+                inProgress.current = false;
+                leave();
+              }} />
+          )}
+          {showSettings && (
+            <SettingsDialog t={t} productName={t.productName} store={settingsStore} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />
+          )}
+        </>
+      )}>
+      {page()}
+    </SiteFrame>
+  );
+}
+
+export default App;

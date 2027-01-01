@@ -8,6 +8,11 @@ interface ViewOptions<View> {
   toHref: (view: View) => string;
   /** The reader leaves the view, before the next one shows: closes what belongs to it, such as an open dialog. */
   onLeave?: () => void;
+  /**
+   * Asked before another page shows, by a link, Back or Forward. `true` keeps the reader where they are, such as while
+   * the app asks whether to give up what they are doing; `leave` then goes on.
+   */
+  hold?: (leave: () => void) => boolean;
 }
 
 export interface ViewNavigation<View> {
@@ -33,6 +38,8 @@ export function useView<View>(options: ViewOptions<View>) {
   latest.current = options;
   const visit = useRef(0);
   const address = useRef(currentAddress());
+  /** The reader has agreed to go back. */
+  const leaving = useRef(false);
 
   const navigation = useMemo<ViewNavigation<View> & { follow: () => void }>(() => {
     const enter = (view: View) => {
@@ -45,11 +52,14 @@ export function useView<View>(options: ViewOptions<View>) {
       window.history[change](null, '', latest.current.toHref(view));
       address.current = currentAddress();
     };
+    const open = (view: View) => {
+      setAddress('pushState', view);
+      enter(view);
+      window.scrollTo(0, 0);
+    };
     return {
       open: (view) => {
-        setAddress('pushState', view);
-        enter(view);
-        window.scrollTo(0, 0);
+        if (!latest.current.hold?.(() => open(view))) open(view);
       },
       replace: (view) => {
         setAddress('replaceState', view);
@@ -59,6 +69,11 @@ export function useView<View>(options: ViewOptions<View>) {
       follow: () => {
         // A link within the page, such as a heading or a footnote, only changes the fragment: the page stays as it is.
         const same = address.current === currentAddress();
+        if (!same && !leaving.current && latest.current.hold?.(() => { leaving.current = true; window.history.back(); })) {
+          window.history.pushState(null, '', address.current);
+          return;
+        }
+        leaving.current = false;
         address.current = currentAddress();
         if (!same) enter(latest.current.fromSearch(window.location.search));
       },

@@ -1,0 +1,47 @@
+# Moving Galactic Trivia into the suite
+
+What [AGT Galactic Trivia](https://github.com/agtdarkshadow04/agt_trivia) does, with the unreleased 3.0.0 and its ranked seasons,
+and whether it is here yet. The current app keeps running, untouched, until the maintainer switches. This file goes away with the
+last step.
+
+## Steps
+
+| Step | What it brings | State |
+| --- | --- | --- |
+| 1 | Categories, practice quizzes with every type of question, accounts, and the upgrade of the data | Done |
+| 2 | The home page, the Daily Challenge with streaks, the score history | |
+| 3 | Ranked mode with its board, seasons and Hall of Fame | |
+| 4 | Writing and reviewing questions, reports, managing categories | |
+| 5 | The dashboard's settings for ranked, daily and seasons, and the sheet import | |
+| 6 | Comparing old and new on a copy of the data, then the first beta | |
+
+## What it does today
+
+| Feature | Details | Here |
+| --- | --- | --- |
+| Categories | Cards with a cover and the number of questions, and a search | Yes. The search is in the address too |
+| Practice quizzes | Short, long or all questions, with images, explanations, keyboard shortcuts, the result with its rank, sharing and the review of the answers | Yes |
+| Types of questions | Multiple choice, true or false, number, short answer, fill in the blank, put in order, match the pairs | Yes |
+| Category links | `?category=` with the short name | Yes |
+| Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Step 2. `/` has the categories until then |
+| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Step 2. The data is kept |
+| My scores | Saved results, numbers for each category, clearing them | Step 2. The data is kept |
+| Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Step 3. The data is kept |
+| Writing questions | Drafts, review, notes, images, a preview | Step 4. Every question is kept with its status |
+| Reports | Members report a question, and Moderators resolve it | Step 4. The data is kept |
+| Managing categories | Create, change, cover, move the questions, feature, delete | Step 4 |
+| Members | Players, Editors and Moderators, with local and AGT accounts | Yes, with Remember me and signing out everywhere. The last sign-in is not shown |
+| Dashboard | Members, Settings, Import, Server log, Audit log, Backup & restore, Account | All but the settings of ranked and daily and the import (step 5) |
+
+## What changes on purpose
+
+- The header has Ranked, My scores and writing a question. Reviewing becomes a filter of the questions, and the Moderators' tools
+  become dialogs.
+- Each question gets a page of its own for writing and reviewing, with the history of its decisions.
+- Images belong to the members who upload them, as in every app, and one that nothing uses is deleted after a day.
+- Members' display names have at most 42 characters and are unique, as in every AGT app. The upgrade shortens and numbers names
+  where it must.
+- The installation without Docker is gone. The names of the variables, the service and the files are those of every AGT app, so the
+  data comes in with a backup.
+- The sheet import moves in, and goes once the sheet's questions are in the app
+  ([#63](https://github.com/agtdarkshadow04/agt_webapps/issues/63)).

@@ -1,0 +1,101 @@
+/** The shapes of the app's requests and answers. An answer holds only the fields its schema names. */
+import { Type } from '@sinclair/typebox';
+import type { TProperties } from '@sinclair/typebox';
+import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
+import { Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
+import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
+import { QUESTION_TYPES } from '../src/lib/questionTypes';
+import type { QuestionType } from '../src/lib/questionTypes';
+
+export const { errorResponses } = errorSchemas({ errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
+
+const object = <T extends TProperties>(properties: T, description?: string) =>
+  Type.Object(properties, { additionalProperties: false, ...(description && { description }) });
+
+/** What the app adds to the public settings. */
+export const PUBLIC_SETTINGS = {
+  iam: PublicAgtSignInSchema,
+  quiz: object({ shortLength: Type.Integer(), longLength: Type.Integer() }, 'How many questions a short and a long quiz have.'),
+};
+
+const ImageSchema = Nullable(object({ url: Type.String({ description: 'On this site.' }), alt: Type.String({ description: 'What it shows, for players who cannot see it.' }) }));
+
+export const CategorySchema = object({
+  id: Uuid,
+  shortName: Type.String({ description: 'Letters, digits and `-`, as in the address of its page, `?category=`.' }),
+  name: Type.String(),
+  description: Type.String(),
+  priority: Type.Integer({ description: 'Lower comes first, then by name.' }),
+  questionCount: Type.Integer({ description: 'Approved questions: what a quiz can draw from.' }),
+  cover: ImageSchema,
+});
+export const CategoryListSchema = Type.Object({
+  items: Type.Array(CategorySchema),
+  nextCursor: Type.Null({ description: 'There is always one page.' }),
+});
+export const CategoryParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
+
+const QuizLengthSchema = Type.Union([Type.Literal('short'), Type.Literal('long'), Type.Literal('all')], {
+  description: 'As many questions as the settings say for a `short` or `long` quiz, or `all`.',
+});
+export const QuizQuery = object({ length: QuizLengthSchema });
+
+const QuestionTypeSchema = Type.Unsafe<QuestionType>(Type.Union(QUESTION_TYPES.map((type) => Type.Literal(type))));
+const ItemRef = object({ id: Uuid, text: Type.String() });
+const PairIds = (description: string) => object({ leftId: Type.String({ maxLength: 64 }), rightId: Type.String({ maxLength: 64 }) }, description);
+
+/** A player's answer, whatever the question's type: only the field of its type counts, and a missing one is wrong. */
+const playerAnswerFields = {
+  choiceIds: Type.Optional(Type.Array(Type.String({ maxLength: 64 }), { maxItems: 4, description: '`choice` and `true_false`: the chosen answers.' })),
+  number: Type.Optional(Type.Number({ description: '`numeric`: the number typed.' })),
+  text: Type.Optional(Type.String({ maxLength: 800, description: '`short_answer` and `fill_blank`: the answer typed.' })),
+  order: Type.Optional(Type.Array(Type.String({ maxLength: 64 }), { maxItems: 10, description: '`ordering`: every item ID, in the player\'s order.' })),
+  pairs: Type.Optional(Type.Array(PairIds('A left-hand item and the right-hand item the player matched it with.'), { maxItems: 10, description: '`matching`.' })),
+};
+
+/** The correct answer of any type, once the player has answered; fields of other types are empty. */
+const correctAnswerFields = {
+  correctChoiceIds: Type.Array(Uuid, { description: '`choice` and `true_false`: the correct answers.' }),
+  correctOrder: Type.Array(Uuid, { description: '`ordering`: the item IDs in the right order.' }),
+  correctPairs: Type.Array(object({ leftId: Uuid, rightId: Uuid }), { description: '`matching`: each left-hand item with its right-hand one.' }),
+  correctNumber: Nullable(Type.Number({ description: '`numeric`: the answer.' })),
+  tolerance: Nullable(Type.Number({ description: '`numeric`: how far from `correctNumber` an answer still counts.' })),
+  acceptedAnswers: Type.Array(Type.String(), { description: '`short_answer` and `fill_blank`: the answers that count.' }),
+};
+
+export const QuestionSchema = object({
+  id: Uuid,
+  type: QuestionTypeSchema,
+  prompt: Type.String(),
+  choices: Type.Array(ItemRef, { description: 'Choices in random order; True and False; items to put in order, never already in the right one; or the left-hand items to match. Empty for typed answers.' }),
+  matches: Type.Array(ItemRef, { description: '`matching`: the right-hand items in random order.' }),
+  unit: Type.String({ description: '`numeric`: the unit, or empty.' }),
+  multiAnswer: Type.Boolean({ description: 'Whether more than one choice is correct.' }),
+  image: ImageSchema,
+  authorCredit: Nullable(Type.String({ description: 'Who submitted it.' })),
+}, 'An approved question, without its answer.');
+
+export const QuizSchema = object({
+  category: CategorySchema,
+  length: QuizLengthSchema,
+  questions: Type.Array(QuestionSchema),
+  attempt: object({
+    id: Uuid,
+    token: Type.String({ description: 'Signed by the server; `checkQuizAnswer` needs it.' }),
+    expiresAt: Timestamp,
+  }),
+});
+
+export const AnswerCheckBody = object({
+  attemptToken: Type.String({ maxLength: 1024, description: 'The `attempt.token` of the quiz being played.' }),
+  questionId: Type.String({ maxLength: 64, description: 'A question of that quiz.' }),
+  answer: object(playerAnswerFields, 'The player\'s answer, in the field of the question\'s type; a missing or empty one counts as wrong. Another type\'s field, or a choice the question does not have or given twice, is `400 validation_failed`.'),
+});
+
+export const AnswerCheckSchema = object({
+  questionId: Uuid,
+  correct: Type.Boolean({ description: 'Whether the answer was right.' }),
+  ...correctAnswerFields,
+  explanation: Type.String({ description: 'The "Did you know?" explanation, Markdown as written; empty for none. Only here, once the answer is checked, never in the quiz draw or a ranked run.' }),
+  sourceUrl: Type.String({ description: 'An `http:` or `https:` link to the explanation\'s source; empty for none.' }),
+}, 'One practice answer checked on the server. Nothing is stored.');

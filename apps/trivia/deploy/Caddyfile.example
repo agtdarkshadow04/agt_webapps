@@ -1,0 +1,13 @@
+# Example Caddy configuration: HTTPS in front of AGT Galactic Trivia.
+# Caddy obtains and renews the TLS certificate automatically.
+#
+# Replace trivia.example.org with your domain, then in config.yaml set
+# server.trustProxy to the address the app sees Caddy connect from:
+#   server:
+#     trustProxy: 172.16.0.0/12  # the Docker network's gateway or Caddy's container address/CIDR
+# The defaults already keep the app reachable from this host only (the port
+# is published on 127.0.0.1), which suits Caddy on the same host. Keep session.secureCookie: auto so the admin cookie is Secure.
+
+trivia.example.org {
+	reverse_proxy 127.0.0.1:8082
+}
