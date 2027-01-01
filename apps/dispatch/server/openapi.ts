@@ -9,6 +9,7 @@ export const API_DESCRIPTION: ApiDescription = {
     { name: 'public', description: 'Anonymous reads.' },
     { name: 'articles', description: 'Reading articles, each at or below the reader\'s security level, and categories.' },
     { name: 'writing', description: 'Writing and review: drafts, the review queue, approval, proposed edits, deletion (members and the Admin).' },
+    { name: 'drafts', description: 'A member\'s own changes of an article that they have not saved yet. Nobody else sees them.' },
     { name: 'images', description: 'Uploaded images: the Admin\'s Images tab and members\' own images (spec §7.4).' },
     { name: 'auth', description: 'First-run setup, admin sign-in, and members\' sign-in, session and password.' },
     { name: 'discord', description: 'Discord announcements and staff messages: the Admin\'s Discord tab (spec §10.9).' },

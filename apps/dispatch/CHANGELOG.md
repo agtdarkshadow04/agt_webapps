@@ -13,11 +13,15 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 - The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
   `docker compose up -d --build` still builds it.
+- **Private drafts.** What somebody changes in an article that others already have, such as an Editor in a published one, saves itself as
+  they type, and nobody else sees it until **Save**. **My drafts** in the header lists them, and **Discard the draft** throws one away.
+  Backups have them too.
+- When somebody else changed an article meanwhile, the editor shows what differs before one version replaces the other.
 
 ### Fixed
 
-- Leaving the editor no longer loses what was typed last. A draft saves itself on the way out, by a link, Back or **Close**. Any other
-  article asks first, and so does the browser before the page is closed or loaded again.
+- Leaving the editor no longer loses what was typed last. It is saved on the way out, by a link, Back or **Close**, and the page asks only
+  if that fails. The browser asks before the page is closed or loaded again while something is not saved yet.
 
 ## [2.0.0-beta.4] - 2027-01-01
 

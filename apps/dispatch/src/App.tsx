@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolveTimeZone } from '@agt/core/lib/displaySettings';
 import { Dialog } from '@agt/core/ui/Dialog';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { ChartIcon, PenIcon, TagIcon, UndoIcon, UploadIcon } from '@agt/core/ui/Icons';
+import { ChartIcon, DocumentIcon, PenIcon, TagIcon, UndoIcon, UploadIcon } from '@agt/core/ui/Icons';
 import { NavLink } from '@agt/core/ui/NavLink';
 import type { FooterEntry } from '@agt/core/ui/SiteFooter';
 import { SettingsDialog } from '@agt/core/ui/SettingsDialog';
@@ -34,6 +34,8 @@ import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { SignInPage } from '@agt/core/ui/SignInPage';
 import { useMemberSession } from '@agt/core/ui/useMemberSession';
 import { agtAccounts, agtSignIn } from '@agt/agt-sign-in/ui/agtAccount';
+import { DraftsPage } from '@agt/core/ui/DraftsPage';
+import { useDraftCount } from '@agt/core/ui/useDraftCount';
 import { useDisplaySettings } from '@agt/core/ui/useDisplaySettings';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
@@ -124,10 +126,11 @@ function App() {
   const readerKey = member ? `${member.id}:${member.securityLevel}` : member === null ? 'visitor' : 'pending';
   const onLoginPage = view.kind === 'page' && view.page === 'login';
   const writer = canWrite(member);
+  const drafts = useDraftCount(writer && member ? member.id : null, visit);
   const iamUrl = linkOrNull(publicSettings.iam.url ?? '');
   const offsetMinutes = resolveTimeZone(settings.timeZone).offsetMinutes;
   const countLabel = (label: string, count: number | null | undefined) => (count ? formatTranslation(translations.countedLink, { label, count }) : label);
-  const writingPage = view.kind === 'write' || (view.kind === 'page' && view.page === 'images');
+  const writingPage = view.kind === 'write' || (view.kind === 'page' && (view.page === 'images' || view.page === 'drafts'));
   // The header dialogs (#55, plan §15.2). A former page's link (`?page=categories`, `stats`) opens its dialog over the
   // front page while the address keeps it; closing it goes to `/`.
   const chief = member ? roleAtLeast(member.role, 'Chief Editor') : false;
@@ -144,6 +147,8 @@ function App() {
   // filtered to Author: Me and Changes requested.
   const sentBack = writer ? counts?.changesRequested ?? 0 : 0;
   const sentBackView: View = { kind: 'search', filters: { ...emptyFilters(), author: 'me', status: 'changes_requested' } };
+  /** The member's articles that are still drafts: the page of the private drafts leads there. */
+  const ownDraftsView: View = { kind: 'search', filters: { ...emptyFilters(), author: 'me', status: 'draft' } };
   const sentBackLabel = countLabel(translations.changesRequestedLink, sentBack);
   // A visitor whose address asks for members' articles (a Status or Author filter, as the former review and My articles
   // links and Discord's staff messages carry) or for Categories is asked to sign in, not shown the front page.
@@ -185,6 +190,10 @@ function App() {
       {writer && (
         <HeaderButton icon={<UploadIcon />} label={translations.importArticles} dialog={{ id: 'import-dialog', open: showImport }}
           onClick={() => setShowImport(true)} />
+      )}
+      {(drafts.count > 0 || (view.kind === 'page' && view.page === 'drafts')) && (
+        <HeaderButton icon={<DocumentIcon />} label={translations.myDrafts} count={drafts.count} href={pageHref('drafts')}
+          onNavigate={() => openPage('drafts')} current={view.kind === 'page' && view.page === 'drafts'} />
       )}
       {sentBack > 0 && (
         <HeaderButton icon={<UndoIcon />} label={sentBackLabel} count={sentBack} href={viewHref(sentBackView)}
@@ -302,6 +311,7 @@ function App() {
             if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id });
           }}
           onChanged={refreshCounts}
+          onDrafts={drafts.recount}
           onDone={(message) => { navigate({ kind: 'search', filters: { ...emptyFilters(), author: 'me' } }); notices.show('success', message); }}
           maxImageBytes={publicSettings.uploads.maxImageBytes}
           toolbarPinned={settings.pinToolbar === true}
@@ -312,6 +322,11 @@ function App() {
             else openSearch(article?.author.id === member.id ? { ...emptyFilters(), author: 'me' } : emptyFilters());
           }}
         />
+      ) : view.kind === 'page' && view.page === 'drafts' ? (
+        <DraftsPage key={visit} t={translations} locale={settings.locale} offsetMinutes={offsetMinutes} onChanged={drafts.recount}
+          href={({ target }) => writeHref(target && target.id)} onOpen={({ target }) => openWrite(target && target.id)}>
+          <p><NavLink href={viewHref(ownDraftsView)} onNavigate={() => navigate(ownDraftsView)}>{translations.notSubmittedYet}</NavLink></p>
+        </DraftsPage>
       ) : view.kind === 'page' && view.page === 'images' && listProps ? (
         <MyImagesPage t={translations} locale={settings.locale} offsetMinutes={offsetMinutes}
           useLabel={(use) => imageUseLabel(use, translations)} />

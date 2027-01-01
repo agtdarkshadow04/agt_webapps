@@ -60,6 +60,11 @@ change with them.
 - Editors edit a published article directly, unless a submitted edit waits for a decision (`409 revision_open`). A
   Reporter's edit is a proposal: a draft that only they know about, until they submit it. A draft never keeps an Editor
   from editing.
+- What saves itself goes straight into the article while nobody else has it: a new article, one in the status `draft`, and a
+  proposed edit that was not submitted (`isOwnDraft()` in `src/lib/articleForm.ts`). Every other change waits for **Save** as
+  a private draft of the core (`server/drafts.ts`), which the write ends in the same transaction. One member has both only
+  after taking an article back to a draft with a private draft left: then that one is saved or discarded first.
+- A private draft stays while its article can be restored, and goes with it for good.
 - Raising an article above level 0 also cancels its announcement and unpins it, in the same write.
 - Once approved, an article is deleted only by a Chief Editor or the Admin; its author can ask for it. It can be restored
   for 30 days.

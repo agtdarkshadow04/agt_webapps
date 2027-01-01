@@ -21,6 +21,7 @@ import { APP_NAME, DISCORD_WEBHOOKS, loadConfig } from './config';
 import type { AppContext } from './context';
 import { DISCORD_MESSAGES } from './discord';
 import { discoveryRoutes } from './discoveryRoutes';
+import { DRAFTS } from './drafts';
 import { EMBED_PATH, embedRoutes } from './embed';
 import { IMAGES } from './images';
 import { API_DESCRIPTION } from './openapi';
@@ -57,6 +58,7 @@ export const DISPATCH: AppDefinition<AppContext> & AppStartup<AppContext> = {
   // Reader < Reporter < Editor < Chief Editor (docs/PLAN.md §3). What a member reads depends only on their level (MEM-2).
   members: { roles: MEMBER_ROLES, securityLevels: true, signInMethods: [agtSignInMethod()] },
   images: IMAGES,
+  drafts: DRAFTS,
   embedPages: (context) => [{ path: EMBED_PATH, file: 'embed.html', allowedOrigins: context.config.embed.allowedOrigins }],
   publicSettings: {
     schema: PUBLIC_SETTINGS,

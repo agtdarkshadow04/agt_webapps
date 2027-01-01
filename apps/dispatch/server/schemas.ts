@@ -10,6 +10,7 @@
  */
 import { Type } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
+import { DraftRefSchema } from '@agt/core/server/drafts';
 import { Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 
@@ -454,11 +455,29 @@ const articleFields = {
 
 export const ArticleCreateSchema = Type.Object(articleFields, { additionalProperties: false });
 
+/** What a member has changed and not saved yet: the form of the write page (`ArticleForm` in `src/lib/articleForm.ts`). */
+export const DraftContentSchema = Type.Object({
+  title: Type.String({ maxLength: 1024 }),
+  summary: Type.String({ maxLength: 4096 }),
+  body: Type.String({ maxLength: 400_000 }),
+  releaseDate: Type.String({ maxLength: 64 }),
+  location: Type.String({ maxLength: 2048 }),
+  categoryId: Type.String({ maxLength: 64 }),
+  civilizationId: Type.String({ maxLength: 64, description: 'Empty for none.' }),
+  suggestedLevel: Type.Integer({ minimum: 0, maximum: 5 }),
+  coverUpload: Type.String({ maxLength: 128, description: 'The address of an upload, or empty.' }),
+  coverUrl: Type.String({ maxLength: 8192 }),
+  coverAlt: Type.String({ maxLength: 2048 }),
+  securityLevel: Type.Integer({ minimum: 0, maximum: 5 }),
+  announce: Type.Boolean(),
+}, { additionalProperties: false });
+
 export const ArticleReplaceSchema = Type.Object({
   ...articleFields,
   securityLevel: Type.Optional(Type.Integer({ minimum: 0, maximum: 5, description: 'Approved articles only (Editors): at most the caller\'s own level.' })),
   announce: Type.Optional(Type.Boolean({ description: 'Approved articles only (Editors): Announce on Discord, level 0 only.' })),
   version: Version,
+  draft: Type.Optional(DraftRefSchema),
 }, { additionalProperties: false });
 
 export const ArticleVersionSchema = Type.Object({ version: Version }, { additionalProperties: false });
@@ -482,6 +501,7 @@ export const RevisionProposeSchema = Type.Object({
   summary: Type.Optional(Type.String({ maxLength: 4096 })),
   body: Type.Optional(Type.String({ maxLength: 400_000 })),
   location: Type.Optional(Type.String({ maxLength: 2048 })),
+  draft: Type.Optional(DraftRefSchema),
 }, { additionalProperties: false });
 
 export const RevisionActionSchema = Type.Object({

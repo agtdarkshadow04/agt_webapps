@@ -4,6 +4,7 @@
  */
 import type { ArticleCounts, ArticleStatus, ManagedArticle, ManagedArticlePage, RevisionContent } from './articles';
 import { apiDownload, apiRequest } from '@agt/core/lib/client';
+import type { DraftRef } from '@agt/core/lib/drafts';
 import type { ListSort } from './articleSort';
 import { statusesOf } from './articleList';
 import type { ListFilters } from './articleList';
@@ -93,8 +94,9 @@ export const findSimilarArticles = (title: string, releaseDate: string, signal?:
 export const createArticle = (fields: ArticleFields) =>
   apiRequest<Result>('/api/member/articles', { method: 'POST', json: fields });
 
-export const updateArticle = (article: ManagedArticle, fields: ArticleFields & Partial<ApprovedFields>) =>
-  apiRequest<Result>(path(article.id), { method: 'PUT', json: { ...fields, version: article.version } });
+/** Replaces an article. The private draft that the form comes from ends with it. */
+export const updateArticle = (article: ManagedArticle, fields: ArticleFields & Partial<ApprovedFields>, draft?: DraftRef) =>
+  apiRequest<Result>(path(article.id), { method: 'PUT', json: { ...fields, version: article.version, draft } });
 
 /** Deletes one's own unapproved article for good (plan §4). */
 export const discardArticle = (article: ManagedArticle) =>
@@ -125,10 +127,10 @@ export const transitionArticle = (article: ManagedArticle, action: ArticleTransi
 export const approveArticle = (article: ManagedArticle, approval: Approval) => approveAt('/api/member/articles', article, approval);
 
 /** Saves one's proposed edit of one's own published article. */
-export const saveRevision = (article: ManagedArticle, content: RevisionContent) =>
+export const saveRevision = (article: ManagedArticle, content: RevisionContent, draft?: DraftRef) =>
   apiRequest<Result>(path(article.id, '/revision'), {
     method: 'PUT',
-    json: { ...content, version: article.version, ...(article.revision ? { revisionVersion: article.revision.version } : {}) },
+    json: { ...content, version: article.version, ...(article.revision ? { revisionVersion: article.revision.version } : {}), draft },
   });
 
 export type RevisionAction = 'submit' | 'accept' | 'request-changes' | 'reject' | 'withdraw';

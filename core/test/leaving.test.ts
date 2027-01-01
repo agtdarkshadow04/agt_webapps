@@ -28,4 +28,11 @@ describe('leaving a page', () => {
     assert.equal(isHeld(() => undefined), true);
     releaseNext();
   });
+
+  it('asks every part of the page that may have something to lose', () => {
+    const releases = [holdPage(() => true), holdPage(() => false)];
+    assert.equal(isHeld(() => undefined), true);
+    for (const release of releases) release();
+    assert.equal(isHeld(() => undefined), false);
+  });
 });

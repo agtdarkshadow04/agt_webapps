@@ -1,6 +1,7 @@
 /** All SQL of the main database but the core's (SRV-4), parameterized. Every function that writes calls `assertDataWrite()` (BAK-8). */
 import { randomUUID } from 'node:crypto';
 import type { SecurityLevel } from '@agt/core/lib/members';
+import { deleteDraftsOf } from '@agt/core/server/repository/drafts';
 import type { SortedPosition } from '@agt/core/server/cursor';
 import { articleSummary } from '../src/lib/articles';
 import type {
@@ -938,6 +939,7 @@ export function deleteArticlePermanently(db: Db, id: string, version: number | n
     if (deleted) {
       db.prepare('DELETE FROM articles_fts WHERE article_id = ?').run(id);
       deleteDiscordMessages(db, id);
+      deleteDraftsOf(db, id);
       // The uploads that only this article used become unused (UPL-2).
       recordImageUses(db, { targetType: 'article', targetId: id }, []);
       for (const revision of revisions) recordImageUses(db, { targetType: 'revision', targetId: revision.id }, []);

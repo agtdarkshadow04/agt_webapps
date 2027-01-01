@@ -442,7 +442,7 @@ A visitor who follows a link to members' articles (a review link from Discord, s
   its tooltip: **Contents** (a list of the text's headings that leads to each), **Undo** and **Redo**, headings, bold,
   italic, links, lists and **Insert image**; **More** has numbered and check lists, quotes, code, tables, **Insert button**
   and the Markdown guide. On the right are **Preview**, the pin that keeps the bar in view, **Close the editor** and **Save**.
-  Leaving the page in any way saves a draft, and asks first when something else is not saved. The preview beside the text shows it as readers will see it. In a narrower window
+  Leaving the page in any way saves what you wrote, as a draft. The preview beside the text shows it as readers will see it. In a narrower window
   either the contents or the preview is beside the text; on phones the text and its preview take turns.
 - **Buttons:** **Insert button** (in **More**) puts a link styled as a button into the text, at the caret:
   its text, an absolute `http:` or `https:` address, a style, **Primary** (filled), **Secondary** (outlined) or
@@ -468,6 +468,10 @@ A visitor who follows a link to members' articles (a review link from Discord, s
   article in place until the proposed edit is accepted or rejected, or its Reporter withdraws it; sending it back
   leaves it open. Editors unpublish an article and publish it again (it is never announced twice); Chief Editors pin
   one featured article to the top of the front page.
+- **My drafts:** what you change in an article that others already have, such as an Editor in a published one, goes live only with
+  **Save**. Until then it saves itself as a private draft that nobody else sees, not even the Admin. **My drafts** in the
+  header lists them while you have any, and **Discard the draft** throws one away. If somebody else changed the article
+  meanwhile, the page shows what differs before your version replaces theirs. Deleting a member deletes their private drafts.
 - **Deleting:** once an article has been approved, only Chief Editors and the Admin delete it; its author may request
   deletion, with a reason. A deleted article disappears for everyone at once and can be restored from **Deleted** for
   30 days, after which it is removed for good, with its history.
