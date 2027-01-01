@@ -62,6 +62,32 @@ An older version can't open the data of a newer one. Changes made since the upgr
 4. Create any Admin account at `/admin` and restore the backup from before the upgrade. It brings the real one back.
 5. Remove the setup password from `.env` and restart.
 
+### A trial beside the live site
+
+The trial has its own port, data and image, so the live site keeps running and is not touched. It needs Docker Compose 2.24 or
+newer.
+
+1. Download a backup from the live site. Clone this repository as in [Installation](#installation), and make the two files with
+   `cp`.
+2. In `.env`, set only `AGT_TRIVIA_SETUP_PASSWORD`. Without the API key, the trial does not contact AGT IAM, and AGT members
+   cannot sign in to it.
+3. In the `apps/trivia` folder, start it:
+
+   ```bash
+   docker compose -p trivia-trial -f docker-compose.yml -f trial.yml up -d --build
+   ```
+
+4. Open `http://localhost:8182/admin` in a **private window**. A normal one could sign you out of the live site if that runs on
+   the same computer. Create any Admin account, restore the backup in **Backup & restore**, and sign in with the Admin account
+   of the live site.
+5. Go through [the comparison](docs/move.md#the-comparison).
+6. For the next beta, download a backup of the trial, check out the new tag and repeat step 3: the data stays.
+7. When you are done, delete the trial with its data:
+
+   ```bash
+   docker compose -p trivia-trial -f docker-compose.yml -f trial.yml down -v
+   ```
+
 ## First run
 
 1. Open `/admin`, enter the setup password, and choose the Admin's username and a new password.
