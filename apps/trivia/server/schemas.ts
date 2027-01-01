@@ -2,7 +2,7 @@
 import { Type } from '@sinclair/typebox';
 import type { TProperties } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
-import { Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
+import { NoticeSchema, Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 import { QUESTION_TYPES } from '../src/lib/questionTypes';
 import type { QuestionType } from '../src/lib/questionTypes';
@@ -99,3 +99,90 @@ export const AnswerCheckSchema = object({
   explanation: Type.String({ description: 'The "Did you know?" explanation, Markdown as written; empty for none. Only here, once the answer is checked, never in the quiz draw or a ranked run.' }),
   sourceUrl: Type.String({ description: 'An `http:` or `https:` link to the explanation\'s source; empty for none.' }),
 }, 'One practice answer checked on the server. Nothing is stored.');
+
+const Percent = Type.Integer({ minimum: 0, maximum: 100, description: 'Rounded; 100 only for a perfect score, and 0 only for none right.' });
+const DailyDay = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'The day in UTC.' });
+const CategoryRef = { shortName: Type.String(), name: Type.String() };
+
+const DailyStreakSchema = object({
+  current: Type.Integer({ description: 'Up to today, or up to yesterday while the challenge of today can still be finished.' }),
+  best: Type.Integer({ description: 'The longest ever.' }),
+}, 'Days in a row on which the member finished the challenge.');
+
+const DailyAttemptSchema = object({
+  finished: Type.Boolean(),
+  answers: Type.Array(object({
+    status: Type.Union([Type.Literal('pending'), Type.Literal('answered'), Type.Literal('left_out')], { description: '`left_out`: withdrawn before the member answered it.' }),
+    correct: Type.Boolean({ description: 'False until it is answered.' }),
+  }), { description: 'The questions of the attempt in order. The answers given are not kept.' }),
+});
+const DailyProgress = {
+  attempt: Nullable(DailyAttemptSchema),
+  streak: Nullable(DailyStreakSchema),
+};
+
+export const DailySchema = object({
+  day: DailyDay,
+  nextDayAt: Timestamp,
+  questions: Type.Array(object({ ...QuestionSchema.properties, category: object(CategoryRef) })),
+  ...DailyProgress,
+}, '`attempt` is null before the first answer, and both it and `streak` for a visitor.');
+
+export const DailyAnswerBody = object({ day: DailyDay, questionId: Type.String({ maxLength: 64 }), answer: AnswerCheckBody.properties.answer });
+export const DailyAnswerResultSchema = object({ check: AnswerCheckSchema, attempt: DailyAttemptSchema, streak: DailyStreakSchema });
+
+export const HomeSchema = object({
+  featured: Nullable(object({
+    category: CategorySchema,
+    chosen: Type.Boolean({ description: 'A Moderator chose it. Otherwise it is another one each day.' }),
+  })),
+  archive: object({
+    questions: Type.Integer({ description: 'Approved ones.' }),
+    categories: Type.Integer({ description: 'Those with approved questions.' }),
+    writers: Type.Integer({ description: 'Members and credited authors with an approved question.' }),
+  }),
+  recentQuestions: Type.Array(object({
+    id: Uuid, prompt: Type.String(), authorCredit: Nullable(Type.String()), approvedAt: Timestamp, shortName: Type.String(), categoryName: Type.String(),
+  }), { description: 'The questions approved last, without choices or answers.' }),
+  daily: Nullable(object({ questionCount: Type.Integer(), ...DailyProgress }, 'Null while the Daily Challenge is off.')),
+});
+
+const ResultSchema = object({
+  id: Uuid,
+  categoryId: Nullable(Uuid),
+  categoryName: Type.String({ description: 'As it was when the quiz was played.' }),
+  length: QuizLengthSchema,
+  score: Type.Integer({ description: 'Right answers.' }),
+  total: Type.Integer({ description: 'Questions that count.' }),
+  percent: Percent,
+  finishedAt: Timestamp,
+});
+export const ResultCreateBody = object({
+  attemptToken: AnswerCheckBody.properties.attemptToken,
+  answers: Type.Array(object({ questionId: Type.String({ maxLength: 64 }), answer: AnswerCheckBody.properties.answer }), { maxItems: 5000 }),
+});
+export const ResultCreatedSchema = object({
+  result: ResultSchema,
+  skipped: Type.Integer({ description: 'Questions that were withdrawn meanwhile, and do not count.' }),
+  notices: Type.Array(NoticeSchema),
+});
+export const ResultPageSchema = object({ items: Type.Array(ResultSchema), nextCursor: Nullable(Type.String()) });
+export const ResultListQuery = object({
+  cursor: Type.Optional(Type.String({ maxLength: 512 })),
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, description: 'Defaults to 20.' })),
+  categoryId: Type.Optional(Type.String({ maxLength: 64 })),
+});
+
+export const MemberStatsSchema = object({
+  categories: Type.Array(object({
+    categoryId: Uuid,
+    shortName: Type.String(),
+    categoryName: Type.String(),
+    plays: Type.Integer(),
+    bestPercent: Percent,
+    averagePercent: Percent,
+    lastPlayedAt: Timestamp,
+    recentPercents: Type.Array(Percent, { description: 'Of the latest results, at most 10, the oldest first.' }),
+  })),
+  dailyStreak: Nullable(DailyStreakSchema),
+});

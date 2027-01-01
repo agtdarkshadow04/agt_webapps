@@ -13,10 +13,13 @@ The app: quizzes by category that everyone plays. Editors write questions, and M
 | `server/db.ts`, `server/migrations/`, `server/repository/moveToCore.ts` | The app's own tables, and how a database of 2.x, or of the unreleased 3.0.0, becomes one of these. The migrations 1 to 22 are the former repository's and are never edited |
 | `server/repository/` | All SQL. A function that writes calls `assertDataWrite()` |
 | `server/quizRoutes.ts`, `server/quiz.ts`, `server/schemas.ts` | Drawing a quiz and checking an answer, with their schemas. A field that a schema leaves out is not sent |
-| `server/attempts.ts` | The signed attempt of each quiz, and its key. Drawing a quiz writes nothing |
+| `server/attempts.ts`, `server/keys.ts` | The signed attempt of each quiz, and the app's keys. Drawing a quiz writes nothing |
+| `server/dailyRoutes.ts`, `server/daily.ts` | The Daily Challenge, worked out from the day and a key. Only members' attempts are stored |
+| `server/resultRoutes.ts`, `server/results.ts` | Members' score history, graded by the server |
+| `server/homeRoutes.ts` | Everything on the home page, in one answer |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about categories and questions to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame`. `QuestionView.tsx` is one question of any type |
-| `src/lib/` | Shared with the server: roles (`api.ts`), the types (`questionTypes.ts`), what counts as right (`grading.ts`, `answerMatching.ts`), addresses (`pages.ts`), error codes (`errors.ts`). For the browser: a quiz being played (`quizSession.ts`) |
+| `src/lib/` | Shared with the server: roles (`api.ts`), the types (`questionTypes.ts`), what counts as right (`grading.ts`, `answerMatching.ts`), addresses (`pages.ts`), error codes (`errors.ts`). the days and streaks (`daily.ts`). For the browser: a quiz being played (`quizSession.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |

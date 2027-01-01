@@ -9,7 +9,7 @@ const lock = (page: Page) => page.getByRole('button', { name: 'Lock answer' }).c
 const next = (page: Page) => page.getByRole('button', { name: /^(Next question|View results)$/ }).click();
 
 test('the categories are found by words, and only what can be played is opened', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?page=play');
   await expect(heading(page, 'Choose a category')).toBeFocused();
   const cards = page.getByRole('main').getByRole('listitem');
   await expect(cards.getByRole('heading')).toHaveText(['Space', 'Every type', 'Écussons', 'Coming soon']);
@@ -23,7 +23,7 @@ test('the categories are found by words, and only what can be played is opened',
   await search.fill('warp');
   await expect(page.getByText('No category matches “warp”.')).toBeVisible();
   await search.press('Enter');
-  await expect(page).toHaveURL(/\/\?q=warp$/);
+  await expect(page).toHaveURL(/\?page=play&q=warp$/);
   await page.goBack();
   await expect(cards).toHaveCount(4);
 
@@ -32,7 +32,7 @@ test('the categories are found by words, and only what can be played is opened',
   await expect(heading(page, 'Choose a category')).toBeVisible();
   await page.goto('/?category=nowhere');
   await expect(page.getByText('There is no category “nowhere”. Choose one below.')).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\?page=play$/);
 });
 
 test('a quiz is played by keyboard, from its link to its result', async ({ page }) => {
@@ -91,7 +91,7 @@ test.describe('the result', () => {
 });
 
 test('leaving a quiz asks first, by a link and by Back', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?page=play');
   await page.getByRole('link', { name: 'Space' }).click();
   await page.getByRole('button', { name: /Full quiz/ }).click();
   // Nothing is lost before the first answer.
@@ -122,7 +122,7 @@ test('leaving a quiz asks first, by a link and by Back', async ({ page }) => {
   await page.goBack();
   await question.getByRole('button', { name: 'Leave quiz' }).click();
   await expect(heading(page, 'Choose a category')).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\?page=play$/);
 });
 
 /** What to do with each type of question, and what the page says after the answer. */

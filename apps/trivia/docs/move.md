@@ -9,7 +9,7 @@ last step.
 | Step | What it brings | State |
 | --- | --- | --- |
 | 1 | Categories, practice quizzes with every type of question, accounts, and the upgrade of the data | Done |
-| 2 | The home page, the Daily Challenge with streaks, the score history | |
+| 2 | The home page, the Daily Challenge with streaks, the score history | Done |
 | 3 | Ranked mode with its board, seasons and Hall of Fame | |
 | 4 | Writing and reviewing questions, reports, managing categories | |
 | 5 | The dashboard's settings for ranked, daily and seasons, and the sheet import | |
@@ -23,9 +23,9 @@ last step.
 | Practice quizzes | Short, long or all questions, with images, explanations, keyboard shortcuts, the result with its rank, sharing and the review of the answers | Yes |
 | Types of questions | Multiple choice, true or false, number, short answer, fill in the blank, put in order, match the pairs | Yes |
 | Category links | `?category=` with the short name | Yes |
-| Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Step 2. `/` has the categories until then |
-| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Step 2. The data is kept |
-| My scores | Saved results, numbers for each category, clearing them | Step 2. The data is kept |
+| Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Yes, without the ranked board (step 3). Choosing the featured category comes with step 4. The list of categories is at `?page=play` |
+| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Yes, with the same questions as before. The Admin's choice of categories comes with step 5. A question that is withdrawn during the day has to be left out of open attempts: step 4, with unpublishing |
+| My scores | Saved results, numbers for each category, clearing them | Yes |
 | Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Step 3. The data is kept |
 | Writing questions | Drafts, review, notes, images, a preview | Step 4. Every question is kept with its status |
 | Reports | Members report a question, and Moderators resolve it | Step 4. The data is kept |

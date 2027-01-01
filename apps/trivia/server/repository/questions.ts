@@ -235,3 +235,23 @@ export function insertQuestion(db: Db, input: NewQuestion, now = new Date()): Qu
 }
 
 // --- Authoring and review ---------------------------------------------------
+
+/** The numbers of the home page. A writer is a member, or a name that a question is credited to. */
+export const archiveNumbers = (db: Db) => db.prepare(`SELECT count(*) AS questions, count(DISTINCT category_id) AS categories,
+  count(DISTINCT CASE WHEN created_by IS NOT NULL THEN 'member:' || created_by WHEN author_credit IS NOT NULL THEN 'credit:' || lower(author_credit) END) AS writers
+  FROM questions WHERE status = 'approved'`).get() as { questions: number; categories: number; writers: number };
+
+export interface RecentQuestion {
+  id: string;
+  prompt: string;
+  authorCredit: string | null;
+  approvedAt: string;
+  shortName: string;
+  categoryName: string;
+}
+
+/** The questions approved last, the newest first. */
+export const recentlyApproved = (db: Db, limit: number): RecentQuestion[] => db.prepare(`SELECT questions.id, prompt, author_credit AS authorCredit,
+  approved_at AS approvedAt, short_name AS shortName, name AS categoryName
+  FROM questions JOIN categories ON categories.id = category_id
+  WHERE status = 'approved' AND approved_at IS NOT NULL ORDER BY approved_at DESC, questions.id LIMIT ?`).all(limit) as RecentQuestion[];

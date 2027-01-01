@@ -601,11 +601,3 @@
     content: none;
   }
 }
-
-/* A link styled as a button (Edit in the article list's toolbar and on an article's page) looks like the buttons
-   beside it. */
-a.button {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}

@@ -2,6 +2,67 @@
 
 /* The app's own rules only: the look every app shares is the core's, and nothing here changes it. */
 
+/* The home page and the scores */
+
+.numbers {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+
+.numbers dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.numbers dd {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.plain-rows {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-rows li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.plain-rows p {
+  margin: 0 0 0.25rem;
+}
+
+.row-facts {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.score-trend {
+  height: 2.5rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.score-trend span {
+  width: 0.75rem;
+  background: var(--agt-orange);
+}
+
+.daily-grid {
+  font-size: 1.4rem;
+  letter-spacing: 0.1em;
+  overflow-wrap: anywhere;
+}
+
 /* A category: how long the quiz is. */
 
 .length-list {

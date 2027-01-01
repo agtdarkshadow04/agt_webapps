@@ -55,8 +55,8 @@ export function seedQuestions(): void {
     db.pragma('busy_timeout = 5000');
     db.pragma('foreign_keys = ON');
     db.transaction(() => {
-      // After a failed test, the rest run in a new process, which seeds again.
-      for (const table of ['questions', 'categories', 'uploads']) db.prepare(`DELETE FROM ${table}`).run();
+      // Each test file seeds again, and so does the rest of one after a failed test.
+      for (const table of ['quiz_results', 'daily_attempts', 'questions', 'categories', 'uploads']) db.prepare(`DELETE FROM ${table}`).run();
       const file = readFileSync('../../core/public/AgtOfficialLogo.webp');
       const image = add('uploads', {
         uploader_type: 'admin', uploaded_by: null, mime_type: 'image/webp', extension: 'webp', size_bytes: file.length, width: 512, height: 512,
@@ -66,7 +66,7 @@ export function seedQuestions(): void {
       writeFileSync(path.join(data, 'uploads', `${image}.webp`), file);
 
       const category = (short_name: string, name: string, description: string, priority: number, cover: string | null = null) => {
-        const id = add('categories', { short_name, name, description, priority, cover_image_id: cover, cover_alt: cover ? 'The emblem' : '' });
+        const id = add('categories', { short_name, name, description, priority, cover_image_id: cover, cover_alt: cover ? 'The emblem' : '', daily: short_name === 'Space' ? 1 : 0 });
         if (cover) use(cover, 'category', id);
         return id;
       };

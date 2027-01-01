@@ -8,8 +8,8 @@ import { createTestServer } from './helpers';
 // What the core checks of every app: versions, the API document, error codes and the example configuration.
 
 checkVersions(createTestServer);
-// The routes that show a signed-in member more than a visitor (`auth: 'viewer'`): this app has none.
-checkApiDocument(createTestServer, () => false);
+// The routes that show a signed-in member more than a visitor (`auth: 'viewer'`).
+checkApiDocument(createTestServer, (url) => url === '/api/home' || url === '/api/daily');
 checkErrorCodes(createTestServer, { errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
 
 describe('config.yaml', () => {
