@@ -59,6 +59,12 @@ test.describe.serial('writing and review', () => {
     await expect(page.getByText('28 of 1500 characters')).toBeVisible();
     await expect(page.getByText('Draft saved.')).toBeVisible();
     await expect(page).toHaveURL(/\?page=write&id=[0-9a-f-]{36}$/);
+    // A draft saves itself on the way out.
+    await body(page).fill('We mapped forty systems.');
+    await page.getByRole('banner').getByRole('link', { name: 'Timeline' }).click();
+    await expect(page).toHaveURL(/\?page=timeline$/);
+    await page.goBack();
+    await expect(body(page)).toHaveValue('We mapped forty systems.');
 
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect(page.getByText('Title is required.')).toBeVisible();
@@ -189,7 +195,7 @@ test.describe.serial('writing and review', () => {
     await page.getByRole('link', { name: 'Edit', exact: true }).click();
     await expect(page.getByText('Your changes go live')).toBeVisible();
     await body(page).fill('We mapped forty-three systems.');
-    await page.getByRole('button', { name: 'Close the editor' }).click();
+    await page.goBack();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Keep editing' }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Changes saved.')).toBeVisible();

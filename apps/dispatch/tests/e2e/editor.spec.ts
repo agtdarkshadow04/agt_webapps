@@ -2,7 +2,7 @@ import type { APIRequestContext, Browser, Page } from '@playwright/test';
 import { ADMIN_STATE, WIDTHS, expect, expectNoAxeViolations, hasHorizontalScroll, test } from './fixtures';
 
 // The suite's Markdown editor (libraries/markdown-editor) on the write page: its action bar and More menu, the contents
-// pane and the preview beside the text, undo, the phone layout, closing with unsaved changes, and Details, which holds
+// pane and the preview beside the text, undo, the phone layout, leaving with unsaved changes, and Details, which holds
 // everything about the article but its title, category and text. Checked with axe (WCAG 2.2 AA) and at every UI-12
 // width (TEST-6).
 
@@ -253,28 +253,41 @@ test('on a phone the text and its preview take turns, and the page scrolls', asy
   expect(await hasHorizontalScroll(page), 'the preview at 300px with 2× text').toBe(false);
 });
 
-test('closing asks while something is not saved, and leads back to one\'s articles', async ({ page }) => {
-  await openWritePage(page, 'E2E close');
-  await text(page).fill('Not saved yet.');
-  await tool(page, 'Close the editor').click();
-  const ask = page.getByRole('alertdialog', { name: 'Close without saving?' });
-  await expect(ask).toBeVisible();
-  await expectNoAxeViolations(page, 'the closing question');
-  await ask.getByRole('button', { name: 'Keep editing' }).click();
-  await expect(text(page)).toHaveValue('Not saved yet.');
-  await tool(page, 'Save').click();
-  await expect(page.getByRole('status').filter({ hasText: 'Draft saved.' })).toBeVisible();
-  await tool(page, 'Close the editor').click();
-  await expect(ask).toHaveCount(0);
-  await expect(page).toHaveURL(/\?page=search&author=me$/);
+test('a draft saves itself on the way out', async ({ page }) => {
+  await openWritePage(page, 'E2E leaving');
+  await text(page).fill('Written at the last moment.');
+  await page.getByRole('banner').getByRole('link').first().click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/?page=search&author=me');
+  await page.getByRole('link', { name: 'E2E leaving' }).first().click();
+  await expect(text(page)).toHaveValue('Written at the last moment.');
 
-  await page.goBack();
-  await expect(text(page)).toHaveValue('Not saved yet.');
-  // An incomplete text cannot be saved once it is submitted, but it can be left.
-  await text(page).fill('Changed.');
+  await text(page).fill('Changed just before closing.');
   await tool(page, 'Close the editor').click();
-  await ask.getByRole('button', { name: 'Close without saving' }).click();
   await expect(page).toHaveURL(/\?page=search&author=me$/);
+  await page.goBack();
+  await expect(text(page)).toHaveValue('Changed just before closing.');
+});
+
+test.describe('a draft that cannot be saved', () => {
+  // The browser reports the failed request.
+  test.use({ pageProblems: async ({ page: _page }, use) => use([]) });
+
+  test('is not lost without a question', async ({ page }) => {
+    await openWritePage(page, 'E2E leaving without a connection');
+    await tool(page, 'Save').click();
+    await expect(page).toHaveURL(/&id=/);
+    await page.route('**/api/member/articles/*', (route) => (route.request().method() === 'PUT' ? route.abort() : route.fallback()));
+    await text(page).fill('Cannot be saved.');
+    await tool(page, 'Close the editor').click();
+    const ask = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await expectNoAxeViolations(page, 'the question before leaving');
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(text(page)).toHaveValue('Cannot be saved.');
+    await tool(page, 'Close the editor').click();
+    await ask.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page).toHaveURL(/\?page=search&author=me$/);
+  });
 });
 
 test('raw HTML in a text is shown as text: nothing of it is parsed or loaded', async ({ page }) => {

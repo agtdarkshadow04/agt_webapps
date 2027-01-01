@@ -40,6 +40,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 | Files | What they are |
 | --- | --- |
 | `SiteFrame`, `SiteHeader`, `SiteFooter`, `HeaderButton`, `NavLink`, `MaintenanceNotice` | The frame of every public page |
+| `useUnsavedWork` | Every page where somebody writes uses it: leaving saves a draft, or asks. Show its `dialog`, and go on with `finish` once the work is sent |
 | `useView`, `usePublicSettings`, `useDisplaySettings`, `useMemberSession` | The page that the address names, the settings, and who is signed in |
 | `TitleBar`, `Reader`, `ContentsPane`, `Markdown` | The head of every page, and the page of one article. `Markdown` is the only renderer of what members write |
 | `ShareLinks` | Below an article: its link, and other sites for one that visitors may read |

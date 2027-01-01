@@ -438,8 +438,8 @@ A visitor who follows a link to members' articles (a review link from Discord, s
 - **The editor** is for [Markdown](https://www.markdownguide.org/basic-syntax/). Its bar has icon buttons, each named by
   its tooltip: **Contents** (a list of the text's headings that leads to each), **Undo** and **Redo**, headings, bold,
   italic, links, lists and **Insert image**; **More** has numbered and check lists, quotes, code, tables, **Insert button**
-  and the Markdown guide. On the right are **Preview**, the pin that keeps the bar in view, **Close the editor**, which asks first when
-  something is not saved, and **Save**. The preview beside the text shows it as readers will see it. In a narrower window
+  and the Markdown guide. On the right are **Preview**, the pin that keeps the bar in view, **Close the editor** and **Save**.
+  Leaving the page in any way saves a draft, and asks first when something else is not saved. The preview beside the text shows it as readers will see it. In a narrower window
   either the contents or the preview is beside the text; on phones the text and its preview take turns.
 - **Buttons:** **Insert button** (in **More**) puts a link styled as a button into the text, at the caret:
   its text, an absolute `http:` or `https:` address, a style, **Primary** (filled), **Secondary** (outlined) or

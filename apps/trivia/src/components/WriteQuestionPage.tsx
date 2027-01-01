@@ -10,6 +10,7 @@ import { ImageDialog } from '@agt/core/ui/ImageDialog';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 import type { PublicCategory } from '../lib/api';
 import type { FieldError } from '../lib/errors';
 import { decimalSeparator } from '../lib/numberInput';
@@ -57,7 +58,9 @@ export function WriteQuestionPage({ t, locale, member, id, maxImageBytes, onCrea
   const [remarks, setRemarks] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const notices = usePageNotices();
+  const unsaved = useUnsavedWork({ t, dirty });
   const typeName = useId();
 
   useEffect(() => {
@@ -75,7 +78,10 @@ export function WriteQuestionPage({ t, locale, member, id, maxImageBytes, onCrea
 
   const locked = busy || (question !== null && !question.actions.includes('edit'));
   const canSubmit = !question || question.status === 'draft' || question.status === 'rejected';
-  const change = (next: Partial<QuestionForm>) => setForm((now) => ({ ...now, ...next }));
+  const change = (next: Partial<QuestionForm>) => {
+    setForm((now) => ({ ...now, ...next }));
+    setDirty(true);
+  };
 
   /** Shows the errors at their fields, with the first field in view. */
   const showErrors = (found: FieldError[]) => {
@@ -97,12 +103,13 @@ export function WriteQuestionPage({ t, locale, member, id, maxImageBytes, onCrea
       const saved = question ? await replaceQuestion(question, input) : await createQuestion(input);
       // Before the next step: should that fail, the question is saved all the same.
       setQuestion(saved.question);
+      setDirty(false);
       setRemarks(saved.notices);
       onChanged();
       if (submitting) {
         await takeStep(saved.question, 'submit');
         onChanged();
-        onDone(saved.question.id, t.questionSubmitted);
+        unsaved.finish(() => onDone(saved.question.id, t.questionSubmitted));
         return;
       }
       if (!question) onCreated(saved.question.id);
@@ -196,6 +203,7 @@ export function WriteQuestionPage({ t, locale, member, id, maxImageBytes, onCrea
         <ImageDialog t={t} locale={locale} title={t.uploadImage} confirmLabel={t.uploadImage} maxBytes={maxImageBytes} initialAlt={form.imageAlt} onCancel={() => setAdding(false)}
           onDone={(image, imageAlt) => { setAdding(false); change({ image, imageAlt }); }} />
       )}
+      {unsaved.dialog}
     </section>
   );
 }

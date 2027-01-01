@@ -5,6 +5,7 @@ import type { FieldError } from '@agt/core/lib/errors';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 import { MarkdownEditor } from '@agt/markdown-editor/ui/MarkdownEditor';
 import { getNote, saveNote } from '../lib/noteApi';
 import { NOTE_LIMITS, noteErrors } from '../lib/notes';
@@ -48,6 +49,10 @@ export function WritePage({ t, locale, id, maxImageBytes, pinned, onPin, onCreat
     // Only once: after the first save of a new note, the page goes on with what it has.
   }, []);
 
+  // The server trims the title.
+  const dirty = form.title.trim() !== (note?.title ?? '') || form.body !== (note?.body ?? '');
+  const unsaved = useUnsavedWork({ t, dirty });
+
   const labels: Record<string, string> = { title: t.fieldTitle, body: t.fieldBody };
   const errorOf = (field: keyof NoteInput) => {
     const error = errors.find((candidate) => candidate.field === field);
@@ -79,8 +84,6 @@ export function WritePage({ t, locale, id, maxImageBytes, pinned, onPin, onCreat
   if (failure !== null) return <p className="error-note" role="alert">{errorText(failure, t)}</p>;
   if (loading) return <p className="loading-note" role="status">{t.loading}</p>;
 
-  // The server trims the title.
-  const dirty = form.title.trim() !== (note?.title ?? '') || form.body !== (note?.body ?? '');
   return (
     <section aria-labelledby="write-title">
       <TitleBar id="write-title" title={note ? t.editNote : t.newNote} onSubmit={() => void save()}
@@ -89,8 +92,9 @@ export function WritePage({ t, locale, id, maxImageBytes, pinned, onPin, onCreat
             onChange={(event) => setForm({ ...form, title: event.target.value })} />
         )} />
       <MarkdownEditor t={t} locale={locale} text={form.body} onChange={(body) => setForm((now) => ({ ...now, body }))} onSave={() => void save()}
-        onClose={() => onClose(note)} dirty={dirty} error={errorOf('body')} maxLength={NOTE_LIMITS.body} maxImageBytes={maxImageBytes}
+        onClose={() => onClose(note)} error={errorOf('body')} maxLength={NOTE_LIMITS.body} maxImageBytes={maxImageBytes}
         pinned={pinned} onPin={onPin} />
+      {unsaved.dialog}
     </section>
   );
 }

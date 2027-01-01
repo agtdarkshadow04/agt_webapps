@@ -57,6 +57,8 @@ test.describe.serial('submitting and review', () => {
     await page.getByLabel('Event name').fill('Visitor Rally');
     await page.getByLabel('Event type').fill('Race');
     await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Bring a **fast** ship.');
+    await page.goBack();
+    await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click();
     // Only Details still lacks something, so it opens.
     await page.getByRole('button', { name: 'Submit for review' }).click();
     await expect(details(page).getByText('Region is required.')).toBeVisible();

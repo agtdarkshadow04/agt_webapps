@@ -22,6 +22,9 @@ async function writeArticle(page: Page, title: string, level: string, text: stri
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Security level').selectOption(level);
   await page.getByRole('textbox', { name: 'Text' }).fill(text);
+  // What is not saved yet is not lost by a link.
+  await page.getByRole('banner').getByRole('link').first().click();
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Article saved.')).toBeVisible();
 }

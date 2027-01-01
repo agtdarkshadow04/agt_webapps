@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 [guide](../../docs/guide.md#12-versions-and-releases). Codes such as VER-3 are rules of the
 [specification](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md) that the guide replaces.
 
+## [2.0.0-beta.5] - Unreleased
+
+### Fixed
+
+- Leaving the editor no longer loses what was typed last. A draft saves itself on the way out, by a link, Back or **Close**. Any other
+  article asks first, and so does the browser before the page is closed or loaded again.
+
 ## [2.0.0-beta.4] - 2027-01-01
 
 ### Changed

@@ -67,6 +67,30 @@ test.describe.serial('notes', () => {
     await expect(page.getByText('Note saved.')).toBeVisible();
     await expect(page).toHaveURL(/\?page=write&id=/);
 
+    // Every way out asks while something is not saved.
+    const saved = await text.inputValue();
+    const unsaved = page.getByRole('alertdialog', { name: 'Leave without saving?' });
+    await text.fill('Not saved.');
+    const address = page.url();
+    for (const leave of [
+      () => page.getByRole('link', { name: 'AGT Template' }).first().click(),
+      () => page.goBack(),
+      () => page.getByRole('button', { name: 'Close' }).click(),
+      async () => { await page.getByRole('button', { name: /Editor One/ }).click(); await page.getByRole('button', { name: 'Sign out', exact: true }).click(); },
+    ]) {
+      await leave();
+      await expect(unsaved).toBeVisible();
+      await expectNoAxeViolations(page, 'the question before leaving');
+      await unsaved.getByRole('button', { name: 'Keep editing' }).click();
+      await expect(text).toHaveValue('Not saved.');
+      await expect(page).toHaveURL(address);
+    }
+    let asked = '';
+    page.once('dialog', (dialog) => { asked = dialog.type(); void dialog.accept(); });
+    await page.reload();
+    expect(asked).toBe('beforeunload');
+    await expect(text).toHaveValue(saved);
+
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('heading', { name: 'Star map' })).toBeFocused();
     await expect(page.getByRole('img', { name: 'A star map' })).toBeVisible();

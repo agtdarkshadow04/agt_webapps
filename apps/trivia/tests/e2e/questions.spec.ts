@@ -24,6 +24,8 @@ test('an Editor writes a question, a Moderator rejects it, and it gets into the 
   await expect(page.getByText('Question is required.')).toBeVisible();
   await page.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'Space' });
   await page.getByRole('textbox', { name: 'Question', exact: true }).fill(PROMPT);
+  await page.goBack();
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click();
   await page.getByLabel('Answer A', { exact: true }).fill('The orange one');
   await page.getByLabel('Answer B', { exact: true }).fill('The blue one');
   await page.getByRole('button', { name: 'Add an answer' }).click();

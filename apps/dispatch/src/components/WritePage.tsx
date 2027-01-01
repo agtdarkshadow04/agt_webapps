@@ -25,6 +25,7 @@ import { TitleBar } from '@agt/core/ui/TitleBar';
 import { StatusChip, revisionStatus } from './ArticleLists';
 import { TextField } from '@agt/core/ui/TextField';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 
 /** The form's state: the writer's fields, and an Editor's final level and Announce on Discord for an approved article. */
 interface FormState {
@@ -249,6 +250,11 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
     return () => clearTimeout(timer);
   }, [dirty, form, isDraft, editable, save]);
 
+  // A draft is saved on the way out; for anything else, leaving asks first.
+  const unsaved = useUnsavedWork({
+    t, dirty, save: isDraft && editable && !busy ? async () => (await saveAll()) !== null && changes.current === savedChanges.current : null,
+  });
+
   const change = (next: Partial<FormState>) => {
     formRef.current = { ...formRef.current, ...next };
     changes.current += 1;
@@ -279,7 +285,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
       if (proposing) await decideRevision(saved, 'submit');
       else await transitionArticle(saved, 'submit');
       onChanged();
-      onDone(proposing ? t.revisionSubmitted : t.articleSubmitted);
+      unsaved.finish(() => onDone(proposing ? t.revisionSubmitted : t.articleSubmitted));
     } catch (error) {
       fail(error, true);
     } finally {
@@ -296,7 +302,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
       if (!articleRef.current) return;
       await decideRevision(articleRef.current, 'withdraw');
       onChanged();
-      onDone(t.revisionWithdrawn);
+      unsaved.finish(() => onDone(t.revisionWithdrawn));
     } catch (error) {
       fail(error);
     } finally {
@@ -368,7 +374,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
       {proposing && <p className="admin-notice">{t.proposeEditNotice}</p>}
       {editorApproved && article?.status === 'published' && <p className="admin-notice">{t.editInPlaceNotice}</p>}
       {note && <ReviewNote t={t} name={note.actorName}>{note.note}</ReviewNote>}
-      <MarkdownEditor t={t} locale={locale} text={form.body} onChange={(body) => change({ body })} onSave={saveNow} dirty={dirty}
+      <MarkdownEditor t={t} locale={locale} text={form.body} onChange={(body) => change({ body })} onSave={saveNow}
         onClose={() => onClose(articleRef.current)} readOnly={locked} error={fields.body} maxLength={ARTICLE_LIMITS.body.max}
         maxImageBytes={maxImageBytes} pinned={toolbarPinned} onPin={onPinToolbar} />
       {detailsOpen && (
@@ -477,6 +483,7 @@ export function WritePage({ id, member, translations: t, locale, offsetMinutes, 
           }} />
       )}
       {article && <ArticleHistory events={article.events} translations={t} locale={locale} offsetMinutes={offsetMinutes} />}
+      {unsaved.dialog}
     </section>
   );
 }
