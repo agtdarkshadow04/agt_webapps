@@ -5,6 +5,8 @@ import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
+import { HeaderButton } from '@agt/core/ui/HeaderButton';
+import { ChartIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -17,11 +19,14 @@ import { useMemberSession } from '@agt/core/ui/useMemberSession';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
 import { useView } from '@agt/core/ui/useView';
+import { CategoriesPage } from './components/CategoriesPage';
 import { CategoryPage } from './components/CategoryPage';
+import { DailyPage } from './components/DailyPage';
 import { HomePage } from './components/HomePage';
+import { ScoresPage } from './components/ScoresPage';
 import { roleAtLeast } from './lib/api';
 import type { PublicCategory, PublicSettings } from './lib/api';
-import { HOME, viewFromSearch, viewHref } from './lib/pages';
+import { HOME, PLAY, viewFromSearch, viewHref } from './lib/pages';
 import type { View } from './lib/pages';
 import { listCategories } from './lib/quizApi';
 import { settingsStore } from './lib/settings';
@@ -56,6 +61,7 @@ function App() {
   const notices = usePageNotices();
   const t = getTranslations(settings.locale);
   const { locale } = settings;
+  const { offsetMinutes } = resolveTimeZone(settings.timeZone);
   const iamUrl = safeHttpUrl(publicSettings.iam.url ?? '');
 
   useEffect(() => { document.title = publicSettings.siteTitle || t.productName; }, [publicSettings.siteTitle, t.productName]);
@@ -66,7 +72,7 @@ function App() {
   }, [member, view, navigation]);
 
   // Each visit of the categories looks for new questions.
-  const needsCategories = view.kind === 'home' || view.kind === 'category';
+  const needsCategories = view.kind === 'play' || view.kind === 'category';
   useEffect(() => {
     if (!needsCategories) return undefined;
     const controller = new AbortController();
@@ -84,7 +90,7 @@ function App() {
   useEffect(() => {
     if (code === null || !categories || inProgress.current) return;
     if (!category?.questionCount) {
-      navigation.replace(HOME);
+      navigation.replace(PLAY);
       notices.show('info', formatTranslation(category ? t.emptyCategory : t.unknownCategory, { code }));
     } else if (category.shortName !== code) navigation.replace({ kind: 'category', shortName: category.shortName });
   }, [code, category, categories, navigation]);
@@ -98,6 +104,8 @@ function App() {
   }, []);
 
   const openHome = () => navigation.open(HOME);
+  const openCategories = () => navigation.open(PLAY);
+  const openCategory = (shortName: string) => navigation.open({ kind: 'category', shortName });
   const openSignIn = (then: View = HOME) => {
     afterSignIn.current = then;
     navigation.open({ kind: 'login' });
@@ -118,13 +126,27 @@ function App() {
   }
 
   function page() {
-    const list = { t, locale, categories, failure, ...toolbar, onOpen: ({ shortName }: PublicCategory) => navigation.open({ kind: 'category', shortName }) };
+    const list = { t, locale, signedIn: Boolean(member), categories, failure, ...toolbar, onOpen: ({ shortName }: PublicCategory) => openCategory(shortName) };
     switch (view.kind) {
-      case 'home': return <HomePage {...list} q={view.q} onSearch={(q) => navigation.open({ kind: 'home', q })} />;
+      case 'home':
+        return (
+          <HomePage key={`${visit} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} onCategories={openCategories} onCategory={openCategory}
+            onDaily={() => navigation.open({ kind: 'daily' })} />
+        );
+      case 'play': return <CategoriesPage {...list} q={view.q} onSearch={(q) => navigation.open({ kind: 'play', q })} />;
       case 'category':
-        if (failure !== null && !category) return <HomePage {...list} q="" onSearch={openHome} />;
+        if (failure !== null && !category) return <CategoriesPage {...list} q="" onSearch={openCategories} />;
         if (!category) return <p className="loading-note" role="status">{t.loading}</p>;
-        return <CategoryPage key={visit} t={t} locale={locale} category={category} settings={publicSettings} onHome={openHome} onInProgress={onInProgress} />;
+        return (
+          <CategoryPage key={visit} t={t} locale={locale} category={category} settings={publicSettings} member={member} onCategories={openCategories}
+            onSignIn={() => openSignIn(view)} onInProgress={onInProgress} />
+        );
+      case 'daily':
+        if (member === undefined) break;
+        return (
+          <DailyPage key={`${visit} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} member={member} publicUrl={publicSettings.publicUrl}
+            onSignIn={() => openSignIn(view)} onInProgress={onInProgress} />
+        );
       case 'login':
         return (
           <SignInPage t={t} productName={t.productName} rememberMe={publicSettings.rememberMe.enabled}
@@ -143,19 +165,23 @@ function App() {
       return (
         <section className="state-panel" aria-labelledby="members-only">
           <h1 id="members-only">{t.membersOnly}</h1>
-          <p>{t.signInForImages}</p>
+          <p>{view.kind === 'scores' ? t.signInForScores : t.signInForImages}</p>
           <p><NavLink className="back-link" href={viewHref({ kind: 'login' })} onNavigate={() => openSignIn(view)}>{t.signIn}</NavLink></p>
         </section>
       );
     }
+    if (view.kind === 'scores') return <ScoresPage t={t} locale={locale} offsetMinutes={offsetMinutes} onCategory={openCategory} />;
     return (
-      <MyImagesPage t={t} locale={locale} offsetMinutes={resolveTimeZone(settings.timeZone).offsetMinutes}
+      <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes}
         useLabel={({ targetType }) => (targetType === 'category' ? t.categoryCover : t.question)} />
     );
   }
 
   return (
     <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
+      buttons={member && (
+        <HeaderButton icon={<ChartIcon />} label={t.myScores} href={viewHref({ kind: 'scores' })} onNavigate={() => navigation.open({ kind: 'scores' })} current={view.kind === 'scores'} />
+      )}
       supportUrl={safeHttpUrl(publicSettings.supportUrl)}
       settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
       dialogs={(

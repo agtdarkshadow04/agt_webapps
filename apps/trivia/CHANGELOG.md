@@ -37,6 +37,11 @@ What else changes:
 ### Added
 
 - Six more types of questions: true or false, number, short answer, fill in the blank, put in order, and match the pairs.
+- **A home page** with the challenge of today, a category to start with, the archive's numbers and the newest questions. The list of
+  all categories has its own page.
+- **The Daily Challenge:** the same questions for everyone each day, in UTC. Members have one attempt a day and build a streak, and
+  the result can be shared without giving anything away. `daily.enabled` and `daily.questionCount` are its settings.
+- The server grades the results in **My scores** itself, and keeps each quiz once.
 - A question can have an image, and an explanation with a source that players see after their answer.
 - A category can have a cover image.
 - The search finds categories by any words of their name and description, and is in the address.

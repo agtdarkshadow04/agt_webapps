@@ -110,6 +110,12 @@
   # shortLength: 10
   # longLength: 30
 
+# daily:
+  # The Daily Challenge: the same questions for everyone each day, in UTC.
+  # enabled: true
+  # How many questions it has, 3–20.
+  # questionCount: 5
+
 # uploads:
   # The largest image a member may upload, in bytes; at most 10 MB.
   # maxImageBytes: 10485760

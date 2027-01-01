@@ -18,6 +18,7 @@ export const APP_TITLE = 'AGT Galactic Trivia';
 export const DEFAULT_PORT = 8082;
 
 const ShortLength = Type.Integer({ minimum: 1, maximum: 100 });
+const DailyCount = Type.Integer({ minimum: 3, maximum: 20 });
 const LongLength = Type.Integer({ minimum: 2, maximum: 500 });
 
 /** Every key is optional, and an unknown one stops the start. */
@@ -26,6 +27,7 @@ const ConfigFileSchema = Type.Object({
   rateLimits: section({ ...CORE_SECTIONS.rateLimits.properties, quizChecks: CORE_SECTIONS.rateLimits.properties.login }),
   iam: iamSection(MEMBER_ROLES),
   quiz: section({ shortLength: Type.Optional(ShortLength), longLength: Type.Optional(LongLength) }),
+  daily: section({ enabled: Type.Optional(Type.Boolean()), questionCount: Type.Optional(DailyCount) }),
 }, { additionalProperties: false });
 
 type ConfigFile = Static<typeof ConfigFileSchema>;
@@ -35,6 +37,8 @@ export const EDITABLE_SETTINGS = {
   ...siteSettings(APP_TITLE),
   'quiz.shortLength': { schema: ShortLength, default: 10, description: 'Questions in a short quiz.' },
   'quiz.longLength': { schema: LongLength, default: 30, description: 'Questions in a long quiz. It is only offered while it has more than a short one.' },
+  'daily.enabled': { schema: Type.Boolean(), default: true, description: 'Offers the Daily Challenge: the same questions for everyone each day, in UTC.' },
+  'daily.questionCount': { schema: DailyCount, default: 5, description: 'Questions in the Daily Challenge, 3 to 20.' },
   ...IMAGE_SETTINGS,
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,

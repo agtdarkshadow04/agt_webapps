@@ -1,9 +1,9 @@
 /** What a backup holds beyond the core's own data. */
 import type { BackupDefinition } from '@agt/core/server/backup';
-import { ensureAttemptKey } from './attempts';
 import { APP_TITLE } from './config';
 import { SETTINGS } from './context';
 import { SCHEMA } from './db';
+import { ensureKeys } from './keys';
 import { contentCounts, removeImages } from './repository/images';
 
 export const BACKUP: BackupDefinition = {
@@ -11,6 +11,6 @@ export const BACKUP: BackupDefinition = {
   schema: SCHEMA,
   settings: SETTINGS,
   contentCounts,
-  onRestore: ensureAttemptKey,
+  onRestore: ensureKeys,
   images: { unlink: removeImages },
 };

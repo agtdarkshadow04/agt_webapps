@@ -34,6 +34,10 @@ export function getCategory(db: Db, id: string): Category | null {
   return row ? toCategory(row) : null;
 }
 
+/** The category that a Moderator has put on the home page, if any. */
+export const featuredCategoryId = (db: Db): string | null =>
+  (db.prepare('SELECT id FROM categories WHERE featured = 1').get() as { id: string } | undefined)?.id ?? null;
+
 export function insertCategory(db: Db, input: CategoryInput): Category {
   assertDataWrite('insertCategory');
   const id = randomUUID();

@@ -80,7 +80,15 @@ with the question's explanation. An answer counts when it is right as a whole:
 | Short answer, fill in the blank | One of the accepted answers. Case, accents, punctuation and a leading "the" or "a" do not matter, and a long answer may have a typo or two |
 | Put in order, match the pairs | Every item in its place |
 
-`/?category=<short name>` links to a category. The texts of questions and categories are in English.
+The **Daily Challenge** has the same questions for everyone each day, and changes at midnight UTC. Members have one attempt a day, in
+which each answer is final, and finishing it every day builds a streak. For visitors, nothing is kept. `daily.enabled` turns it off,
+and `daily.questionCount` says how many questions it has.
+
+A member's finished quizzes are in **My scores**, which only they see and can clear.
+
+The home page shows one category a day, unless a Moderator has chosen one.
+
+`/?category=<short name>` links to a category, and `/?page=daily` to the Daily Challenge. The texts of questions and categories are in English.
 
 ## Members
 
@@ -88,7 +96,7 @@ Everyone plays. Members with an account sign in on the public site:
 
 | Role | What they can do |
 | --- | --- |
-| Player | Play |
+| Player | Play, with a score history and a Daily Challenge streak |
 | Editor | Also write questions |
 | Moderator | Also review the questions of others, and manage the categories |
 

@@ -6,14 +6,17 @@ import type { AppDefinition } from '@agt/core/server/app';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import type { AppStartup } from '@agt/core/server/startup';
 import { MEMBER_ROLES } from '../src/lib/api';
-import { ensureAttemptKey } from './attempts';
 import { BACKUP } from './backup';
 import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
+import { dailyRoutes } from './dailyRoutes';
+import { homeRoutes } from './homeRoutes';
 import { IMAGES } from './images';
+import { ensureKeys } from './keys';
 import { API_DESCRIPTION } from './openapi';
 import { quizRoutes } from './quizRoutes';
+import { resultRoutes } from './resultRoutes';
 import { PUBLIC_SETTINGS, errorResponses } from './schemas';
 
 export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
@@ -32,6 +35,6 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
       quiz: { shortLength: SETTINGS.setting(context, 'quiz.shortLength'), longLength: SETTINGS.setting(context, 'quiz.longLength') },
     }),
   },
-  routes: quizRoutes,
-  start: (_app, { db }) => asOperationOwner(() => ensureAttemptKey(db)),
+  routes: (context) => [...homeRoutes(context), ...quizRoutes(context), ...dailyRoutes(context), ...resultRoutes(context)],
+  start: (_app, { db }) => asOperationOwner(() => ensureKeys(db)),
 };

@@ -157,6 +157,13 @@ summary:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* A link that looks like a button. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .button:hover:not(:disabled) {
   color: #fff;
   border-color: var(--agt-red);

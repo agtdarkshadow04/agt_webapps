@@ -6,7 +6,7 @@ import { correctAnswer, gradeAnswer, isMultiAnswer } from '../src/lib/grading';
 import { playerAnswerError } from '../src/lib/questionRules';
 import type { PlayerAnswer } from '../src/lib/questionTypes';
 import { questionsForQuiz, shuffle } from '../src/lib/quiz';
-import { issueAttempt, verifyAttempt } from './attempts';
+import { issueAttempt, requireAttempt } from './attempts';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
 import { getCategory } from './repository/categories';
@@ -80,15 +80,10 @@ export function publicQuiz(context: AppContext, categoryId: string, length: Quiz
  * as a member's result leaves it out. Nothing is stored.
  */
 export function checkAnswer(context: AppContext, body: { attemptToken: string; questionId: string; answer: PlayerAnswer }, now = new Date()): AnswerCheck {
-  const verified = verifyAttempt(context.db, body.attemptToken, now);
-  if ('problem' in verified) {
-    throw new HttpError(400, 'attempt_invalid', verified.problem === 'expired'
-      ? 'The quiz was drawn more than a day ago; start it again.'
-      : 'The attempt token was not issued by this server.', undefined, { reason: verified.problem });
-  }
+  const { categoryId } = requireAttempt(context.db, body.attemptToken, now);
   const questionId = body.questionId.toLowerCase();
   const question = isUuidV4(questionId) ? getQuestion(context.db, questionId) : null;
-  if (!question || question.status !== 'approved' || question.categoryId !== verified.claims.categoryId) {
+  if (!question || question.status !== 'approved' || question.categoryId !== categoryId) {
     throw new HttpError(404, 'not_found', 'The question is not part of this quiz any more.');
   }
   assertValidAnswer(question, body.answer);
