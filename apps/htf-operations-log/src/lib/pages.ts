@@ -1,14 +1,14 @@
 /**
  * The pages and their addresses: `/` with the archive's search and filters (`?traveller=<name>` alone is a traveller's
  * page), `?log=<id>`, `?page=write` with the `id` of a log to change, `?page=timeline`, `?page=stats` (a dialog over the
- * archive), `?page=login` and `?page=images`. The filters `status` and `author` are for members.
+ * archive), `?page=login`, `?page=images` and `?page=drafts`. The filters `status` and `author` are for members.
  */
 import type { MemberRole } from '@agt/core/lib/members';
 import { roleAtLeast } from './api';
 import { EVERY_LOG, filterParams, filtersFromParams } from './logSearch';
 import type { LogFilters, NamePage } from './logSearch';
 
-const PAGES = ['timeline', 'stats', 'login', 'images'] as const;
+const PAGES = ['timeline', 'stats', 'login', 'images', 'drafts'] as const;
 
 export type View =
   | { kind: 'home'; filters: LogFilters }
@@ -20,6 +20,8 @@ export type View =
 const home = (filters: Partial<LogFilters>): View => ({ kind: 'home', filters: { ...EVERY_LOG, ...filters } });
 export const HOME = home({});
 export const MY_LOGS = home({ author: 'me' });
+/** The member's logs that are still drafts. */
+export const NOT_SUBMITTED = home({ author: 'me', status: 'draft' });
 export const SENT_BACK = home({ author: 'me', status: 'changes_requested' });
 export const TO_REVIEW = home({ status: 'submitted' });
 

@@ -11,11 +11,16 @@ All notable changes to HTF Operations Log are documented in this file. The forma
 
 - The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
   `docker compose up -d --build` still builds it.
+- **Private drafts.** What a member changes in a log that others already have, or writes for a proposed change, saves itself as they type,
+  and nobody else sees it until they save or submit it. **My drafts** in the header lists them, and **Discard the draft** throws one away.
+  Backups have them too.
+- When somebody else changed a log or its proposed change meanwhile, the editor shows what differs before one version replaces the other.
 
 ### Fixed
 
-- Leaving the editor no longer loses what was typed last. A draft saves itself on the way out, by a link, Back or **Close**. Any other
-  log asks first, and so does the browser before the page is closed or loaded again.
+- A log that is saved without a planet index no longer gets the index 0, which made a portal address of it.
+- Leaving the editor no longer loses what was typed last. It is saved on the way out, by a link, Back or **Close**, and the page asks only
+  if that fails. The browser asks before the page is closed or loaded again while something is not saved yet.
 
 ## [2.0.0-beta.3] - 2027-01-01
 

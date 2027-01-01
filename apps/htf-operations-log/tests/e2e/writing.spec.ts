@@ -195,8 +195,11 @@ test.describe.serial('writing and review', () => {
     await page.getByRole('link', { name: 'Edit', exact: true }).click();
     await expect(page.getByText('Your changes go live')).toBeVisible();
     await body(page).fill('We mapped forty-three systems.');
+    // What is not saved yet stays with the Manager.
     await page.goBack();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('.reader-text')).toContainText('forty-two');
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(body(page)).toHaveValue('We mapped forty-three systems.');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Changes saved.')).toBeVisible();
     await page.getByRole('button', { name: 'Close the editor' }).click();
