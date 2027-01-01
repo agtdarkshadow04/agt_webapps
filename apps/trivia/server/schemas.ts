@@ -1,9 +1,11 @@
 /** The shapes of the app's requests and answers. An answer holds only the fields its schema names. */
 import { Type } from '@sinclair/typebox';
-import type { TProperties } from '@sinclair/typebox';
+import type { SchemaOptions, TProperties } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { NoticeSchema, Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
+import { QUESTION_STATUSES } from '../src/lib/questionRules';
+import { QUESTION_EVENTS } from '../src/lib/questions';
 import { QUESTION_TYPES } from '../src/lib/questionTypes';
 import type { QuestionType } from '../src/lib/questionTypes';
 
@@ -255,4 +257,81 @@ export const MemberStatsSchema = object({
   })),
   dailyStreak: Nullable(DailyStreakSchema),
   ranked: Nullable(MyRankedSchema),
+});
+
+/** A value or null in a request. With `Nullable()`, null would become an empty text, 0 or false before it is checked. */
+const orNull = <T>(type: 'string' | 'number' | 'boolean', options: SchemaOptions = {}) => Type.Unsafe<T | null>({ ...options, type: [type, 'null'] });
+
+/** A question as its writers and reviewers work on it. */
+const questionContentFields = {
+  categoryId: Type.String({ maxLength: 64 }),
+  prompt: Type.String({ description: 'Up to 300 characters. `fill_blank`: with its one blank, `___`.' }),
+  type: QuestionTypeSchema,
+  choices: Type.Array(object({ text: Type.String(), isCorrect: Type.Boolean() }), { maxItems: 20, description: '`choice`: 2 to 4 answers, at least one of them correct. Like every field of another type, otherwise empty.' }),
+  isTrue: orNull<boolean>('boolean', { description: '`true_false`: whether the statement is true.' }),
+  numeric: Nullable(object({
+    answer: orNull<number>('number'),
+    tolerance: orNull<number>('number', { description: 'How far from the answer a number still counts.' }),
+    unit: Type.String({ description: 'Or empty.' }),
+  }, '`numeric`.')),
+  acceptedAnswers: Type.Array(Type.String(), { maxItems: 20, description: '`short_answer` and `fill_blank`: 1 to 10 answers that count.' }),
+  items: Type.Array(Type.String(), { maxItems: 20, description: '`ordering`: 3 to 6 items in the right order.' }),
+  pairs: Type.Array(object({ left: Type.String(), right: Type.String() }), { maxItems: 20, description: '`matching`: 3 to 6 pairs.' }),
+  explanation: Type.String({ description: 'Markdown that players see once they have answered, or empty.' }),
+  sourceUrl: Type.String({ description: 'Where the explanation comes from, or empty.' }),
+  imageId: orNull<string>('string', { maxLength: 64, description: 'An image that the caller uploaded, or that the question has already.' }),
+  imageAlt: Type.String({ description: 'What the image shows, for players who cannot see it. Empty without an image.' }),
+};
+export const QuestionInputSchema = object({
+  ...questionContentFields,
+  authorCredit: Type.Optional(orNull<string>('string', { description: 'Who the question thanks. Only Moderators send it: otherwise a new question thanks its writer.' })),
+});
+
+const VersionSchema = Type.Integer({ minimum: 1, description: 'The version that the caller has seen. `409 conflict` when the question has changed since.' });
+export const QuestionReplaceSchema = object({ version: VersionSchema, ...QuestionInputSchema.properties });
+export const QuestionVersionSchema = object({ version: VersionSchema });
+export const QuestionVersionQuery = object({ version: VersionSchema });
+export const QuestionRejectSchema = object({ version: VersionSchema, note: Type.String({ description: 'Up to 1000 characters.' }) });
+export const QuestionParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
+
+const literals = <T extends string>(values: readonly T[]) => Type.Unsafe<T>(Type.Union(values.map((value) => Type.Literal(value))));
+const managedQuestionFields = {
+  ...questionContentFields,
+  authorCredit: Nullable(Type.String()),
+  id: Uuid,
+  status: literals(QUESTION_STATUSES),
+  version: Type.Integer(),
+  categoryName: Type.String(),
+  imageUrl: Nullable(Type.String({ description: 'On this site.' })),
+  createdById: Nullable(Uuid),
+  createdBy: Nullable(Type.String({ description: 'The display name of its writer; null once they are deleted.' })),
+  reviewNote: Type.String({ description: 'Of the Moderator who rejected it last. Empty once it is approved.' }),
+  approvedAt: Nullable(Timestamp),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+};
+export const ManagedQuestionSchema = object({
+  ...managedQuestionFields,
+  events: Type.Array(object({
+    id: Uuid, action: literals(QUESTION_EVENTS), actorName: Type.String(), note: Type.String(), createdAt: Timestamp,
+  }), { description: 'Its history, the oldest first.' }),
+  actions: Type.Array(literals(['edit', 'submit', 'approve', 'reject', 'unpublish', 'delete'] as const), { description: 'What the caller may do with it now.' }),
+});
+export const QuestionResultSchema = object({ question: ManagedQuestionSchema, notices: Type.Array(NoticeSchema) });
+export const ManagedQuestionPageSchema = object({
+  items: Type.Array(object(managedQuestionFields)),
+  nextCursor: Nullable(Type.String()),
+  total: Type.Integer({ description: 'On every page.' }),
+});
+export const QuestionListQuery = object({
+  cursor: Type.Optional(Type.String({ maxLength: 512 })),
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, description: 'Defaults to 24.' })),
+  q: Type.Optional(Type.String({ maxLength: 800, description: 'Words that the question has, all of them.' })),
+  status: Type.Optional(Type.String({ maxLength: 20, description: '`draft`, `pending`, `approved` or `rejected`.' })),
+  categoryId: Type.Optional(Type.String({ maxLength: 64 })),
+  author: Type.Optional(Type.String({ maxLength: 20, description: '`me` for the caller\'s own.' })),
+});
+export const QuestionCountsSchema = object({
+  rejected: Type.Integer({ description: 'The caller\'s own.' }),
+  pending: Nullable(Type.Integer({ description: 'Everyone\'s; null for whoever does not review.' })),
 });

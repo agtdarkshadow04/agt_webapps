@@ -61,7 +61,7 @@ export const MIGRATIONS: Migration[] = [
 export const SCHEMA: AppSchema = {
   migrations: MIGRATIONS,
   tables: [
-    'categories', 'questions', 'question_choices', 'question_reports', 'member_preferences', 'quiz_results', 'quiz_result_answers',
+    'categories', 'questions', 'question_choices', 'question_events', 'question_reports', 'member_preferences', 'quiz_results', 'quiz_result_answers',
     'daily_attempts', 'daily_answers', 'ranked_runs', 'ranked_answers', 'ranked_seasons', 'ranked_hall_of_fame',
   ],
   libraries: [AGT_SIGN_IN_SCHEMA],

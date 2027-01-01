@@ -15,6 +15,7 @@ import { homeRoutes } from './homeRoutes';
 import { IMAGES } from './images';
 import { ensureKeys } from './keys';
 import { API_DESCRIPTION } from './openapi';
+import { questionRoutes } from './questionRoutes';
 import { quizRoutes } from './quizRoutes';
 import { rankedEnabled } from './rankedBoard';
 import { rankedRoutes } from './rankedRoutes';
@@ -39,7 +40,10 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
       ranked: rankedEnabled(context),
     }),
   },
-  routes: (context) => [...homeRoutes(context), ...quizRoutes(context), ...dailyRoutes(context), ...rankedRoutes(context), ...resultRoutes(context)],
+  routes: (context) => [
+    ...homeRoutes(context), ...quizRoutes(context), ...dailyRoutes(context), ...rankedRoutes(context), ...resultRoutes(context),
+    ...questionRoutes(context),
+  ],
   start: (app, context) => {
     asOperationOwner(() => ensureKeys(context.db));
     scheduleRankedJob(app, context);

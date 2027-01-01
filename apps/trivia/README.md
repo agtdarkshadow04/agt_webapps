@@ -96,6 +96,24 @@ The home page shows one category a day, unless a Moderator has chosen one.
 
 `/?category=<short name>` links to a category, `/?page=daily` to the Daily Challenge, and `/?page=ranked` to Ranked mode. The texts of questions and categories are in English.
 
+## Writing questions
+
+Editors write questions under **Questions** in the header, and Moderators review them:
+
+| Status | What it means | Next |
+| --- | --- | --- |
+| Draft | Its writer and the Moderators see it | Submit for review |
+| Waiting for review | A Moderator has to decide. **Moderation** lists these, the longest waiting first | Approve, or reject with a note |
+| Approved | Players get it. Only Moderators change, unpublish or delete it | Unpublish, which makes it a draft again |
+| Rejected | The note says what to change | Change it, and submit it again |
+
+Editors see and change only their own questions, until one is approved. Moderators see all of them, drafts included, and decide who is
+credited. The form shows the question as players see it after their answer, with its image, explanation and source. A change of an
+approved question reaches the players at once. One that is unpublished or deleted no longer counts in the Daily Challenge of members
+who have not answered it yet. Each question has the history of its review.
+
+`/?page=questions` lists the questions, with its search and filters in the address, and `/?question=<id>` is the page of one.
+
 ## Members
 
 Everyone plays. Members with an account sign in on the public site:

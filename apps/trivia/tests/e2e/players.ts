@@ -7,9 +7,9 @@ import { expect } from './fixtures';
 export const CSRF = { 'x-agt-request': '1' };
 const PASSWORD = 'member password 1234';
 
-export async function createPlayer(browser: Browser, username: string) {
+export async function createPlayer(browser: Browser, username: string, role = 'Player') {
   const context = await browser.newContext({ storageState: ADMIN_STATE });
-  const response = await context.request.post('/api/admin/members', { headers: CSRF, data: { username, displayName: username, role: 'Player', password: PASSWORD } });
+  const response = await context.request.post('/api/admin/members', { headers: CSRF, data: { username, displayName: username, role, password: PASSWORD } });
   const text = await response.text();
   // A worker that runs again finds the member of the first run.
   if (response.status() !== 201) expect(text).toContain('"code":"duplicate"');
