@@ -46,3 +46,6 @@ export function countedAs(item: ReviewItem): string | null {
   const match = matchingAnswer(item.text, item.accepted);
   return match !== null && normalizeTypedAnswer(match) !== normalizeTypedAnswer(item.text) ? match : null;
 }
+
+/** What the player typed, when it did not count. Empty for everything else. */
+export const wrongAnswer = (item: ReviewItem): string => (item.outcome === 'wrong' ? item.text ?? '' : '');

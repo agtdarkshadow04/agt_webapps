@@ -112,7 +112,28 @@ credited. The form shows the question as players see it after their answer, with
 approved question reaches the players at once. One that is unpublished or deleted no longer counts in the Daily Challenge of members
 who have not answered it yet. Each question has the history of its review.
 
+### Reports
+
+Members can report a problem with a question once they have answered it, in a quiz, in the Daily Challenge and in the review of their
+answers: a wrong answer key, an unclear question, a typo, or a typed answer that should have counted. Each member has one open report
+for a question. Moderators find the questions under **Reported questions**, the longest waiting first. On the question's page they
+mark each report as resolved or dismiss it, with a note for the record. Only Moderators see reports.
+
+### Addresses
+
 `/?page=questions` lists the questions, with its search and filters in the address, and `/?question=<id>` is the page of one.
+
+## Managing categories
+
+Moderators have **Manage categories** next to the search of the categories:
+
+| Action | What to know |
+| --- | --- |
+| Create or change | The short name is in the links to the category, so links with a former one stop working. A lower priority comes first |
+| Cover image | Shown on the card of the category, with a description for players who cannot see it |
+| Feature | The home page shows the category until another one is chosen or this one is taken off. Without a choice it is another one each day |
+| Move the questions | All of them go to another category, drafts included. Members' results stay with the category they were played in |
+| Delete | Only without questions: move or delete them first |
 
 ## Members
 

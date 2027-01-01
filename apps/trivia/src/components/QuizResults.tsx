@@ -16,13 +16,14 @@ interface QuizResultsProps {
   category: PublicCategory;
   session: QuizSession;
   publicUrl: string | null;
+  signedIn: boolean;
   onReplay: () => void;
   onOther: () => void;
   /** Whether the result was kept. */
   children: ReactNode;
 }
 
-export function QuizResults({ t, locale, category, session, publicUrl, onReplay, onOther, children }: QuizResultsProps) {
+export function QuizResults({ t, locale, category, session, publicUrl, signedIn, onReplay, onOther, children }: QuizResultsProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const result = quizResult(session);
@@ -45,7 +46,7 @@ export function QuizResults({ t, locale, category, session, publicUrl, onReplay,
         </div>
         <ShareResult t={t} text={text} url={`${siteBase(publicUrl, window.location.origin)}/${categoryHref(category.shortName)}`} />
       </div>
-      <AnswerReview t={t} locale={locale} session={session} />
+      <AnswerReview t={t} locale={locale} session={session} signedIn={signedIn} />
     </section>
   );
 }

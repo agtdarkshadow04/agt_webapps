@@ -7,9 +7,10 @@ import { reviewAnswers } from '../lib/quizSession';
 import type { QuizResult, QuizSession } from '../lib/quizSession';
 import type { Translations } from '../translations';
 import { AnswerState, Prompt } from './AnswerFields';
-import { correctText, countedAs, givenText } from './answerText';
+import { correctText, countedAs, givenText, wrongAnswer } from './answerText';
 import { Explanation } from './Explanation';
 import { QuestionImage } from './QuestionImage';
+import { ReportButton } from './ReportButton';
 
 export function ScoreRing({ t, locale, score, total, percent }: Pick<QuizResult, 'score' | 'total' | 'percent'> & { t: Translations; locale: string }) {
   return (
@@ -60,8 +61,8 @@ export function ShareResult({ t, text, url }: { t: Translations; text: string; u
   );
 }
 
-/** Every question with the player's answer and the correct one, behind a heading that opens it. */
-export function AnswerReview({ t, locale, session }: { t: Translations; locale: string; session: QuizSession }) {
+/** Every question with the player's answer and the correct one, behind a heading that opens it. A member can report each. */
+export function AnswerReview({ t, locale, session, signedIn }: { t: Translations; locale: string; session: QuizSession; signedIn: boolean }) {
   const items = reviewAnswers(session);
   return (
     <details className="answer-review">
@@ -79,6 +80,7 @@ export function AnswerReview({ t, locale, session }: { t: Translations; locale: 
               {meant && <p>{formatTranslation(t.countedAs, { answer: meant })}</p>}
               {item.outcome === 'wrong' && <p>{correctText(t, locale, item)}</p>}
               <Explanation t={t} text={item.explanation} sourceUrl={item.sourceUrl} />
+              {signedIn && item.outcome !== 'withdrawn' && <ReportButton t={t} question={{ id: item.questionId, type: item.type }} wrongAnswer={wrongAnswer(item)} />}
             </li>
           );
         })}

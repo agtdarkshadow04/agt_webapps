@@ -95,7 +95,8 @@ export function DailyPage({ t, locale, offsetMinutes, member, publicUrl, onSignI
           <span>{t.daily}</span>
           <span lang="en">{daily.questions.find(({ id }) => id === question.id)?.category.name}</span>
         </div>
-        <QuestionView key={question.id} t={t} locale={locale} session={session} onSession={change} onLock={() => lock(daily, session)} />
+        <QuestionView key={question.id} t={t} locale={locale} session={session} onSession={change} signedIn={member !== null}
+          onLock={() => lock(daily, session)} />
       </>
     );
   }
@@ -177,7 +178,7 @@ function DailyResult({ t, locale, offsetMinutes, daily: { day, nextDayAt, attemp
         )}
         <ShareResult t={t} text={dailyShareText({ t, day, outcomes, streak: streak?.current ?? 0 })} url={`${siteBase(publicUrl, window.location.origin)}/${viewHref({ kind: 'daily' })}`} />
       </div>
-      {session && <AnswerReview t={t} locale={locale} session={session} />}
+      {session && <AnswerReview t={t} locale={locale} session={session} signedIn={onSignIn === null} />}
     </section>
   );
 }

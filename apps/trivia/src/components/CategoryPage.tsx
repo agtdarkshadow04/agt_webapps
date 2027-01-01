@@ -82,12 +82,13 @@ export function CategoryPage({ t, locale, category, settings, member, onCategori
     if (!quiz.questions.length) return <p className="admin-notice" role="status">{t.emptyQuiz}</p>;
     if (isFinished(session)) {
       return (
-        <QuizResults t={t} locale={locale} category={category} session={session} publicUrl={settings.publicUrl} onReplay={() => void start(length)} onOther={onCategories}>
+        <QuizResults t={t} locale={locale} category={category} session={session} publicUrl={settings.publicUrl} signedIn={Boolean(member)} onReplay={() => void start(length)} onOther={onCategories}>
           <SaveResult t={t} locale={locale} member={member} attemptToken={quiz.attempt.token} answers={session.answers} onSignIn={onSignIn} />
         </QuizResults>
       );
     }
-    return <QuestionView key={`${quiz.attempt.id}:${session.index}`} t={t} locale={locale} session={session} onSession={change} onLock={() => lock(quiz, session)} />;
+    return <QuestionView key={`${quiz.attempt.id}:${session.index}`} t={t} locale={locale} session={session} onSession={change} signedIn={Boolean(member)}
+      onLock={() => lock(quiz, session)} />;
   }
   return (
     <>

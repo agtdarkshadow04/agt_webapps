@@ -1,13 +1,15 @@
 /** The shapes of the app's requests and answers. An answer holds only the fields its schema names. */
 import { Type } from '@sinclair/typebox';
-import type { SchemaOptions, TProperties } from '@sinclair/typebox';
+import type { SchemaOptions, TInteger, TProperties } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { NoticeSchema, Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 import { QUESTION_STATUSES } from '../src/lib/questionRules';
+import type { QuestionStatus } from '../src/lib/questionRules';
 import { QUESTION_EVENTS } from '../src/lib/questions';
 import { QUESTION_TYPES } from '../src/lib/questionTypes';
 import type { QuestionType } from '../src/lib/questionTypes';
+import { REPORT_REASONS, REPORT_STATUSES } from '../src/lib/reports';
 
 export const { errorResponses } = errorSchemas({ errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
 
@@ -310,11 +312,32 @@ const managedQuestionFields = {
   createdAt: Timestamp,
   updatedAt: Timestamp,
 };
+export const ReportSchema = object({
+  id: Uuid,
+  status: literals(REPORT_STATUSES),
+  reason: literals(REPORT_REASONS),
+  note: Type.String(),
+  answer: Type.String({ description: '`answer_should_count`: what the player typed. Otherwise empty.' }),
+  reportedBy: Nullable(Type.String({ description: 'A display name; null once the member is deleted.' })),
+  createdAt: Timestamp,
+  resolutionNote: Type.String({ description: 'Of the Moderator who closed it.' }),
+  resolvedBy: Nullable(Type.String()),
+  resolvedAt: Nullable(Timestamp),
+});
+export const ReportInputSchema = object({
+  reason: Type.String({ maxLength: 40, description: REPORT_REASONS.map((reason) => `\`${reason}\``).join(', ') }),
+  note: Type.String({ description: 'Up to 500 characters, or empty. `other` needs one.' }),
+  answer: Type.String({ description: 'What the player typed, only with `answer_should_count`.' }),
+});
+export const ReportResultSchema = object({ report: ReportSchema, notices: Type.Array(NoticeSchema) });
+export const ReportCloseSchema = object({ note: Type.String({ description: 'Up to 500 characters for the record, or empty.' }) });
+
 export const ManagedQuestionSchema = object({
   ...managedQuestionFields,
   events: Type.Array(object({
     id: Uuid, action: literals(QUESTION_EVENTS), actorName: Type.String(), note: Type.String(), createdAt: Timestamp,
   }), { description: 'Its history, the oldest first.' }),
+  reports: Type.Array(ReportSchema, { description: 'The open ones first. Empty for whoever does not review.' }),
   actions: Type.Array(literals(['edit', 'submit', 'approve', 'reject', 'unpublish', 'delete'] as const), { description: 'What the caller may do with it now.' }),
 });
 export const QuestionResultSchema = object({ question: ManagedQuestionSchema, notices: Type.Array(NoticeSchema) });
@@ -330,8 +353,38 @@ export const QuestionListQuery = object({
   status: Type.Optional(Type.String({ maxLength: 20, description: '`draft`, `pending`, `approved` or `rejected`.' })),
   categoryId: Type.Optional(Type.String({ maxLength: 64 })),
   author: Type.Optional(Type.String({ maxLength: 20, description: '`me` for the caller\'s own.' })),
+  reports: Type.Optional(Type.String({ maxLength: 20, description: '`open` for those with an open report (Moderators).' })),
 });
 export const QuestionCountsSchema = object({
   rejected: Type.Integer({ description: 'The caller\'s own.' }),
   pending: Nullable(Type.Integer({ description: 'Everyone\'s; null for whoever does not review.' })),
+  reported: Nullable(Type.Integer({ description: 'Questions with an open report; null for whoever does not review.' })),
 });
+
+/** A category as the Moderators manage it. */
+const categoryInputFields = {
+  shortName: Type.String({ description: 'In the address of its page: up to 16 letters, digits and `-`.' }),
+  name: Type.String({ description: 'Up to 100 characters.' }),
+  description: Type.String({ description: 'Up to 300 characters.' }),
+  priority: Type.Integer({ description: '0 to 100. Lower comes first, then by name.' }),
+  coverImageId: orNull<string>('string', { maxLength: 64, description: 'An image that the caller uploaded, or that the category has already.' }),
+  coverAlt: Type.String({ description: 'What the cover shows, for players who cannot see it. Empty without one.' }),
+};
+export const CategoryInputSchema = object(categoryInputFields);
+export const CategoryReplaceSchema = object({ version: VersionSchema, ...categoryInputFields });
+export const ManagedCategorySchema = object({
+  ...categoryInputFields,
+  id: Uuid,
+  version: Type.Integer(),
+  coverUrl: Nullable(Type.String({ description: 'On this site.' })),
+  featured: Type.Boolean({ description: 'A Moderator put it on the home page.' }),
+  questions: object(Object.fromEntries(QUESTION_STATUSES.map((status) => [status, Type.Integer()])) as Record<QuestionStatus, TInteger>, 'How many it has with each status.'),
+});
+export const ManagedCategoryListSchema = object({ items: Type.Array(ManagedCategorySchema), nextCursor: Type.Null({ description: 'There is always one page.' }) });
+export const CategoryResultSchema = object({ category: ManagedCategorySchema, notices: Type.Array(NoticeSchema) });
+export const MoveQuestionsSchema = object({ targetCategoryId: Type.String({ maxLength: 64 }) });
+export const MovedQuestionsSchema = object({
+  moved: Type.Integer(),
+  sameText: Type.Integer({ description: 'How many of them have the text of a question that the other category had already.' }),
+});
+export const FeatureCategorySchema = object({ categoryId: orNull<string>('string', { maxLength: 64, description: 'Null for another category each day.' }) });

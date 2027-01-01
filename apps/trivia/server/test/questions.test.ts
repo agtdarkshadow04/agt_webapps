@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { asOperationOwner } from '@agt/core/server/dataWrite';
 import { closedAfterTests } from '@agt/core/testing/server';
-import type { MemberRole } from '@agt/core/lib/members';
 import { dayOf } from '../../src/lib/daily';
 import type { ManagedQuestionDetails, QuestionInput } from '../../src/lib/questions';
 import { answerDaily, todaysChallenge } from '../daily';
 import { getQuestion } from '../repository/questions';
-import { CSRF, PNG, addCategory, addQuestion, createMember, createTestServer, memberCookie, multipart } from './helpers';
+import { CSRF, addCategory, addQuestion, createStaff, createTestServer, uploadPng } from './helpers';
 import type { TestServer } from './helpers';
 
 const testServer = closedAfterTests((config: string = '') => createTestServer({ config }));
@@ -16,12 +15,7 @@ const URL = '/api/member/questions';
 async function newsroom(config?: string) {
   const server = await testServer(config);
   const category = addCategory(server);
-  const people = {} as Record<'writer' | 'other' | 'moderator' | 'player', { id: string; cookie: string }>;
-  for (const [username, role] of [['writer', 'Editor'], ['other', 'Editor'], ['moderator', 'Moderator'], ['player', 'Player']] as [keyof typeof people, MemberRole][]) {
-    const { id } = await createMember(server, { username, displayName: `The ${username}`, role });
-    people[username] = { id, cookie: await memberCookie(server, username) };
-  }
-  return { server, category, ...people };
+  return { server, category, ...await createStaff(server) };
 }
 const input = (categoryId: string, more: Partial<QuestionInput> = {}): QuestionInput => ({
   categoryId, prompt: 'Which one?', type: 'choice', choices: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }], isTrue: null, numeric: null,
@@ -51,12 +45,12 @@ describe('writing and review', () => {
       question = response.json().question;
     };
     await go(writer, 'submit');
-    assert.deepEqual((await send(server, moderator, 'GET', '/counts')).json(), { rejected: 0, pending: 1 });
+    assert.deepEqual((await send(server, moderator, 'GET', '/counts')).json(), { rejected: 0, pending: 1, reported: 0 });
     const empty = await step(server, moderator, question, 'reject', '  ');
     assert.deepEqual([empty.statusCode, empty.json().fields[0].field], [400, 'note']);
     await go(moderator, 'reject', 'Which one of what?');
     assert.deepEqual([question.status, question.reviewNote], ['rejected', 'Which one of what?']);
-    assert.deepEqual((await send(server, writer, 'GET', '/counts')).json(), { rejected: 1, pending: null });
+    assert.deepEqual((await send(server, writer, 'GET', '/counts')).json(), { rejected: 1, pending: null, reported: null });
 
     const edited = await send(server, writer, 'PUT', `/${question.id}`, { version: question.version, ...input(category.id, { prompt: 'Which ship?' }) });
     question = edited.json().question;
@@ -211,13 +205,7 @@ describe('a question that leaves the game', () => {
 describe('the image of a question', () => {
   it('is its writer’s upload, and everyone sees it once the question is approved', async () => {
     const { server, category, writer, other, moderator } = await newsroom();
-    const upload = async ({ cookie }: { cookie: string }) => {
-      const { payload, headers } = multipart({}, [{ name: 'file', fileName: 'ship.png', contentType: 'image/png', data: PNG }]);
-      const response = await server.app.inject({ method: 'POST', url: '/api/member/uploads', headers: { cookie, ...CSRF, ...headers }, payload });
-      assert.equal(response.statusCode, 201, response.body);
-      return response.json() as { id: string; url: string };
-    };
-    const image = await upload(writer);
+    const image = await uploadPng(server, writer);
     const stolen = await send(server, other, 'POST', '', input(category.id, { imageId: image.id, imageAlt: 'A ship' }));
     assert.deepEqual([stolen.statusCode, stolen.json().fields[0].field], [400, 'imageId']);
 

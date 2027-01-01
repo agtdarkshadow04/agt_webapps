@@ -13,6 +13,8 @@ const LABELS = {
   categoryId: 'The category',
   /** `me` for the member's own questions. */
   author: 'The author',
+  /** `open` for those with a report that no Moderator has closed. Only Moderators find any. */
+  reports: 'The reports',
 };
 
 export type FilterKey = keyof typeof LABELS;
@@ -20,7 +22,7 @@ export type FilterKey = keyof typeof LABELS;
 export type QuestionFilters = Record<FilterKey, string>;
 
 const FILTER_KEYS = Object.keys(LABELS) as FilterKey[];
-export const EVERY_QUESTION: QuestionFilters = { q: '', status: '', categoryId: '', author: '' };
+export const EVERY_QUESTION: QuestionFilters = { q: '', status: '', categoryId: '', author: '', reports: '' };
 
 /** The filters that are set, without the search words. */
 export const activeFilters = (filters: QuestionFilters) => FILTER_KEYS.filter((key) => key !== 'q' && filters[key] !== '') as Exclude<FilterKey, 'q'>[];
@@ -33,6 +35,7 @@ export function checkFilters(raw: Partial<QuestionFilters>): { filters: Question
     status: filters.status !== '' && !(QUESTION_STATUSES as readonly string[]).includes(filters.status),
     categoryId: filters.categoryId !== '' && !isUuidV4(filters.categoryId),
     author: filters.author !== '' && filters.author !== 'me',
+    reports: filters.reports !== '' && filters.reports !== 'open',
   };
   return {
     filters,

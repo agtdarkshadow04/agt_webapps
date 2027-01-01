@@ -44,9 +44,12 @@ const viewerValues = (viewer: QuestionViewer) => ({ viewerId: viewer.id, reviewe
 /** Since when a question has waited for review. One from before the history began counts from its last change. */
 const WAITING = `COALESCE((SELECT max(created_at) FROM question_events WHERE question_id = questions.id AND action = 'submitted'), questions.updated_at)`;
 
+/** Since when a question has an open report, or null. */
+const REPORTED = "(SELECT min(created_at) FROM question_reports WHERE question_id = questions.id AND status = 'open')";
+
 /**
- * A page of the questions that the viewer sees and the filters let through, the last changed first. Those to review are in
- * the order they were submitted instead, so none waits forever.
+ * A page of the questions that the viewer sees and the filters let through, the last changed first. Those to review and those
+ * with an open report begin with the one that has waited longest instead, so none waits forever.
  */
 export function listManagedQuestions(db: Db, { viewer, filters, limit, after }: { viewer: QuestionViewer; filters: QuestionFilters; limit: number; after: PagePosition | null }):
   { items: ManagedQuestion[]; next: PagePosition | null; total: number } {
@@ -57,13 +60,15 @@ export function listManagedQuestions(db: Db, { viewer, filters, limit, after }: 
     ...(filters.status ? ['questions.status = @status'] : []),
     ...(filters.categoryId ? ['questions.category_id = @categoryId'] : []),
     ...(filters.author ? ['questions.created_by = @viewerId'] : []),
+    ...(filters.reports ? [`@reviewer = 1 AND ${REPORTED} IS NOT NULL`] : []),
   ].join(' AND ');
   const values = {
     ...viewerValues(viewer), status: filters.status, categoryId: filters.categoryId.toLowerCase(),
     ...Object.fromEntries(words.map((word, index) => [`word${index}`, `%${word.replace(/[\\%_]/g, '\\$&')}%`])),
   };
   const total = db.prepare(`SELECT count(*) FROM questions WHERE ${where}`).pluck().get(values) as number;
-  const [key, than, order] = filters.status === 'pending' ? [WAITING, '>', 'ASC'] : ['questions.updated_at', '<', 'DESC'];
+  const waiting = filters.reports ? REPORTED : filters.status === 'pending' ? WAITING : null;
+  const [key, than, order] = waiting ? [waiting, '>', 'ASC'] : ['questions.updated_at', '<', 'DESC'];
   const rows = db.prepare(`SELECT * FROM (${SELECT.replace('SELECT ', `SELECT ${key} AS place, `)} WHERE ${where})
     WHERE @at IS NULL OR place ${than} @at OR (place = @at AND id ${than} @id) ORDER BY place ${order}, id ${order} LIMIT @take`)
     .all({ ...values, at: after?.createdAt ?? null, id: after?.id ?? null, take: limit + 1 }) as (ManagedRow & { place: string })[];
@@ -74,7 +79,12 @@ export function listManagedQuestions(db: Db, { viewer, filters, limit, after }: 
 
 export function questionCounts(db: Db, viewer: QuestionViewer): QuestionCounts {
   const count = (where: string, ...values: string[]) => db.prepare(`SELECT count(*) FROM questions WHERE ${where}`).pluck().get(...values) as number;
-  return { rejected: count("status = 'rejected' AND created_by = ?", viewer.id), pending: isReviewer(viewer) ? count("status = 'pending'") : null };
+  const reviews = isReviewer(viewer);
+  return {
+    rejected: count("status = 'rejected' AND created_by = ?", viewer.id),
+    pending: reviews ? count("status = 'pending'") : null,
+    reported: reviews ? count(`${REPORTED} IS NOT NULL`) : null,
+  };
 }
 
 /** Whether the category has another question with this text that the viewer may know of. */

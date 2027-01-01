@@ -18,6 +18,7 @@ import type { AppContext } from './context';
 import { getCategory } from './repository/categories';
 import * as repo from './repository/questionReview';
 import { insertQuestion } from './repository/questions';
+import { listReports } from './repository/reports';
 import {
   ManagedQuestionPageSchema, ManagedQuestionSchema, QuestionCountsSchema, QuestionInputSchema, QuestionListQuery, QuestionParams, QuestionRejectSchema,
   QuestionReplaceSchema, QuestionResultSchema, QuestionVersionQuery, QuestionVersionSchema,
@@ -65,7 +66,7 @@ export function questionRoutes(context: AppContext): RouteDefinition[] {
 
   function details(request: FastifyRequest, id: string): ManagedQuestionDetails {
     const question = find(request, id);
-    return { ...question, events: repo.questionEvents(db, question.id), actions: questionActions(request.member!, question) };
+    return { ...question, events: repo.questionEvents(db, question.id), reports: isReviewer(request.member!) ? listReports(db, question.id) : [], actions: questionActions(request.member!, question) };
   }
 
   /** The question as it is stored. It shows the image that it has already, or one that the member uploaded. */
@@ -108,7 +109,7 @@ export function questionRoutes(context: AppContext): RouteDefinition[] {
     route({
       method: 'GET', url: '/api/member/questions', auth: 'member', writesData: false,
       operationId: 'listQuestions', tag: TAG, summary: 'Lists the questions that the caller works on: an Editor\'s own, and for Moderators everyone\'s.',
-      description: 'The last changed first. Those with the status `pending` are in the order they were submitted instead.',
+      description: 'The last changed first. Those with the status `pending` or with open reports begin with the one that has waited longest instead.',
       schema: { querystring: QuestionListQuery, response: { 200: ManagedQuestionPageSchema } },
       handler: async (request) => {
         const viewer = writerOf(request);
@@ -122,7 +123,7 @@ export function questionRoutes(context: AppContext): RouteDefinition[] {
 
     route({
       method: 'GET', url: '/api/member/questions/counts', auth: 'member', writesData: false,
-      operationId: 'getQuestionCounts', tag: TAG, summary: 'Counts the caller\'s questions that were rejected and, for Moderators, those that wait for review.',
+      operationId: 'getQuestionCounts', tag: TAG, summary: 'Counts the caller\'s questions that were rejected and, for Moderators, those that wait for review or have an open report.',
       schema: { response: { 200: QuestionCountsSchema } },
       handler: async (request) => repo.questionCounts(db, writerOf(request)),
     }),

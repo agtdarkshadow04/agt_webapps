@@ -8,9 +8,10 @@ import { SHORTCUT_COUNT, answerOf, choose, currentQuestion, isChoiceType, isMult
 import type { QuizSession } from '../lib/quizSession';
 import type { Translations } from '../translations';
 import { ChoiceAnswer, MatchAnswer, NumberAnswer, OrderAnswer, PromptWithField, TextAnswer } from './AnswerFields';
-import { correctText, countedAs } from './answerText';
+import { correctText, countedAs, wrongAnswer } from './answerText';
 import { Explanation } from './Explanation';
 import { QuestionImage } from './QuestionImage';
+import { ReportButton } from './ReportButton';
 
 /** Nobody answers without the picture that the question asks about, unless it takes too long. */
 const IMAGE_WAIT_MS = 15_000;
@@ -28,10 +29,12 @@ interface QuestionPanelProps {
   onImageShown?: () => void;
   /** What follows the answer, in its form: what became of it, and the button. */
   children: ReactNode;
+  /** Below the form. */
+  footer?: ReactNode;
 }
 
 /** A question of any type with its answer. Its page says what happens with the answer. Each question is a view of its own (`key`). */
-export function QuestionPanel({ t, locale, session, onSession, disabled, progress, onSubmit, onImageShown, children }: QuestionPanelProps) {
+export function QuestionPanel({ t, locale, session, onSession, disabled, progress, onSubmit, onImageShown, children, footer }: QuestionPanelProps) {
   const id = useId();
   const question = currentQuestion(session)!;
   const panel = useRef<HTMLElement>(null);
@@ -86,17 +89,20 @@ export function QuestionPanel({ t, locale, session, onSession, disabled, progres
         {question.type === 'matching' && <MatchAnswer {...field} onMatch={(itemId, matchId) => onSession((current) => matchItem(current, itemId, matchId))} />}
         {children}
       </form>
+      {footer}
     </section>
   );
 }
 
 interface QuestionViewProps extends Pick<QuestionPanelProps, 't' | 'locale' | 'session' | 'onSession'> {
+  /** Whether the player is a member, who can report a question. */
+  signedIn: boolean;
   /** Has the server check the answer, and locks it; rejects when that fails. */
   onLock: () => Promise<void>;
 }
 
 /** One question of a quiz: its answer, then whether it was right, then on to the next one. */
-export function QuestionView({ t, locale, session, onSession, onLock }: QuestionViewProps) {
+export function QuestionView({ t, locale, session, onSession, signedIn, onLock }: QuestionViewProps) {
   const question = currentQuestion(session)!;
   const [checking, setChecking] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
@@ -133,6 +139,7 @@ export function QuestionView({ t, locale, session, onSession, onLock }: Question
 
   return (
     <QuestionPanel t={t} locale={locale} session={session} onSession={onSession} disabled={disabled} onSubmit={() => void submit()} onImageShown={() => setWaiting(false)}
+      footer={signedIn && answered && answered.outcome !== 'withdrawn' && <ReportButton t={t} question={question} wrongAnswer={wrongAnswer(answered)} />}
       progress={(
         <>
           <p className="quiz-progress-text">{formatTranslation(t.questionProgress, { number: session.index + 1, total: session.questions.length })}</p>

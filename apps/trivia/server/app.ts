@@ -7,6 +7,7 @@ import { asOperationOwner } from '@agt/core/server/dataWrite';
 import type { AppStartup } from '@agt/core/server/startup';
 import { MEMBER_ROLES } from '../src/lib/api';
 import { BACKUP } from './backup';
+import { categoryRoutes } from './categoryRoutes';
 import { APP_NAME, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
@@ -16,6 +17,7 @@ import { IMAGES } from './images';
 import { ensureKeys } from './keys';
 import { API_DESCRIPTION } from './openapi';
 import { questionRoutes } from './questionRoutes';
+import { reportRoutes } from './reportRoutes';
 import { quizRoutes } from './quizRoutes';
 import { rankedEnabled } from './rankedBoard';
 import { rankedRoutes } from './rankedRoutes';
@@ -43,6 +45,8 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
   routes: (context) => [
     ...homeRoutes(context), ...quizRoutes(context), ...dailyRoutes(context), ...rankedRoutes(context), ...resultRoutes(context),
     ...questionRoutes(context),
+    ...reportRoutes(context),
+    ...categoryRoutes(context),
   ],
   start: (app, context) => {
     asOperationOwner(() => ensureKeys(context.db));

@@ -18,6 +18,7 @@ The app: quizzes by category that everyone plays. Editors write questions, and M
 | `server/rankedRoutes.ts`, `server/rankedRuns.ts`, `server/rankedBoard.ts` | Ranked mode: runs by the server's clock, with the job that ends those that were left; the ratings, the board, seasons and the Hall of Fame |
 | `server/resultRoutes.ts`, `server/results.ts` | Members' score history, graded by the server |
 | `server/questionRoutes.ts`, `server/repository/questionReview.ts` | Writing and review. `src/lib/questionAccess.ts` says who may do what, and `src/lib/questionInput.ts` what a question must have |
+| `server/reportRoutes.ts`, `server/categoryRoutes.ts` | Members' reports of a question, and the categories that Moderators manage. `src/lib/reports.ts` and `src/lib/categories.ts` check them |
 | `server/homeRoutes.ts` | Everything on the home page, in one answer |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about categories and questions to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame`. `QuestionView.tsx` is one question of any type |
@@ -38,7 +39,7 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
 
 - No answer to a question leaves the server before the player has answered it: not in a field, an error, the order of its items, or a log. A ranked run does not say it afterwards either.
 - An answer is right as a whole or wrong. Only `src/lib/grading.ts` decides it.
-- Every step of the review goes into `question_events`, in the transaction that changes the question. Neither a question's text nor a note goes into a log.
+- Every step of the review goes into `question_events`, in the transaction that changes the question. Neither a question's text, a note nor a report's words go into a log.
 - In a request, a value that can be null is `orNull()`: `Nullable()` turns null into an empty value before it is checked.
 - Questions and categories are in English on every page, so their texts have `lang="en"`. True and False are translated.
 - A new string goes into every language, and a new error code into `src/lib/errors.ts` with its text.

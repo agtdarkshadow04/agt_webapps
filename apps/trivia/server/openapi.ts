@@ -12,6 +12,8 @@ export const API_DESCRIPTION: ApiDescription = {
     { name: 'ranked', description: 'Ranked mode: timed runs, the board of each season, and the Hall of Fame.' },
     { name: 'results', description: 'A member\'s own score history.' },
     { name: 'questions', description: 'Writing questions, and their review by Moderators.' },
+    { name: 'reports', description: 'Reports of questions in the game, by any member, for the Moderators.' },
+    { name: 'categories', description: 'Managing the categories, for Moderators.' },
     { name: 'images', description: 'Uploaded images: the Admin\'s Images tab and members\' own images.' },
     { name: 'auth', description: 'First-run setup, admin sign-in, and members\' sign-in, session and password.' },
     { name: 'members', description: 'The Admin\'s Members tab: member accounts and AGT sign-in\'s status.' },

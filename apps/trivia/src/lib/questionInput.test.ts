@@ -86,9 +86,9 @@ describe('the form', () => {
 
 describe('the filters', () => {
   it('go through the address, without what makes no sense', () => {
-    const filters = { q: 'a b', status: 'pending', categoryId: ID, author: 'me' };
+    const filters = { q: 'a b', status: 'pending', categoryId: ID, author: 'me', reports: 'open' };
     assert.deepEqual(filtersFromParams(filterParams(filters)), filters);
-    assert.deepEqual(filtersFromParams(new URLSearchParams('status=x&categoryId=space&author=you')), EVERY_QUESTION);
+    assert.deepEqual(filtersFromParams(new URLSearchParams('status=x&categoryId=space&author=you&reports=x')), EVERY_QUESTION);
     assert.deepEqual(checkFilters({ q: 'x'.repeat(201), status: 'x' }).errors.map(({ field, code }) => [field, code]), [['q', 'too_long'], ['status', 'not_allowed']]);
   });
 });

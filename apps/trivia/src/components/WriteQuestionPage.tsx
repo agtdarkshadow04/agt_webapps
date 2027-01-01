@@ -4,12 +4,9 @@ import { ApiError } from '@agt/core/lib/client';
 import { errorText } from '@agt/core/lib/errors';
 import type { MemberSession } from '@agt/core/lib/members';
 import { formatTranslation } from '@agt/core/lib/translations';
-import { IMAGE_ALT_MAX } from '@agt/core/lib/uploads';
 import { lengthOf } from '@agt/core/lib/validation';
 import { FormField } from '@agt/core/ui/FormField';
-import { TrashIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from '@agt/core/ui/ImageDialog';
-import { QuietButton } from '@agt/core/ui/QuietButton';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
@@ -25,6 +22,7 @@ import { QUESTION_TYPES } from '../lib/questionTypes';
 import type { ManagedQuestionDetails } from '../lib/questions';
 import { listCategories } from '../lib/quizApi';
 import type { Translations } from '../translations';
+import { ImageField } from './ImageField';
 import { QuestionChips, RejectionNote } from './QuestionActions';
 import { QuestionContentFields } from './QuestionContentFields';
 import { QuestionPreview } from './QuestionPreview';
@@ -164,21 +162,8 @@ export function WriteQuestionPage({ t, locale, member, id, maxImageBytes, onCrea
             )}
           </FormField>
           <QuestionContentFields t={t} locale={locale} form={form} disabled={locked} errorOf={errorOf} onChange={change} />
-          <div className="question-image-field">
-            {form.image && (
-              <>
-                <img src={form.image.url} alt="" />
-                <TextField label={t.imageAlt} help={t.questionImageAltHelp} error={errorOf('imageAlt')} lang="en" required disabled={locked} maxLength={IMAGE_ALT_MAX}
-                  value={form.imageAlt} onChange={(event) => change({ imageAlt: event.target.value })} />
-              </>
-            )}
-            <div className="question-image-buttons">
-              <button type="button" className="button button-secondary" disabled={locked} onClick={() => setAdding(true)}>{t.uploadImage}</button>
-              {form.image && <QuietButton icon={<TrashIcon />} label={t.removeImage} disabled={locked} onClick={() => change({ image: null, imageAlt: '' })} />}
-            </div>
-            <p className="field-help">{t.imageRanked}</p>
-            {errorOf('imageId') && <p className="field-error" role="alert">{errorOf('imageId')}</p>}
-          </div>
+          <ImageField t={t} image={form.image} alt={form.imageAlt} altHelp={t.questionImageAltHelp} altError={errorOf('imageAlt')} help={t.imageRanked} error={errorOf('imageId')}
+            disabled={locked} onChange={(image, imageAlt) => change({ image, imageAlt })} onUpload={() => setAdding(true)} />
           <FormField label={t['input.explanation']} error={errorOf('explanation')} help={`${t.explanationHelp} ${counter}`}>
             {(control) => (
               <textarea {...control} rows={5} lang="en" disabled={locked} value={form.explanation} onChange={(event) => change({ explanation: event.target.value })} />
