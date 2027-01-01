@@ -19,12 +19,14 @@ The app: quizzes by category that everyone plays. Editors write questions, and M
 | `server/resultRoutes.ts`, `server/results.ts` | Members' score history, graded by the server |
 | `server/questionRoutes.ts`, `server/repository/questionReview.ts` | Writing and review. `src/lib/questionAccess.ts` says who may do what, and `src/lib/questionInput.ts` what a question must have |
 | `server/reportRoutes.ts`, `server/categoryRoutes.ts` | Members' reports of a question, and the categories that Moderators manage. `src/lib/reports.ts` and `src/lib/categories.ts` check them |
+| `server/gameRoutes.ts` | The Admin's choice of categories for the Daily Challenge and ranked runs, and the seasons. `src/lib/seasons.ts` checks them |
+| `server/importRoutes.ts`, `src/lib/sheetImport.ts` | The import of the Google Sheet from its CSV files. It goes once the data is in |
 | `server/homeRoutes.ts` | Everything on the home page, in one answer |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about categories and questions to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame`. `QuestionView.tsx` is one question of any type |
 | `src/lib/` | Shared with the server: roles (`api.ts`), the types (`questionTypes.ts`), what counts as right (`grading.ts`, `answerMatching.ts`), addresses (`pages.ts`), error codes (`errors.ts`), the days and streaks (`daily.ts`), the points and times of ranked runs (`ranked.ts`). For the browser: a quiz being played (`quizSession.ts`), the form of a question (`questionForm.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
-| `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
+| `src/admin/dashboard.ts` | What the core's Admin dashboard has to know, with the app's own tabs: `GamePanel.tsx` and `ImportPanel.tsx` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
 
 ## Libraries

@@ -32,6 +32,17 @@ export interface ManagedCategory extends CategoryInput {
   questions: Record<QuestionStatus, number>;
 }
 
+/** What draws from a category, as the Admin chooses it. */
+export interface CategoryUse {
+  id: string;
+  name: string;
+  daily: boolean;
+  ranked: boolean;
+  /** Approved questions that each could draw. */
+  dailyQuestions: number;
+  rankedQuestions: number;
+}
+
 export const questionsIn = ({ questions }: Pick<ManagedCategory, 'questions'>): number => Object.values(questions).reduce((sum, count) => sum + count, 0);
 
 const LABELS: Record<keyof CategoryInput | 'targetCategoryId', string> = {

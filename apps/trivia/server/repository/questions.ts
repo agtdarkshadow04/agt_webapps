@@ -260,3 +260,6 @@ export const recentlyApproved = (db: Db, limit: number): RecentQuestion[] => db.
   approved_at AS approvedAt, short_name AS shortName, name AS categoryName
   FROM questions JOIN categories ON categories.id = category_id
   WHERE status = 'approved' AND approved_at IS NOT NULL ORDER BY approved_at DESC, questions.id LIMIT ?`).all(limit) as RecentQuestion[];
+
+/** The text of every question, whatever its status. */
+export const questionPrompts = (db: Db) => db.prepare('SELECT category_id AS categoryId, prompt FROM questions').all() as { categoryId: string; prompt: string }[];

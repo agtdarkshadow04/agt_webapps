@@ -5,6 +5,8 @@ import { settingsStore } from '../lib/settings';
 import type { AppSettings } from '../lib/settings';
 import { getTranslations } from '../translations';
 import type { Translations } from '../translations';
+import { GamePanel } from './GamePanel';
+import { ImportPanel } from './ImportPanel';
 import { getAdminTranslations } from './i18n';
 import type { AdminTranslations } from './i18n';
 
@@ -16,7 +18,10 @@ export const DASHBOARD: AdminDefinition<AdminTranslations, Translations, AppSett
   settingsStore,
   strings: getAdminTranslations,
   publicStrings: getTranslations,
-  tabs: [],
+  tabs: [
+    { id: 'game', label: (t) => t.tabGame, Panel: GamePanel },
+    { id: 'import', label: (t) => t.tabImport, Panel: ImportPanel },
+  ],
   images: { useLabel: ({ targetType }, pt) => (targetType === 'category' ? pt.categoryCover : pt.question) },
   members: {
     roles: MEMBER_ROLES,

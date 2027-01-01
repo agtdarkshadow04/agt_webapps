@@ -52,6 +52,8 @@ What else changes:
   **Reported questions** lists them for Moderators, who close each report on the question's page.
 - **Manage categories**, for Moderators on the page of the categories: create, change and delete them, move their questions to
   another one, and choose the one that the home page features.
+- **Ranked and daily**, a tab of the dashboard: the Admin chooses which categories the Daily Challenge and ranked runs draw from, and
+  plans the seasons.
 - The server grades the results in **My scores** itself, and keeps each quiz once.
 - A question can have an image, and an explanation with a source that players see after their answer.
 - A category can have a cover image.

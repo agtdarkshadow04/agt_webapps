@@ -135,6 +135,21 @@ Moderators have **Manage categories** next to the search of the categories:
 | Move the questions | All of them go to another category, drafts included. Members' results stay with the category they were played in |
 | Delete | Only without questions: move or delete them first |
 
+## Ranked and daily, for the Admin
+
+The settings of both are in the dashboard's **Settings** tab. The **Ranked and daily** tab has the rest:
+
+- **Categories:** which ones the Daily Challenge and ranked runs draw from. A new category is in both.
+- **Ranked seasons:** a season has a name, a start and an end, and overlaps no other. One that runs keeps its start, one that has
+  ended can only be renamed, and only one that has not started can be deleted.
+
+## Importing the Google Sheet
+
+The **Import** tab brings in the categories and questions of the sheet that version 1 used. Download its tabs `validCategories` and
+`pendingQuestions` as CSV files, choose them there, and look at the preview. Nothing is imported while a row has a problem. Categories
+and questions that are there already are skipped, so importing again adds only what is new. Questions that the sheet has as approved
+are in the game at once, and the others wait for a Moderator. The server never contacts Google and keeps no file.
+
 ## Members
 
 Everyone plays. Members with an account sign in on the public site:

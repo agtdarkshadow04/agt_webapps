@@ -10,6 +10,8 @@ import { QUESTION_EVENTS } from '../src/lib/questions';
 import { QUESTION_TYPES } from '../src/lib/questionTypes';
 import type { QuestionType } from '../src/lib/questionTypes';
 import { REPORT_REASONS, REPORT_STATUSES } from '../src/lib/reports';
+import { SEASON_NAME_MAX, SEASON_STATUSES } from '../src/lib/seasons';
+import { SHEET_FILE_MAX } from '../src/lib/sheetImport';
 
 export const { errorResponses } = errorSchemas({ errors: [...ERROR_CODES, ...ADMIN_ERROR_CODES], fields: FIELD_CODES });
 
@@ -388,3 +390,31 @@ export const MovedQuestionsSchema = object({
   sameText: Type.Integer({ description: 'How many of them have the text of a question that the other category had already.' }),
 });
 export const FeatureCategorySchema = object({ categoryId: orNull<string>('string', { maxLength: 64, description: 'Null for another category each day.' }) });
+
+const CategoryUseChoice = { id: Uuid, daily: Type.Boolean({ description: 'The Daily Challenge draws from it.' }), ranked: Type.Boolean({ description: 'Ranked runs draw from it.' }) };
+export const CategoryUsesSchema = object({ items: Type.Array(object(CategoryUseChoice), { maxItems: 1000 }) });
+export const CategoryUsesResultSchema = object({
+  items: Type.Array(object({ ...CategoryUseChoice, name: Type.String(), dailyQuestions: Type.Integer(), rankedQuestions: Type.Integer({ description: 'Without those with an image.' }) })),
+});
+
+const SeasonFields = {
+  name: Type.String({ description: `Up to ${SEASON_NAME_MAX} characters.` }),
+  startsAt: Type.String({ description: 'ISO 8601, in UTC.' }),
+  endsAt: Type.String({ description: 'The first moment after it. ISO 8601, in UTC.' }),
+};
+export const SeasonInputSchema = object(SeasonFields);
+export const SeasonReplaceSchema = object({ version: VersionSchema, ...SeasonFields });
+export const SeasonParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
+export const SeasonVersionQuery = object({ version: VersionSchema });
+const SeasonSchema = object({ id: Uuid, version: Type.Integer(), ...SeasonFields, status: literals(SEASON_STATUSES) });
+export const SeasonListSchema = object({ items: Type.Array(SeasonSchema), nextCursor: Type.Null() });
+export const SeasonResultSchema = object({ season: SeasonSchema, notices: Type.Array(NoticeSchema) });
+
+const SheetText = Type.String({ maxLength: SHEET_FILE_MAX, description: 'The text of the CSV file.' });
+export const SheetImportSchema = object({ preview: Type.Boolean(), categories: SheetText, questions: SheetText });
+export const SheetReportSchema = object({
+  imported: Type.Boolean(),
+  categories: object({ added: Type.Integer(), skipped: Type.Integer() }),
+  questions: object({ added: Type.Integer(), skipped: Type.Integer(), approved: Type.Integer(), pending: Type.Integer() }),
+  problems: Type.Array(NoticeSchema, { description: '`field` is the file, and `params` has the `row`, the `column` and, where it helps, the `value`.' }),
+});
