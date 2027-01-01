@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@agt/core/lib/client';
 import { errorText } from '@agt/core/lib/errors';
 import type { FieldError } from '@agt/core/lib/errors';
+import { leavePage } from '@agt/core/lib/leaving';
 import type { MemberSession } from '@agt/core/lib/members';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 import { ActionBar, ActionBarSpace } from '@agt/core/ui/ActionBar';
 import { Chip } from '@agt/core/ui/Chip';
 import { DetailsDialog } from '@agt/core/ui/DetailsDialog';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { FormField } from '@agt/core/ui/FormField';
 import { ImagePlusIcon, LinkIcon, SaveIcon, SendIcon, SlidersIcon, XIcon } from '@agt/core/ui/Icons';
 import { ImageDialog } from '@agt/core/ui/ImageDialog';
@@ -18,6 +18,7 @@ import { QuietButton } from '@agt/core/ui/QuietButton';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 import { EVENT_TYPES, GALAXIES, MAX_PLANET_INDEX, SIGNIFICANCES, agtStardate, portalCode } from '../lib/logFields';
 import { LOG_LIMITS, checkLog, emptyLog } from '../lib/logInput';
 import { logErrorText, logLabel } from '../lib/logTexts';
@@ -73,7 +74,7 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
   const [dirty, setDirty] = useState(false);
   const [autosaved, setAutosaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<'details' | 'upload' | 'close' | null>(null);
+  const [dialog, setDialog] = useState<'details' | 'upload' | null>(null);
   const notices = usePageNotices();
   const reviewer = canReview(member);
 
@@ -159,6 +160,17 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
     return () => clearTimeout(timer);
   }, [dirty, form, draft, locked, save]);
 
+  /** The log with every change so far: waits for a save in flight, then saves what is left. */
+  const saveAll = async (): Promise<ManagedLogDetails | null> => {
+    await saves.current;
+    const current = logRef.current;
+    return current && changes.current === savedChanges.current ? current : save(true);
+  };
+  // A draft is saved on the way out; for anything else, leaving asks first.
+  const unsaved = useUnsavedWork({
+    t, dirty, save: draft && editable && !busy ? async () => (await saveAll()) !== null && changes.current === savedChanges.current : null,
+  });
+
   const change = (next: Partial<LogContent>) => {
     formRef.current = { ...formRef.current, ...next };
     changes.current += 1;
@@ -186,14 +198,14 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
       if (current && proposing) {
         await proposeChange(current, formRef.current);
         onChanged();
-        onLeave(current.id, t.revisionSubmitted);
+        unsaved.finish(() => onLeave(current.id, t.revisionSubmitted));
         return;
       }
-      const saved = current && changes.current === savedChanges.current ? current : await save(true);
+      const saved = await saveAll();
       if (!saved) return;
       await takeStep(saved, 'submit');
       onChanged();
-      onLeave(saved.id, t.logSubmitted);
+      unsaved.finish(() => onLeave(saved.id, t.logSubmitted));
     } catch (error) {
       fail(error, true);
     } finally {
@@ -263,7 +275,7 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
       </div>
       <ActionBar t={t} label={t.editorActions} pinned={pinned} onPin={onPin} end={(
         <>
-          <QuietButton icon={<XIcon />} label={t.editorClose} onClick={() => (dirty ? setDialog('close') : close())} />
+          <QuietButton icon={<XIcon />} label={t.editorClose} onClick={() => leavePage(close)} />
           {!proposing && editable && <QuietButton icon={<SaveIcon />} label={t.editorSave} main disabled={busy} onClick={saveNow} />}
         </>
       )}>
@@ -326,10 +338,7 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
             setDialog(null);
           }} />
       )}
-      {dialog === 'close' && (
-        <ConfirmDialog title={t.editorUnsavedHeading} text={t.editorUnsavedText} confirmLabel={t.editorDiscard} cancelLabel={t.editorKeepWriting}
-          onCancel={() => setDialog(null)} onConfirm={close} />
-      )}
+      {unsaved.dialog}
     </section>
   );
 }

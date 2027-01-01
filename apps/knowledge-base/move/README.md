@@ -26,7 +26,7 @@ Your backups hold password hashes: keep both files private, and delete the conve
 
 ## 2. Try it beside the old one
 
-The trial has its own port, data and image. The old installation keeps running and is not touched. It needs Docker Compose
+The trial has its own port and data. The old installation keeps running and is not touched. It needs Docker Compose
 2.24 or newer.
 
 1. In `apps/knowledge-base`, make the two files the app reads:
@@ -44,7 +44,7 @@ The trial has its own port, data and image. The old installation keeps running a
 3. Start the trial:
 
    ```bash
-   docker compose -p kb-trial -f docker-compose.yml -f move/trial.yml up -d --build
+   docker compose -p kb-trial -f docker-compose.yml -f move/trial.yml up -d
    ```
 
 4. Open `http://localhost:8181/admin` in a **private window**. A normal one could sign you out of the old installation if that
@@ -96,8 +96,7 @@ Wait for the release of 4.0.0. Then:
 4. Install this version as the [README](../README.md#installation) says, create any Admin account at `/admin`, and restore the
    converted file in **Backup & restore**. From then on the Admin and the members sign in with the names and passwords they had.
 
-To go back, stop this version, and start the old one in its folder. Do not use `up` there: both versions call their image
-`agt-knowledge-base:latest`, and `up` would take the new one.
+To go back, stop this version, and start the old one in its folder:
 
 ```bash
 docker compose start

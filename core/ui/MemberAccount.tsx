@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ApiError } from '../lib/client';
 import { errorText, fieldErrorText } from '../lib/errors';
+import { isHeld } from '../lib/leaving';
 import { changeMemberPassword, memberSignOut, memberSignOutEverywhere } from '../lib/memberApi';
 import { LOCAL, newPasswordError } from '../lib/members';
 import type { MemberSession } from '../lib/members';
@@ -49,6 +50,9 @@ export function MemberAccount({ t, id, member, open, onClose, onMember, roleName
 
   const close = () => { setSignOutError(''); onClose(); };
 
+  /** What the member writes on the page behind the dialog comes first: the page saves it or asks. */
+  const afterWork = (go: () => void) => { if (isHeld(go)) close(); else go(); };
+
   async function signOut() {
     setSignOutError('');
     try {
@@ -94,8 +98,8 @@ export function MemberAccount({ t, id, member, open, onClose, onMember, roleName
       {member.authSource === LOCAL ? <PasswordForm t={t} onChanged={onMember} /> : other && <p className="field-help account-note">{other.passwordNote}</p>}
       {signOutError && <p className="error-note" role="alert">{signOutError}</p>}
       <div className="form-actions account-sign-out">
-        <button className="button button-secondary" type="button" onClick={() => void signOut()}>{t.signOut}</button>
-        <button className="button button-secondary" type="button" onClick={() => { close(); setConfirming(true); }}>{t.signOutEverywhere}</button>
+        <button className="button button-secondary" type="button" onClick={() => afterWork(() => void signOut())}>{t.signOut}</button>
+        <button className="button button-secondary" type="button" onClick={() => afterWork(() => { close(); setConfirming(true); })}>{t.signOutEverywhere}</button>
       </div>
     </Dialog>
   );

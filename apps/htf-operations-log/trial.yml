@@ -1,8 +1,6 @@
-# A trial beside the live site (README.md): its own port, and an image name of its own, because the live site also calls its
-# image agt-htf-operations-log:latest and would start this one at its next `docker compose up`.
+# A trial beside the live site (README.md): its own port. `-p` gives it its own data.
 services:
   htf-operations-log:
-    image: agt-htf-operations-log:trial
     restart: "no"
     ports: !override
       - "127.0.0.1:8183:8083"

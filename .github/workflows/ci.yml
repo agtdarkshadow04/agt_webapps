@@ -128,7 +128,6 @@ jobs:
           cp config.example.yaml config.yaml
           sed 's/^\(AGT_KNOWLEDGE_BASE_SETUP_PASSWORD\)=$/\1=ci-trial-setup-password/' .env.example > .env
           docker compose -p kb-trial -f docker-compose.yml -f move/trial.yml up -d --build --wait --wait-timeout 180
-          test -z "$(docker images -q agt-knowledge-base:latest)"
           api=http://127.0.0.1:8181/api
           send() { curl -fsS -b cookies -c cookies -H 'x-agt-request: 1' "$@"; }
           send --json '{"setupPassword":"ci-trial-setup-password","username":"temporary","password":"ci-trial-admin-password"}' $api/setup

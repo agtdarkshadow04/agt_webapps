@@ -70,6 +70,11 @@ test('the Admin creates an event with a cover, publishes, edits and deletes it',
   await expect(page.locator('.chips').getByText('Published')).toBeVisible();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('Event name').fill('Night Rally');
+  for (const leave of [page.getByRole('tab', { name: 'Members' }), page.getByRole('button', { name: 'Close the editor' }), page.getByRole('button', { name: 'Sign out' })]) {
+    await leave.click();
+    await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.getByLabel('Event name')).toHaveValue('Night Rally');
+  }
   await page.getByRole('button', { name: 'Save' }).first().click();
   await expect(page.getByText('Changes saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Close the editor' }).click();

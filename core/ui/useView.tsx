@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isHeld } from '../lib/leaving';
 import { clearNotices } from '../lib/notices';
 
 interface ViewOptions<View> {
@@ -42,6 +43,8 @@ export function useView<View>(options: ViewOptions<View>) {
   const leaving = useRef(false);
 
   const navigation = useMemo<ViewNavigation<View> & { follow: () => void }>(() => {
+    /** The page shown first, for what is written on it, then the app. */
+    const holds = (leave: () => void) => isHeld(leave) || (latest.current.hold?.(leave) ?? false);
     const enter = (view: View) => {
       clearNotices();
       latest.current.onLeave?.();
@@ -59,7 +62,7 @@ export function useView<View>(options: ViewOptions<View>) {
     };
     return {
       open: (view) => {
-        if (!latest.current.hold?.(() => open(view))) open(view);
+        if (!holds(() => open(view))) open(view);
       },
       replace: (view) => {
         setAddress('replaceState', view);
@@ -69,7 +72,7 @@ export function useView<View>(options: ViewOptions<View>) {
       follow: () => {
         // A link within the page, such as a heading or a footnote, only changes the fragment: the page stays as it is.
         const same = address.current === currentAddress();
-        if (!same && !leaving.current && latest.current.hold?.(() => { leaving.current = true; window.history.back(); })) {
+        if (!same && !leaving.current && holds(() => { leaving.current = true; window.history.back(); })) {
           window.history.pushState(null, '', address.current);
           return;
         }

@@ -1,0 +1,40 @@
+# Publishes the Docker image of a released app: a tag such as trivia-v3.0.0 builds apps/trivia and pushes the image that its
+# docker-compose.yml names, ghcr.io/agtdarkshadow04/agt-trivia:3.0.0.
+name: Release
+
+on:
+  push:
+    tags: ['*-v[0-9]*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Docker image of ${{ github.ref_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag names an app and its version
+        run: |
+          app="apps/${GITHUB_REF_NAME%-v*}"
+          test "$(jq -r .version "$app/package.json")" = "${GITHUB_REF_NAME##*-v}"
+          echo "APP=$app" >> "$GITHUB_ENV"
+      - name: Build it, and start it until it is healthy
+        working-directory: ${{ env.APP }}
+        run: |
+          cp config.example.yaml config.yaml
+          docker compose up -d --build --wait --wait-timeout 180
+      - name: Publish it
+        working-directory: ${{ env.APP }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker compose push
+      - name: Logs
+        if: failure() && env.APP != ''
+        working-directory: ${{ env.APP }}
+        run: docker compose logs --no-color

@@ -16,6 +16,7 @@ import { SafeImage } from '@agt/core/ui/Markdown';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 import { MarkdownEditor } from '@agt/markdown-editor/ui/MarkdownEditor';
 import { formatAt } from '../lib/calendar';
 import { EMPTY_FORM, contentOf, formOf, moveForm } from '../lib/eventForm';
@@ -75,6 +76,7 @@ export function SubmitPage({ t, locale, timeZone, id, writer, open, maxImageByte
   const [visitorError, setVisitorError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const notices = usePageNotices();
+  const unsaved = useUnsavedWork({ t, dirty });
 
   /** The UTC offset that the times of the form are at. */
   const formOffset = useRef(offsetMinutes);
@@ -169,7 +171,10 @@ export function SubmitPage({ t, locale, timeZone, id, writer, open, maxImageByte
     notices.clear();
     if (locked || !isComplete()) return;
     if (writer !== 'visitor') {
-      void send(async () => onSubmitted(await calls.create(content(await storeCover()))));
+      void send(async () => {
+        const created = await calls.create(content(await storeCover()));
+        unsaved.finish(() => onSubmitted(created));
+      });
     } else {
       setVisitorError(null);
       setDialog('visitor');
@@ -180,7 +185,7 @@ export function SubmitPage({ t, locale, timeZone, id, writer, open, maxImageByte
     void send(async () => {
       try {
         await submitAsVisitor(content(null), { ...visitor, cover: cover && 'file' in cover ? cover.file : null });
-        onSubmitted(null);
+        unsaved.finish(() => onSubmitted(null));
       } catch (error) {
         setAttempt((count) => count + 1);
         const inForm = error instanceof ApiError && error.fields?.some(({ field }) => field !== 'agtUsername');
@@ -233,7 +238,7 @@ export function SubmitPage({ t, locale, timeZone, id, writer, open, maxImageByte
       {!event && <p>{isAdmin ? t.createEventIntro : t.submissionIntro}</p>}
       {!editable && <p className="admin-notice">{t.readOnlyEvent}</p>}
       <MarkdownEditor t={t} locale={locale} text={form.description} onChange={(description) => change({ description })} onSave={event ? save : undefined} onClose={onClose}
-        dirty={dirty} readOnly={locked} error={errorOf('description')} maxLength={EVENT_LIMITS.description} maxImageBytes={writer === 'member' ? maxImageBytes : null}
+        readOnly={locked} error={errorOf('description')} maxLength={EVENT_LIMITS.description} maxImageBytes={writer === 'member' ? maxImageBytes : null}
         pinned={pinned} onPin={onPin} previewText={isAdmin ? withAdminImages : undefined} />
 
       {dialog === 'details' && (
@@ -276,6 +281,7 @@ export function SubmitPage({ t, locale, timeZone, id, writer, open, maxImageByte
       {dialog === 'visitor' && (
         <VisitorDialog t={t} locale={locale} error={visitorError} busy={busy} attempt={attempt} onSend={submitVisitor} onClose={() => setDialog(null)} />
       )}
+      {unsaved.dialog}
     </section>
   );
 }

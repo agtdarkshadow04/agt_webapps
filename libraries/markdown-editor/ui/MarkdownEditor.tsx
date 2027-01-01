@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
+import { leavePage } from '@agt/core/lib/leaving';
 import { headingsOf } from '@agt/core/lib/markdown';
 import type { Heading } from '@agt/core/lib/markdown';
 import { insertInline } from '@agt/core/lib/markdownButtons';
@@ -8,7 +9,6 @@ import type { CoreTranslations } from '@agt/core/lib/translations';
 import { imageMarkdown, insertBlock } from '@agt/core/lib/uploads';
 import { ActionBar, ActionBarSeparator, ActionBarSpace } from '@agt/core/ui/ActionBar';
 import { ContentsPane } from '@agt/core/ui/ContentsPane';
-import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import {
   BoldIcon, BulletedListIcon, ButtonShapeIcon, CheckListIcon, CodeIcon, ContentsIcon, EyeIcon, GuideIcon, Heading2Icon, Heading3Icon, ImagePlusIcon, ItalicIcon,
   LinkIcon, NumberedListIcon, PenIcon, PinIcon, QuoteIcon, RedoEditIcon, SaveIcon, TableIcon, UndoEditIcon, XIcon,
@@ -44,9 +44,8 @@ interface MarkdownEditorProps {
    * nothing to keep it in, such as a form that is only sent.
    */
   onSave?: () => void;
+  /** After the page's `useUnsavedWork` has saved or asked. */
   onClose: () => void;
-  /** There are changes that are not saved: Close asks first. */
-  dirty: boolean;
   /** The text can be read but not changed. */
   readOnly?: boolean;
   /** The text's error, translated. */
@@ -96,7 +95,7 @@ function type(area: HTMLTextAreaElement, { from, to, insert, selectStart, select
  * app and for every member; only the window changes it. It stores exactly the Markdown that is typed.
  */
 export function MarkdownEditor({
-  t, locale, text, onChange, onSave, onClose, dirty, readOnly = false, error, maxLength, maxImageBytes, pinned, onPin, previewText,
+  t, locale, text, onChange, onSave, onClose, readOnly = false, error, maxLength, maxImageBytes, pinned, onPin, previewText,
 }: MarkdownEditorProps) {
   const id = useId();
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -108,7 +107,7 @@ export function MarkdownEditor({
   const [openWide, setOpenWide] = useState<Pane[]>(['contents', 'preview']);
   const [openOnPhone, setOpenOnPhone] = useState<Pane[]>([]);
   const [open, setOpen] = phone ? [openOnPhone, setOpenOnPhone] : [openWide, setOpenWide];
-  const [dialog, setDialog] = useState<'image' | 'button' | 'close' | null>(null);
+  const [dialog, setDialog] = useState<'image' | 'button' | null>(null);
   /** The change a dialog leaves behind. It waits until the dialog is gone and has returned focus. */
   const pending = useRef<{ change: Change; done: string } | null>(null);
   const [caret, setCaret] = useState(0);
@@ -253,7 +252,7 @@ export function MarkdownEditor({
     <div className="markdown-editor">
       <ActionBar t={t} label={t.editorActions} pinned={pinned} onPin={phone ? undefined : onPin} end={(
         <>
-          <QuietButton icon={<XIcon />} label={t.editorClose} onClick={() => (dirty ? setDialog('close') : onClose())} />
+          <QuietButton icon={<XIcon />} label={t.editorClose} onClick={() => leavePage(onClose)} />
           {!readOnly && onSave && <QuietButton icon={<SaveIcon />} label={t.editorSave} main onClick={onSave} />}
         </>
       )}>
@@ -296,10 +295,6 @@ export function MarkdownEditor({
       )}
       {dialog === 'button' && (
         <ButtonDialog t={t} onCancel={() => setDialog(null)} onDone={(markdown) => insertAfterDialog(insertInline, markdown, t.buttonInserted)} />
-      )}
-      {dialog === 'close' && (
-        <ConfirmDialog title={t.editorUnsavedHeading} text={t.editorUnsavedText} confirmLabel={t.editorDiscard} cancelLabel={t.editorKeepWriting}
-          onCancel={() => setDialog(null)} onConfirm={() => { setDialog(null); onClose(); }} />
       )}
     </div>
   );

@@ -5,6 +5,18 @@ All notable changes to AGT Galactic Trivia are documented in this file. The form
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 3.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_trivia/blob/main/CHANGELOG.md).
 
+## [3.0.0-beta.2] - Unreleased
+
+### Added
+
+- The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
+  `docker compose up -d --build` still builds it.
+
+### Fixed
+
+- Leaving the form of a question asks first while something is not saved. So does the browser before the page is closed or loaded
+  again.
+
 ## [3.0.0-beta.1] - 2027-01-01
 
 AGT Galactic Trivia becomes part of the AGT Web Application Suite, one repository with every AGT app. This version also has what

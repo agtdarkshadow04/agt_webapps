@@ -315,8 +315,9 @@ test.describe('writing and review', () => {
     let posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/member/articles'));
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await posted;
-    // The write page has no list links since #55: the header's logo leads back to the article list.
+    // The page waits for the save, but not for ever. The header's logo leads back to the article list.
     await page.getByRole('banner').getByRole('link', { name: /home page$/ }).click();
+    await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('#list-heading')).toBeVisible();
     let done = created();
@@ -327,14 +328,13 @@ test.describe('writing and review', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\?page=write$/);
 
-    // A new article started during the save.
+    // A new article started during the save opens once that one is saved.
     await page.getByLabel('Title').fill('E2E replaced form');
     await page.getByRole('textbox', { name: 'Text' }).fill('Saved after Write an article.');
     posted = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/member/articles'));
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await posted;
     await page.getByRole('banner').getByRole('link', { name: 'Write an article' }).click();
-    await expect(page.getByLabel('Title')).toHaveValue('');
     done = created();
     releases.shift()!();
     await done;

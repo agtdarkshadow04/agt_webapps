@@ -4,6 +4,7 @@ import type { CoreAdminTranslations } from '../../lib/adminTranslations';
 import { ApiError, apiRequest } from '../../lib/client';
 import { applyDisplaySettings, resolveTimeZone } from '../../lib/displaySettings';
 import type { DisplaySettings } from '../../lib/displaySettings';
+import { leavePage } from '../../lib/leaving';
 import { clearNotices, showNotice } from '../../lib/notices';
 import { formatTranslation } from '../../lib/translations';
 import type { CoreTranslations } from '../../lib/translations';
@@ -162,8 +163,10 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
     if (to === undefined) return;
     event.preventDefault();
     const next = (to + tabs.length) % tabs.length;
-    setShown(tabs[next].id);
-    tabList.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+    leavePage(() => {
+      setShown(tabs[next].id);
+      tabList.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+    });
   };
 
   return (
@@ -176,7 +179,7 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
               onClick={() => setShown('serverLog')} />
           )}
           <HeaderButton icon={<ExternalLinkIcon />} label={t.viewSite} href="/" onNavigate={openSite} />
-          {phase.kind === 'dashboard' && <HeaderButton icon={<SignOutIcon />} label={t.signOut} onClick={() => void signOut()} />}
+          {phase.kind === 'dashboard' && <HeaderButton icon={<SignOutIcon />} label={t.signOut} onClick={() => leavePage(() => void signOut())} />}
           <HeaderButton className="settings-button" icon={<SettingsIcon />} label={pt.displayPreferences}
             dialog={{ id: 'settings-dialog', open: showSettings }} onClick={() => setShowSettings(true)} />
         </HeaderFrame>
@@ -199,7 +202,7 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
               <div className="admin-tabs" role="tablist" aria-label={t.title} ref={tabList} onKeyDown={moveTab}>
                 {tabs.map((tab) => (
                   <button key={tab.id} id={`tab-${tab.id}`} className="admin-tab" type="button" role="tab" tabIndex={tab === current ? 0 : -1}
-                    aria-selected={tab === current} aria-controls="admin-tab-panel" onClick={() => setShown(tab.id)}>
+                    aria-selected={tab === current} aria-controls="admin-tab-panel" onClick={() => leavePage(() => setShown(tab.id))}>
                     {tab.label}
                     {tab.id === 'serverLog' && unseen > 0 && (
                       <span className={logSummary.unseenErrors > 0 ? 'admin-badge danger' : 'admin-badge'}>{unseen}</span>

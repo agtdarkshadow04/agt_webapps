@@ -177,7 +177,8 @@ The goal is WCAG 2.2 AA. The core's parts meet it, so this is about an app's own
 - No router, state library, CSS framework or component library ✓. Any other new package needs a reason in the pull
   request. A package that runs a script when it is installed needs a decision in the root `package.json` ✓.
 - Docker Compose is the only way to install an app. It listens on this machine only, over plain HTTP, and the README
-  explains the TLS proxy in front of it.
+  explains the TLS proxy in front of it. `docker-compose.yml` names the published image of the app's version ✓, and can build
+  it too.
 
 ## 12. Versions and releases
 
@@ -191,8 +192,8 @@ the app:
 | Patch | A fix |
 
 - A pull request that changes what is shipped, also through the core or a library, sets the version of each app it
-  changes, counted from its last release, and adds an entry for operators and users to its `CHANGELOG.md`. If the
-  unreleased version is already high enough, it stays. Documents, tests and CI need neither.
+  changes, in `package.json` and `docker-compose.yml`, counted from its last release, and adds an entry for operators and users
+  to its `CHANGELOG.md`. If the unreleased version is already high enough, it stays. Documents, tests and CI need neither.
 - The newest heading is `## [X.Y.Z] - Unreleased`, and the version is the same in `package.json` ✓. A major version has
   **Upgrade notes** that say exactly what to do ✓.
 - Before it is final, a version can be `-alpha.N` (incomplete), `-beta.N` (complete, can still change) or `-rc.N` (only
@@ -201,6 +202,8 @@ the app:
 - An update from one beta to the next keeps the data, as between final versions. A new app starts at `0.1.0` and becomes `1.0.0` when it goes live.
 - Only the maintainer decides on a release. The release pull request follows the
   [checklist](../.github/PULL_REQUEST_TEMPLATE/release.md). The tag is `<name>-vX.Y.Z`, and is never moved or deleted.
+  It publishes the Docker image, `ghcr.io/agtdarkshadow04/agt-<name>:X.Y.Z`. GitHub keeps an app's first image private until the
+  maintainer makes it public. Push one tag at a time: GitHub starts nothing for more than three at once.
 
 ## 13. An app's documents
 

@@ -48,3 +48,7 @@ Results (OS, Docker and Node versions, anything unexpected):
 - [ ] Rolled back as *Rolling back* says: the previous version runs with the restored data.
 
 Results:
+
+## After the merge, once the maintainer says so
+
+- [ ] Push each tag by itself. Its *Release* run passes, and `docker pull ghcr.io/agtdarkshadow04/agt-<name>:X.Y.Z` works without signing in.

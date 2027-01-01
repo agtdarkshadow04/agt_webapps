@@ -19,6 +19,8 @@ RUN npm run build --workspace apps/trivia && npm prune --omit=dev
 
 # ---- runtime: slim Node 26 image, non-root user (DEP-1)
 FROM node:26-bookworm-slim AS runtime
+# The repository that the published image belongs to.
+LABEL org.opencontainers.image.source=https://github.com/agtdarkshadow04/agt_webapps
 # Inside the container the app listens on every interface; docker-compose.yml publishes the port on the host's
 # loopback interface only (SEC-4).
 ENV NODE_ENV=production \

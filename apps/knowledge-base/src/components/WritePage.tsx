@@ -11,6 +11,7 @@ import { CoverImageIcon, TagIcon } from '@agt/core/ui/Icons';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
+import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 import { MarkdownEditor } from '@agt/markdown-editor/ui/MarkdownEditor';
 import { getArticle, saveArticle } from '../lib/articleApi';
 import { ARTICLE_LIMITS, articleErrors, canEdit, isModerator, thumbnailIdOf } from '../lib/articles';
@@ -76,6 +77,11 @@ export function WritePage({ t, locale, member, newLevel, tags, onTagsChanged, id
   // As they are named now, without those that have been deleted meanwhile.
   const shownTags = tags ? chosen.flatMap(({ id: tagId }) => tags.find((tag) => tag.id === tagId) ?? []) : chosen;
   const form: ArticleInput = { ...text, tagIds: shownTags.map((tag) => tag.id), thumbnailId: thumbnailIdOf({ thumbnail }), securityLevel: level ?? (Math.min(newLevel, member.securityLevel) as SecurityLevel) };
+  // The server trims the title.
+  const dirty = form.title.trim() !== (article?.title ?? '') || form.body !== (article?.body ?? '')
+    || (article !== null && form.securityLevel !== article.securityLevel) || thumbnail !== (article?.thumbnail ?? null)
+    || form.tagIds.join() !== (article?.tags ?? []).map((tag) => tag.id).filter((tagId) => !tags || tags.some((tag) => tag.id === tagId)).join();
+  const unsaved = useUnsavedWork({ t, dirty });
   const locked = article !== null && !canEdit(member, article);
   const labels: Record<string, string> = { title: t.fieldTitle, body: t.fieldBody, tagIds: t.tags, thumbnailId: t.thumbnail, securityLevel: t.accountSecurityLevel };
   const errorOf = (field: keyof ArticleInput) => {
@@ -124,10 +130,6 @@ export function WritePage({ t, locale, member, newLevel, tags, onTagsChanged, id
   if (failure !== null) return <p className="error-note" role="alert">{errorText(failure, t)}</p>;
   if (loading) return <p className="loading-note" role="status">{t.loading}</p>;
 
-  // The server trims the title.
-  const dirty = form.title.trim() !== (article?.title ?? '') || form.body !== (article?.body ?? '')
-    || (article !== null && form.securityLevel !== article.securityLevel) || thumbnail !== (article?.thumbnail ?? null)
-    || form.tagIds.join() !== (article?.tags ?? []).map((tag) => tag.id).filter((tagId) => !tags || tags.some((tag) => tag.id === tagId)).join();
   return (
     <section aria-labelledby="write-title">
       <TitleBar id="write-title" title={article ? t.editArticle : t.newArticle} onSubmit={() => void save()}
@@ -154,11 +156,12 @@ export function WritePage({ t, locale, member, newLevel, tags, onTagsChanged, id
       {locked && <p className="admin-notice">{t.protectedArticle}</p>}
       {errorOf('thumbnailId') && <p className="field-error" role="alert">{errorOf('thumbnailId')}</p>}
       <MarkdownEditor t={t} locale={locale} text={form.body} onChange={(body) => setText((now) => ({ ...now, body }))} onSave={() => void save()}
-        onClose={() => onClose(article)} dirty={dirty} readOnly={locked} error={errorOf('body')} maxLength={ARTICLE_LIMITS.body.max} maxImageBytes={maxImageBytes}
+        onClose={() => onClose(article)} readOnly={locked} error={errorOf('body')} maxLength={ARTICLE_LIMITS.body.max} maxImageBytes={maxImageBytes}
         pinned={pinned} onPin={onPin} />
       {choosingThumbnail && (
         <ThumbnailDialog t={t} locale={locale} value={thumbnail} text={form.body} maxImageBytes={maxImageBytes} onChange={setThumbnail} onClose={() => setChoosingThumbnail(false)} />
       )}
+      {unsaved.dialog}
     </section>
   );
 }
