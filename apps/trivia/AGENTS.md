@@ -2,7 +2,7 @@
 
 Read the suite's [`AGENTS.md`](../../AGENTS.md) and its [guide](../../docs/guide.md) first: their rules hold here. This file has only what is the app's own.
 
-The app: quizzes by category that everyone plays. Editors write questions, and Moderators review them. Version 2 is in [its former repository](https://github.com/agtdarkshadow04/agt_trivia); what has moved in so far is in [`docs/move.md`](docs/move.md). Port **8082**, variables `AGT_TRIVIA_*`.
+The app: quizzes by category that everyone plays. Editors write questions, and Moderators review them. Version 2 is in [its former repository](https://github.com/agtdarkshadow04/agt_trivia). Port **8082**, variables `AGT_TRIVIA_*`.
 
 ## Where things live
 

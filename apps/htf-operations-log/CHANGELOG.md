@@ -5,6 +5,16 @@ All notable changes to HTF Operations Log are documented in this file. The forma
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 2.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_htf_operations_log/blob/main/CHANGELOG.md).
 
+## [2.0.0-beta.3] - 2027-01-01
+
+### Changed
+
+- Uses the shared code that came with AGT Galactic Trivia. Nothing looks or works differently.
+
+### Security
+
+- Updated packages with known vulnerabilities (`minimatch`, `glob`). The code they are in does not run in this app.
+
 ## [2.0.0-beta.2] - 2026-12-31
 
 ### Changed
