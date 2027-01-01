@@ -16,6 +16,9 @@ import { IMAGES } from './images';
 import { ensureKeys } from './keys';
 import { API_DESCRIPTION } from './openapi';
 import { quizRoutes } from './quizRoutes';
+import { rankedEnabled } from './rankedBoard';
+import { rankedRoutes } from './rankedRoutes';
+import { scheduleRankedJob } from './rankedRuns';
 import { resultRoutes } from './resultRoutes';
 import { PUBLIC_SETTINGS, errorResponses } from './schemas';
 
@@ -33,8 +36,12 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
     values: (context) => ({
       iam: publicAgtSignIn(context),
       quiz: { shortLength: SETTINGS.setting(context, 'quiz.shortLength'), longLength: SETTINGS.setting(context, 'quiz.longLength') },
+      ranked: rankedEnabled(context),
     }),
   },
-  routes: (context) => [...homeRoutes(context), ...quizRoutes(context), ...dailyRoutes(context), ...resultRoutes(context)],
-  start: (_app, { db }) => asOperationOwner(() => ensureKeys(db)),
+  routes: (context) => [...homeRoutes(context), ...quizRoutes(context), ...dailyRoutes(context), ...rankedRoutes(context), ...resultRoutes(context)],
+  start: (app, context) => {
+    asOperationOwner(() => ensureKeys(context.db));
+    scheduleRankedJob(app, context);
+  },
 };

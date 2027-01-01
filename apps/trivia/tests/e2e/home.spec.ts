@@ -1,28 +1,9 @@
-import type { Browser, Page } from '@playwright/test';
-import { ADMIN_STATE } from '@agt/core/testing/browser';
+import type { Page } from '@playwright/test';
 import { expect, expectGoodPage, expectNoAxeViolations, test } from './fixtures';
+import { createPlayer, heading, number, signIn } from './players';
 import { seedQuestions } from './seed';
 
 test.beforeAll(seedQuestions);
-
-const CSRF = { 'x-agt-request': '1' };
-const PASSWORD = 'member password 1234';
-
-async function createPlayer(browser: Browser, username: string) {
-  const context = await browser.newContext({ storageState: ADMIN_STATE });
-  const response = await context.request.post('/api/admin/members', { headers: CSRF, data: { username, displayName: username, role: 'Player', password: PASSWORD } });
-  const text = await response.text();
-  // A worker that runs again finds the member of the first run.
-  if (response.status() !== 201) expect(text).toContain('"code":"duplicate"');
-  await context.close();
-}
-async function signIn(page: Page, username: string) {
-  const response = await page.request.post('/api/member/login', { headers: CSRF, data: { username, password: PASSWORD } });
-  expect(response.status(), await response.text()).toBe(200);
-}
-
-const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
-const number = (page: Page, name: string) => page.locator('.numbers > div').filter({ has: page.getByRole('term').getByText(name, { exact: true }) }).getByRole('definition');
 
 /** Answers the question shown, one of the category Space, and goes on. */
 async function answer(page: Page, name: 'Right' | 'Wrong') {

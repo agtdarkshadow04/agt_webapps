@@ -84,11 +84,17 @@ The **Daily Challenge** has the same questions for everyone each day, and change
 which each answer is final, and finishing it every day builds a streak. For visitors, nothing is kept. `daily.enabled` turns it off,
 and `daily.questionCount` says how many questions it has.
 
+**Ranked mode** is off until `ranked.enabled` turns it on. Members play runs of `ranked.questionsPerRun` questions against the clock.
+Fast answers and right ones in a row earn more, and only the totals at the end say how it went. Leaving a run does not stop its
+time, and every run counts. A member's rating is the average of their latest `ranked.ratingRuns` runs, and they have a rank after
+three. The public board and the Hall of Fame show only members who chose it on the Ranked page. During a season, only its runs
+count, and its best places go to the Hall of Fame once it ends. Questions with an image are never in a run.
+
 A member's finished quizzes are in **My scores**, which only they see and can clear.
 
 The home page shows one category a day, unless a Moderator has chosen one.
 
-`/?category=<short name>` links to a category, and `/?page=daily` to the Daily Challenge. The texts of questions and categories are in English.
+`/?category=<short name>` links to a category, `/?page=daily` to the Daily Challenge, and `/?page=ranked` to Ranked mode. The texts of questions and categories are in English.
 
 ## Members
 
@@ -96,7 +102,7 @@ Everyone plays. Members with an account sign in on the public site:
 
 | Role | What they can do |
 | --- | --- |
-| Player | Play, with a score history and a Daily Challenge streak |
+| Player | Play, with a score history, a Daily Challenge streak and ranked runs |
 | Editor | Also write questions |
 | Moderator | Also review the questions of others, and manage the categories |
 

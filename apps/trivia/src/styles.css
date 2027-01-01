@@ -508,3 +508,30 @@
     display: none;
   }
 }
+
+/* Ranked mode */
+
+.ranked-list li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.ranked-list .row-facts {
+  margin: 0;
+  grid-column: 2 / -1;
+}
+
+.ranked-place,
+.ranked-rating {
+  color: var(--agt-orange);
+  font-weight: 700;
+}
+
+.time-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}

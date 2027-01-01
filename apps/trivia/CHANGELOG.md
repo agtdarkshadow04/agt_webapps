@@ -41,6 +41,10 @@ What else changes:
   all categories has its own page.
 - **The Daily Challenge:** the same questions for everyone each day, in UTC. Members have one attempt a day and build a streak, and
   the result can be shared without giving anything away. `daily.enabled` and `daily.questionCount` are its settings.
+- **Ranked mode**, which the Admin turns on with `ranked.enabled`: runs against the clock with questions from every category, in
+  which the server never says what was right, only the totals at the end. Members get a rating, and choose whether they appear on
+  the public board. Seasons begin the board anew, and the Hall of Fame keeps the best places of each. The other settings under
+  `ranked` set the questions, the seconds and what counts for the rating.
 - The server grades the results in **My scores** itself, and keeps each quiz once.
 - A question can have an image, and an explanation with a source that players see after their answer.
 - A category can have a cover image.

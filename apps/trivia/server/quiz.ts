@@ -90,9 +90,9 @@ export function checkAnswer(context: AppContext, body: { attemptToken: string; q
   return answerCheck(question, body.answer);
 }
 
-/** An answer in another type's field, or with a choice the question does not have or twice, is a wrong request. */
-export function assertValidAnswer(question: Question, answer: PlayerAnswer) {
-  const problem = playerAnswerError(question, answer, false);
+/** An answer in another type's field, or with a choice the question does not have or twice, is a wrong request; with `required`, an empty one too. */
+export function assertValidAnswer(question: Question, answer: PlayerAnswer, required = false) {
+  const problem = playerAnswerError(question, answer, required);
   if (problem) throw new HttpError(400, 'validation_failed', 'The answer is not valid.', [{ ...problem, field: `answer.${problem.field}` }]);
 }
 

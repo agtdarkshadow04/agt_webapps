@@ -13,7 +13,7 @@ describe('the home page', () => {
     addCategory(server);
     const response = await server.app.inject('/api/home');
     assert.deepEqual([response.statusCode, response.json()], [200, {
-      featured: null, archive: { questions: 0, categories: 0, writers: 0 }, recentQuestions: [], daily: { questionCount: 0, attempt: null, streak: null },
+      featured: null, archive: { questions: 0, categories: 0, writers: 0 }, recentQuestions: [], daily: { questionCount: 0, attempt: null, streak: null }, board: null,
     }]);
   });
 

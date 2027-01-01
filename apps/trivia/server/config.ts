@@ -19,6 +19,14 @@ export const DEFAULT_PORT = 8082;
 
 const ShortLength = Type.Integer({ minimum: 1, maximum: 100 });
 const DailyCount = Type.Integer({ minimum: 3, maximum: 20 });
+const RANKED = {
+  questionsPerRun: Type.Integer({ minimum: 3, maximum: 50 }),
+  secondsPerQuestion: Type.Integer({ minimum: 5, maximum: 120 }),
+  ratingRuns: Type.Integer({ minimum: 1, maximum: 50 }),
+  cooldownDays: Type.Integer({ minimum: 0, maximum: 365 }),
+  boardSize: Type.Integer({ minimum: 3, maximum: 100 }),
+  hallOfFameSize: Type.Integer({ minimum: 1, maximum: 20 }),
+};
 const LongLength = Type.Integer({ minimum: 2, maximum: 500 });
 
 /** Every key is optional, and an unknown one stops the start. */
@@ -28,6 +36,15 @@ const ConfigFileSchema = Type.Object({
   iam: iamSection(MEMBER_ROLES),
   quiz: section({ shortLength: Type.Optional(ShortLength), longLength: Type.Optional(LongLength) }),
   daily: section({ enabled: Type.Optional(Type.Boolean()), questionCount: Type.Optional(DailyCount) }),
+  ranked: section({
+    enabled: Type.Optional(Type.Boolean()),
+    questionsPerRun: Type.Optional(RANKED.questionsPerRun),
+    secondsPerQuestion: Type.Optional(RANKED.secondsPerQuestion),
+    ratingRuns: Type.Optional(RANKED.ratingRuns),
+    cooldownDays: Type.Optional(RANKED.cooldownDays),
+    boardSize: Type.Optional(RANKED.boardSize),
+    hallOfFameSize: Type.Optional(RANKED.hallOfFameSize),
+  }),
 }, { additionalProperties: false });
 
 type ConfigFile = Static<typeof ConfigFileSchema>;
@@ -39,6 +56,13 @@ export const EDITABLE_SETTINGS = {
   'quiz.longLength': { schema: LongLength, default: 30, description: 'Questions in a long quiz. It is only offered while it has more than a short one.' },
   'daily.enabled': { schema: Type.Boolean(), default: true, description: 'Offers the Daily Challenge: the same questions for everyone each day, in UTC.' },
   'daily.questionCount': { schema: DailyCount, default: 5, description: 'Questions in the Daily Challenge, 3 to 20.' },
+  'ranked.enabled': { schema: Type.Boolean(), default: false, description: 'Lets members play ranked runs, and shows the ranked board to everyone.' },
+  'ranked.questionsPerRun': { schema: RANKED.questionsPerRun, default: 10, description: 'Questions in a ranked run, 3 to 50.' },
+  'ranked.secondsPerQuestion': { schema: RANKED.secondsPerQuestion, default: 20, description: 'Seconds to choose an answer, 5 to 120. Typing a number gets half as much again, and other answers twice as much.' },
+  'ranked.ratingRuns': { schema: RANKED.ratingRuns, default: 10, description: 'How many of a member\'s latest runs make their rating, 1 to 50.' },
+  'ranked.cooldownDays': { schema: RANKED.cooldownDays, default: 14, description: 'Days before a member can get the same ranked question again, 0 to 365.' },
+  'ranked.boardSize': { schema: RANKED.boardSize, default: 20, description: 'Members on the ranked board, 3 to 100.' },
+  'ranked.hallOfFameSize': { schema: RANKED.hallOfFameSize, default: 3, description: 'Places that the Hall of Fame keeps of each season, 1 to 20.' },
   ...IMAGE_SETTINGS,
   ...BACKUP_SETTINGS,
   ...SESSION_SETTINGS,

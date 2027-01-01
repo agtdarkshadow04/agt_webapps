@@ -1,10 +1,10 @@
 /** The pages whose address has only their name. */
-const SIMPLE = ['daily', 'scores', 'login', 'images'] as const;
+const SIMPLE = ['daily', 'ranked', 'scores', 'login', 'images'] as const;
 type Simple = (typeof SIMPLE)[number];
 
 /**
  * The pages and their addresses: `/`, `?category=<short name>`, and `?page=` with `play` (the categories, with their search `&q=`),
- * `daily`, `scores`, `login` or `images`.
+ * `daily`, `ranked`, `scores`, `login` or `images`.
  */
 export type View =
   | { kind: 'home' }

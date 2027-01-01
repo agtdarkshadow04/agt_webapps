@@ -10,7 +10,7 @@ last step.
 | --- | --- | --- |
 | 1 | Categories, practice quizzes with every type of question, accounts, and the upgrade of the data | Done |
 | 2 | The home page, the Daily Challenge with streaks, the score history | Done |
-| 3 | Ranked mode with its board, seasons and Hall of Fame | |
+| 3 | Ranked mode with its board, seasons and Hall of Fame | Done |
 | 4 | Writing and reviewing questions, reports, managing categories | |
 | 5 | The dashboard's settings for ranked, daily and seasons, and the sheet import | |
 | 6 | Comparing old and new on a copy of the data, then the first beta | |
@@ -23,10 +23,10 @@ last step.
 | Practice quizzes | Short, long or all questions, with images, explanations, keyboard shortcuts, the result with its rank, sharing and the review of the answers | Yes |
 | Types of questions | Multiple choice, true or false, number, short answer, fill in the blank, put in order, match the pairs | Yes |
 | Category links | `?category=` with the short name | Yes |
-| Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Yes, without the ranked board (step 3). Choosing the featured category comes with step 4. The list of categories is at `?page=play` |
+| Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Yes. Choosing the featured category comes with step 4. The list of categories is at `?page=play` |
 | Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Yes, with the same questions as before. The Admin's choice of categories comes with step 5. A question that is withdrawn during the day has to be left out of open attempts: step 4, with unpublishing |
 | My scores | Saved results, numbers for each category, clearing them | Yes |
-| Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Step 3. The data is kept |
+| Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Yes, on one page, with the same rules. The Admin's choice of categories and the planning of seasons come with step 5 |
 | Writing questions | Drafts, review, notes, images, a preview | Step 4. Every question is kept with its status |
 | Reports | Members report a question, and Moderators resolve it | Step 4. The data is kept |
 | Managing categories | Create, change, cover, move the questions, feature, delete | Step 4 |
@@ -38,6 +38,8 @@ last step.
 - The header has Ranked, My scores and writing a question. Reviewing becomes a filter of the questions, and the Moderators' tools
   become dialogs.
 - Each question gets a page of its own for writing and reviewing, with the history of its decisions.
+- Ranked mode is one page with the rules, the member's numbers, the board and the Hall of Fame. The choice to be on the board is
+  there too, and no longer in the account dialog.
 - Images belong to the members who upload them, as in every app, and one that nothing uses is deleted after a day.
 - Members' display names have at most 42 characters and are unique, as in every AGT app. The upgrade shortens and numbers names
   where it must.
