@@ -9,6 +9,7 @@ export const API_DESCRIPTION: ApiDescription = {
     { name: 'public', description: 'Anonymous reads.' },
     { name: 'operations-logs', description: 'The published operations logs, and their CSV for the AGT History App.' },
     { name: 'writing', description: 'Logs in every status: writing, review, history, and proposed changes of published logs. The Admin\'s Operations logs tab reviews too.' },
+    { name: 'drafts', description: 'What a member has changed in a log and not saved yet. Nobody else sees it.' },
     { name: 'discord', description: 'The Admin\'s Discord tab: whether announcements work, and a test message.' },
     { name: 'images', description: 'Uploaded images: the Admin\'s Images tab and members\' own images.' },
     { name: 'auth', description: 'First-run setup, admin sign-in, and members\' sign-in, session and password.' },

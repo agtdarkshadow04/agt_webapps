@@ -1,6 +1,7 @@
 /** Writing and review in the browser. */
 import type { FieldError } from '@agt/core/lib/errors';
 import { apiRequest } from '@agt/core/lib/client';
+import type { DraftRef } from '@agt/core/lib/drafts';
 import { filterParams } from './logSearch';
 import type { LogFilters } from './logSearch';
 import type { LogActionName } from './logRules';
@@ -30,10 +31,11 @@ export function listAdminLogs(status: string, cursor: string | null, signal?: Ab
 export const getAdminLog = (id: string) => apiRequest<ManagedLogDetails>(pathOf(id, ADMIN_LOGS));
 
 export const createLog = (content: LogContent) => apiRequest<SavedLog>(LOGS, { method: 'POST', json: content });
-export const replaceLog = ({ id, version }: ManagedLogDetails, content: LogContent) =>
-  apiRequest<SavedLog>(pathOf(id), { method: 'PUT', json: { version, ...content } });
-export const proposeChange = ({ id, version, proposal }: ManagedLogDetails, content: LogContent) =>
-  apiRequest<SavedLog>(`${pathOf(id)}/proposal`, { method: 'PUT', json: { version, proposalVersion: proposal?.version ?? null, ...content } });
+/** Replaces a log. The private draft that the form comes from ends with it. */
+export const replaceLog = ({ id, version }: ManagedLogDetails, content: LogContent, draft?: DraftRef) =>
+  apiRequest<SavedLog>(pathOf(id), { method: 'PUT', json: { version, draft, ...content } });
+export const proposeChange = ({ id, version, proposal }: ManagedLogDetails, content: LogContent, draft?: DraftRef) =>
+  apiRequest<SavedLog>(`${pathOf(id)}/proposal`, { method: 'PUT', json: { version, proposalVersion: proposal?.version ?? null, draft, ...content } });
 
 /** The steps that are more than an edit, with the route of each. */
 const ROUTES: Record<Exclude<LogActionName, 'edit' | 'revise' | 'delete'>, string> = {

@@ -1,8 +1,20 @@
 /** The small schemas many routes share. */
-import { Type } from '@sinclair/typebox';
-import type { TSchema } from '@sinclair/typebox';
+import { Kind, Type, TypeRegistry } from '@sinclair/typebox';
+import type { TNull, TSchema, TUnion } from '@sinclair/typebox';
+import { Value } from '@sinclair/typebox/value';
 
-export const Nullable = <T extends TSchema>(schema: T) => Type.Union([schema, Type.Null()]);
+/** The value of a `Nullable()` schema that is not null, for TypeBox's own check, which knows no list of types. */
+const Plain = Symbol('Plain');
+TypeRegistry.Set<TSchema & { [Plain]: TSchema }>('PlainOrNull', (schema, value) => value === null || Value.Check(schema[Plain], value));
+
+/**
+ * The schema or null. A plain value and null are one list of types: as two alternatives, the check of a request would try the
+ * first one and make a 0 or an empty text of null.
+ */
+export const Nullable = <T extends TSchema>(schema: T) => (
+  ['integer', 'number', 'string', 'boolean'].includes(schema.type as string) && !schema.enum
+    ? { ...schema, [Kind]: 'PlainOrNull', [Plain]: schema, type: [schema.type as string, 'null'] } : Type.Union([schema, Type.Null()])
+) as unknown as TUnion<[T, TNull]>;
 export const Uuid = Type.String({ format: 'uuid', description: 'Lowercase RFC 9562 version 4 UUID.' });
 export const Timestamp = Type.String({ description: 'ISO 8601 UTC timestamp ending in Z.' });
 /** The body of a `204` answer. */

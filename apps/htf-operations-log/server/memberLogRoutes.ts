@@ -3,6 +3,7 @@ import type { TSchema } from '@sinclair/typebox';
 import type { FastifyRequest } from 'fastify';
 import { setAudit } from '@agt/core/server/audit';
 import { decodeCursor, encodeCursor } from '@agt/core/server/cursor';
+import { savingDraft } from '@agt/core/server/repository/drafts';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { NoContent } from '@agt/core/server/schemas';
@@ -107,8 +108,8 @@ export function memberLogRoutes(context: AppContext): RouteDefinition[] {
       summary: 'Replaces what a log says: its author until it is published, Archivists while it is not published, Managers also a published one.',
       schema: { params: LogParams, body: LogReplaceSchema, response: { 200: LogResultSchema } },
       handler: async (request) => {
-        const { version, ...content } = request.body;
-        const { log, notices, changed } = logs(request).update(request.params.id, version, content);
+        const { version, draft, ...content } = request.body;
+        const { log, notices, changed } = savingDraft(context.db, request.member!.id, draft, () => logs(request).update(request.params.id, version, content));
         audited(request, log, { changed });
         return { log, notices };
       },
@@ -137,8 +138,9 @@ export function memberLogRoutes(context: AppContext): RouteDefinition[] {
       summary: 'Proposes a change of a published log, or replaces the open one. Everyone reads the log as it is until an Archivist accepts the change.',
       schema: { params: LogParams, body: LogProposalSchema, response: { 200: LogResultSchema } },
       handler: async (request) => {
-        const { version, proposalVersion, ...content } = request.body;
-        const { log, notices, changed } = logs(request).propose(request.params.id, version, proposalVersion, content);
+        const { version, proposalVersion, draft, ...content } = request.body;
+        const { log, notices, changed } = savingDraft(context.db, request.member!.id, draft,
+          () => logs(request).propose(request.params.id, version, proposalVersion, content));
         audited(request, log, { proposal: 'submitted', changed });
         return { log, notices };
       },

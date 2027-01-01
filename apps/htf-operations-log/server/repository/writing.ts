@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 import type { PagePosition } from '@agt/core/server/cursor';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
+import { deleteDraftsOf } from '@agt/core/server/repository/drafts';
 import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
 import { deleteDiscordMessages } from '@agt/discord/server/outbox';
@@ -135,7 +136,7 @@ export function updateLogStatus(db: Db, id: string, version: number, status: Log
     WHERE id = @id AND version = @version`).run({ id, version, status, now: now() }).changes > 0;
 }
 
-/** Deletes a log with its history, its proposed changes and what waits for Discord, unless it has changed since `version`. */
+/** Deletes a log with its history, its proposed changes, members' private drafts of it and what waits for Discord, unless it has changed since `version`. */
 export function deleteLog(db: Db, id: string, version: number): boolean {
   assertDataWrite('deleteLog()');
   return db.transaction(() => {
@@ -143,6 +144,7 @@ export function deleteLog(db: Db, id: string, version: number): boolean {
     if (db.prepare('DELETE FROM logs WHERE id = ? AND version = ?').run(id, version).changes === 0) return false;
     db.prepare('DELETE FROM logs_fts WHERE log_id = ?').run(id);
     deleteDiscordMessages(db, id);
+    deleteDraftsOf(db, id);
     recordImageUses(db, { targetType: LOG, targetId: id }, []);
     for (const revision of revisions) recordImageUses(db, { targetType: REVISION, targetId: revision }, []);
     return true;

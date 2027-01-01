@@ -14,7 +14,7 @@ import { setAudit } from '@agt/core/server/audit';
 import { decodeSortedCursor, encodeSortedCursor } from '@agt/core/server/cursor';
 import { articleFiltersOf, sortOf } from './discoveryRoutes';
 import type { AppContext } from './context';
-import { finishDraft } from '@agt/core/server/repository/drafts';
+import { savingDraft } from '@agt/core/server/repository/drafts';
 import { route } from '@agt/core/server/route';
 import type { RouteDefinition } from '@agt/core/server/route';
 import { HttpError } from '@agt/core/server/http';
@@ -115,11 +115,7 @@ export function articleWriteRoutes(context: AppContext): RouteDefinition[] {
   const adminActor = (): ArticleActor & { kind: 'admin' } => ({ kind: 'admin', username: getAdmin(context.db)?.username ?? 'admin' });
 
   /** A save, which ends the private draft that it comes from in the same transaction. */
-  const saving = <T>(request: FastifyRequest, draft: DraftRef | undefined, save: () => T): T => context.db.transaction(() => {
-    const saved = save();
-    if (draft) finishDraft(context.db, draft, request.member!.id);
-    return saved;
-  })();
+  const saving = <T>(request: FastifyRequest, draft: DraftRef | undefined, save: () => T): T => savingDraft(context.db, request.member!.id, draft, save);
 
   return [
     // ------------------------------------------------------------------ members

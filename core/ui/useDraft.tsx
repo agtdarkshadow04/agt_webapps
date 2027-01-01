@@ -114,6 +114,8 @@ export function useDraft({ t, content, target, differs, locked, onError, onDraft
     }),
     /** Asks, and then throws the draft away. `onDiscarded` puts the form back. */
     discard: () => setAsking(true),
+    /** Goes on to what comes after the work, without asking. */
+    finish: work.finish,
     exists: draft !== null,
     status: <span className="write-saved" role="status">{draft && !unsaved ? t.draftKept : ''}</span>,
     dialog: (onDiscarded: () => void): ReactNode => (

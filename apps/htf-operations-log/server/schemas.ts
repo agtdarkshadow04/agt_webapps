@@ -2,6 +2,7 @@
 import { Type } from '@sinclair/typebox';
 import type { TInteger } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
+import { DraftRefSchema } from '@agt/core/server/drafts';
 import { Nullable, NoticeSchema, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
 import { LOG_ACTIONS, LOG_STATUSES } from '../src/lib/logRules';
@@ -135,8 +136,12 @@ const Note = Type.Optional(text(5000, 'For the author. Needed to request changes
 const strict = { additionalProperties: false };
 
 export const LogCreateSchema = Type.Object(CONTENT, strict);
-export const LogReplaceSchema = Type.Object({ version: Version, ...CONTENT }, strict);
-export const LogProposalSchema = Type.Object({ version: Version, proposalVersion: Nullable(ProposalVersion), ...CONTENT }, strict);
+export const LogReplaceSchema = Type.Object({ version: Version, draft: Type.Optional(DraftRefSchema), ...CONTENT }, strict);
+export const LogProposalSchema = Type.Object({ version: Version, proposalVersion: Nullable(ProposalVersion), draft: Type.Optional(DraftRefSchema), ...CONTENT }, strict);
+/** What a member has written and not saved yet (`LogDraft` in `src/lib/logForm.ts`). */
+export const DraftContentSchema = Type.Object({
+  ...CONTENT, proposalVersion: Type.Integer({ minimum: 0, description: 'The version of the proposed change that the member began with; 0 for none.' }),
+}, strict);
 export const LogVersionSchema = Type.Object({ version: Version }, strict);
 export const LogVersionQuery = Type.Object({ version: Version }, strict);
 export const LogPublishSchema = Type.Object({ version: Version, notify: NotifyDiscord }, strict);

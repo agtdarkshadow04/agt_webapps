@@ -1,6 +1,6 @@
 /** The shapes of the app's requests and answers. An answer holds only the fields its schema names. */
 import { Type } from '@sinclair/typebox';
-import type { SchemaOptions, TInteger, TProperties } from '@sinclair/typebox';
+import type { TInteger, TProperties } from '@sinclair/typebox';
 import { PublicAgtSignInSchema } from '@agt/agt-sign-in/server/status';
 import { NoticeSchema, Nullable, Timestamp, Uuid, errorSchemas } from '@agt/core/server/schemas';
 import { ADMIN_ERROR_CODES, ERROR_CODES, FIELD_CODES } from '../src/lib/errors';
@@ -263,19 +263,16 @@ export const MemberStatsSchema = object({
   ranked: Nullable(MyRankedSchema),
 });
 
-/** A value or null in a request. With `Nullable()`, null would become an empty text, 0 or false before it is checked. */
-const orNull = <T>(type: 'string' | 'number' | 'boolean', options: SchemaOptions = {}) => Type.Unsafe<T | null>({ ...options, type: [type, 'null'] });
-
 /** A question as its writers and reviewers work on it. */
 const questionContentFields = {
   categoryId: Type.String({ maxLength: 64 }),
   prompt: Type.String({ description: 'Up to 300 characters. `fill_blank`: with its one blank, `___`.' }),
   type: QuestionTypeSchema,
   choices: Type.Array(object({ text: Type.String(), isCorrect: Type.Boolean() }), { maxItems: 20, description: '`choice`: 2 to 4 answers, at least one of them correct. Like every field of another type, otherwise empty.' }),
-  isTrue: orNull<boolean>('boolean', { description: '`true_false`: whether the statement is true.' }),
+  isTrue: Nullable(Type.Boolean({ description: '`true_false`: whether the statement is true.' })),
   numeric: Nullable(object({
-    answer: orNull<number>('number'),
-    tolerance: orNull<number>('number', { description: 'How far from the answer a number still counts.' }),
+    answer: Nullable(Type.Number()),
+    tolerance: Nullable(Type.Number({ description: 'How far from the answer a number still counts.' })),
     unit: Type.String({ description: 'Or empty.' }),
   }, '`numeric`.')),
   acceptedAnswers: Type.Array(Type.String(), { maxItems: 20, description: '`short_answer` and `fill_blank`: 1 to 10 answers that count.' }),
@@ -283,12 +280,12 @@ const questionContentFields = {
   pairs: Type.Array(object({ left: Type.String(), right: Type.String() }), { maxItems: 20, description: '`matching`: 3 to 6 pairs.' }),
   explanation: Type.String({ description: 'Markdown that players see once they have answered, or empty.' }),
   sourceUrl: Type.String({ description: 'Where the explanation comes from, or empty.' }),
-  imageId: orNull<string>('string', { maxLength: 64, description: 'An image that the caller uploaded, or that the question has already.' }),
+  imageId: Nullable(Type.String({ maxLength: 64, description: 'An image that the caller uploaded, or that the question has already.' })),
   imageAlt: Type.String({ description: 'What the image shows, for players who cannot see it. Empty without an image.' }),
 };
 export const QuestionInputSchema = object({
   ...questionContentFields,
-  authorCredit: Type.Optional(orNull<string>('string', { description: 'Who the question thanks. Only Moderators send it: otherwise a new question thanks its writer.' })),
+  authorCredit: Type.Optional(Nullable(Type.String({ description: 'Who the question thanks. Only Moderators send it: otherwise a new question thanks its writer.' }))),
 });
 
 const VersionSchema = Type.Integer({ minimum: 1, description: 'The version that the caller has seen. `409 conflict` when the question has changed since.' });
@@ -369,7 +366,7 @@ const categoryInputFields = {
   name: Type.String({ description: 'Up to 100 characters.' }),
   description: Type.String({ description: 'Up to 300 characters.' }),
   priority: Type.Integer({ description: '0 to 100. Lower comes first, then by name.' }),
-  coverImageId: orNull<string>('string', { maxLength: 64, description: 'An image that the caller uploaded, or that the category has already.' }),
+  coverImageId: Nullable(Type.String({ maxLength: 64, description: 'An image that the caller uploaded, or that the category has already.' })),
   coverAlt: Type.String({ description: 'What the cover shows, for players who cannot see it. Empty without one.' }),
 };
 export const CategoryInputSchema = object(categoryInputFields);
@@ -389,7 +386,7 @@ export const MovedQuestionsSchema = object({
   moved: Type.Integer(),
   sameText: Type.Integer({ description: 'How many of them have the text of a question that the other category had already.' }),
 });
-export const FeatureCategorySchema = object({ categoryId: orNull<string>('string', { maxLength: 64, description: 'Null for another category each day.' }) });
+export const FeatureCategorySchema = object({ categoryId: Nullable(Type.String({ maxLength: 64, description: 'Null for another category each day.' })) });
 
 const CategoryUseChoice = { id: Uuid, daily: Type.Boolean({ description: 'The Daily Challenge draws from it.' }), ranked: Type.Boolean({ description: 'Ranked runs draw from it.' }) };
 export const CategoryUsesSchema = object({ items: Type.Array(object(CategoryUseChoice), { maxItems: 1000 }) });

@@ -4,8 +4,9 @@ import { resolveTimeZone } from '@agt/core/lib/displaySettings';
 import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
+import { DraftsPage } from '@agt/core/ui/DraftsPage';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { CalendarIcon, ChartIcon, HistoryIcon, PenIcon, UndoIcon } from '@agt/core/ui/Icons';
+import { CalendarIcon, ChartIcon, DocumentIcon, HistoryIcon, PenIcon, UndoIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -15,6 +16,7 @@ import type { FooterEntry } from '@agt/core/ui/SiteFooter';
 import { SiteFrame } from '@agt/core/ui/SiteFrame';
 import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
 import { useDisplaySettings } from '@agt/core/ui/useDisplaySettings';
+import { useDraftCount } from '@agt/core/ui/useDraftCount';
 import { useMemberSession } from '@agt/core/ui/useMemberSession';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { usePublicSettings } from '@agt/core/ui/usePublicSettings';
@@ -29,7 +31,7 @@ import type { PublicSettings } from './lib/api';
 import { EVERY_LOG, isMembersOnly, namePageOf } from './lib/logSearch';
 import type { LogFilters, NamePage } from './lib/logSearch';
 import type { LogCounts } from './lib/logs';
-import { HOME, MY_LOGS, SENT_BACK, nameView, viewFromSearch, viewHref } from './lib/pages';
+import { HOME, MY_LOGS, NOT_SUBMITTED, SENT_BACK, nameView, viewFromSearch, viewHref } from './lib/pages';
 import type { View } from './lib/pages';
 import { settingsStore } from './lib/settings';
 import { getLogCounts } from './lib/writingApi';
@@ -48,6 +50,7 @@ function App() {
   const { view, visit, navigation } = useView<View>({ fromSearch: viewFromSearch, toHref: viewHref, onLeave: () => setShowStats(false) });
   /** What waits for the member. */
   const [counts, setCounts] = useState<LogCounts | null>(null);
+  const drafts = useDraftCount(member?.id ?? null, visit);
   /** Where a visitor wanted to go before signing in. */
   const afterSignIn = useRef<View>(HOME);
   const [showStats, setShowStats] = useState(false);
@@ -142,11 +145,20 @@ function App() {
         return (
           // A new log keeps its form when its first save changes the address.
           <WritePage key={visit} t={t} locale={locale} id={view.id} member={member} maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar}
-            onCreated={(id) => { if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id }); }} onChanged={refreshCounts}
+            onCreated={(id) => { if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id }); }} onChanged={refreshCounts} onDrafts={drafts.recount}
             onLeave={(id, message) => {
               navigation.open(id ? { kind: 'log', id } : HOME);
               if (message) notices.show('success', message);
             }} />
+        );
+      case 'drafts':
+        if (!member) return memberGate(t.writingSignIn);
+        return (
+          <DraftsPage key={visit} t={t} locale={locale} offsetMinutes={offsetMinutes} onChanged={drafts.recount}
+            href={({ target }) => viewHref({ kind: 'write', id: target && target.id })}
+            onOpen={({ target }) => navigation.open({ kind: 'write', id: target && target.id })}>
+            <p><NavLink href={viewHref(NOT_SUBMITTED)} onNavigate={() => navigation.open(NOT_SUBMITTED)}>{t.notSubmittedYet}</NavLink></p>
+          </DraftsPage>
         );
       case 'login':
         return (
@@ -186,6 +198,10 @@ function App() {
           {member && (
             <HeaderButton icon={<PenIcon />} label={t.newLog} href={viewHref({ kind: 'write', id: null })}
               onNavigate={() => navigation.open({ kind: 'write', id: null })} current={view.kind === 'write'} />
+          )}
+          {member && (drafts.count > 0 || view.kind === 'drafts') && (
+            <HeaderButton icon={<DocumentIcon />} label={t.myDrafts} count={drafts.count} href={viewHref({ kind: 'drafts' })}
+              onNavigate={() => navigation.open({ kind: 'drafts' })} current={view.kind === 'drafts'} />
           )}
           {sentBack > 0 && (
             <HeaderButton icon={<UndoIcon />} label={formatTranslation(t.countedLink, { label: t.changesRequestedLink, count: sentBack })} count={sentBack}

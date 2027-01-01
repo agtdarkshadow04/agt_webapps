@@ -93,3 +93,10 @@ export function deleteDraftsBy(db: Db, memberId: string): void {
   assertDataWrite('deleteDraftsBy()');
   remove(db, db.prepare('SELECT id FROM drafts WHERE member_id = ?').pluck().all(memberId) as string[]);
 }
+
+/** Runs the app's own write, which ends the draft that it comes from, if there is one, in the same transaction. */
+export const savingDraft = <Result>(db: Db, memberId: string, draft: DraftRef | undefined, save: () => Result): Result => db.transaction(() => {
+  const saved = save();
+  if (draft) finishDraft(db, draft, memberId);
+  return saved;
+})();

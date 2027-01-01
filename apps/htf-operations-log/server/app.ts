@@ -15,6 +15,7 @@ import { APP_NAME, DISCORD_WEBHOOKS, loadConfig } from './config';
 import { SETTINGS } from './context';
 import type { AppContext } from './context';
 import { DISCORD_MESSAGES } from './discord';
+import { DRAFTS } from './drafts';
 import { IMAGES } from './images';
 import { memberLogRoutes } from './memberLogRoutes';
 import { API_DESCRIPTION } from './openapi';
@@ -34,6 +35,7 @@ export const APP: AppDefinition<AppContext> & AppStartup<AppContext> = {
   errorResponses,
   members: { roles: MEMBER_ROLES, securityLevels: false, signInMethods: [agtSignInMethod()] },
   images: IMAGES,
+  drafts: DRAFTS,
   publicSettings: { schema: PUBLIC_SETTINGS, values: (context) => ({
       iam: publicAgtSignIn(context),
       historyAppUrl: SETTINGS.setting(context, 'site.historyAppUrl'),

@@ -46,7 +46,7 @@ export const emptyLog = (today: string): LogContent => ({
 });
 
 /** A log's content trimmed, with its names separated alike and without empty links and images. */
-function tidy(log: LogContent): LogContent {
+export function tidyLog(log: LogContent): LogContent {
   const text = (value: string) => value.trim();
   const names = (value: string) => splitNames(value).join(', ');
   const galaxy = text(log.galaxy) || DEFAULT_GALAXY;
@@ -66,7 +66,7 @@ function tidy(log: LogContent): LogContent {
  * and reporting traveller. No title, name or caption starts with `=`: a spreadsheet would run it as a formula.
  */
 export function checkLog(raw: LogContent, { draft = false } = {}): { log: LogContent; errors: FieldError[] } {
-  const log = tidy(raw);
+  const log = tidyLog(raw);
   const required = (field: string, value: string) => (value ? null : coreFieldError(field, 'required', labelOf(field)));
   const complete = (field: string, value: string) => (draft ? null : required(field, value));
   const atMost = (field: string, value: string, max: number) => (lengthOf(value) > max ? coreFieldError(field, 'too_long', labelOf(field), { max }) : null);

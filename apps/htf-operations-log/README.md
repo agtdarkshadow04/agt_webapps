@@ -122,6 +122,11 @@ it with **Moderation** above the archive and publish it, ask for changes with a 
 proposal that an Archivist accepts; until then, everyone reads the log as it was. Each step is in the log's history.
 **Filters** above the archive finds a member's own logs and the logs in a status.
 
+What a member changes in a log that others already have, or writes for a proposed change, saves itself as a private draft. Nobody else
+sees it, not even the Admin, until **Save** or **Submit the revision**. **My drafts** in the header lists these drafts while there are any,
+and **Discard the draft** throws one away. If somebody else changed the log meanwhile, the page shows what differs before one version
+replaces the other. Deleting a member deletes their private drafts.
+
 The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member. In the dashboard's
 **Operations logs** tab, the Admin reads every log that is no draft, and can publish it, ask for changes, reject, unpublish or
 delete it, but never edits one. The tab also shows the first rows of the published CSV.

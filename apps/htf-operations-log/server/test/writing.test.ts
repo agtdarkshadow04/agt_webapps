@@ -77,6 +77,7 @@ describe('drafts', () => {
     const draft = await create('tess', { ...emptyLog('2026-06-20'), reportingTraveller: 'Impostor' });
     assert.deepEqual([draft.status, draft.version, draft.reportingTraveller], ['draft', 1, 'Tess Traveller']);
     assert.deepEqual(draft.actions, ['edit', 'submit', 'delete']);
+    assert.equal(draft.planetIndex, null, 'not 0, which is a planet');
     assert.deepEqual(actionsOf(draft), ['created']);
     assert.equal((await create('arch')).reportingTraveller, 'Someone Else', 'an Archivist chooses the name');
 

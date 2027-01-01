@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@agt/core/lib/client';
+import { getDraftOf } from '@agt/core/lib/drafts';
 import { errorText } from '@agt/core/lib/errors';
 import type { FieldError } from '@agt/core/lib/errors';
 import { leavePage } from '@agt/core/lib/leaving';
@@ -7,6 +8,7 @@ import type { MemberSession } from '@agt/core/lib/members';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { parseUploadUrl } from '@agt/core/lib/uploads';
 import { ActionBar, ActionBarSpace } from '@agt/core/ui/ActionBar';
+import { ChangedMeanwhile } from '@agt/core/ui/ChangedMeanwhile';
 import { Chip } from '@agt/core/ui/Chip';
 import { DetailsDialog } from '@agt/core/ui/DetailsDialog';
 import { FormField } from '@agt/core/ui/FormField';
@@ -14,18 +16,23 @@ import { ImagePlusIcon, LinkIcon, SaveIcon, SendIcon, SlidersIcon, XIcon } from 
 import { ImageDialog } from '@agt/core/ui/ImageDialog';
 import { SafeImage } from '@agt/core/ui/Markdown';
 import { PortalAddress } from '@agt/core/ui/PortalAddress';
+import { ProposedChange } from '@agt/core/ui/Review';
 import { QuietButton } from '@agt/core/ui/QuietButton';
 import { TextField } from '@agt/core/ui/TextField';
 import { TitleBar } from '@agt/core/ui/TitleBar';
+import { useDraft } from '@agt/core/ui/useDraft';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
 import { useUnsavedWork } from '@agt/core/ui/useUnsavedWork';
 import { EVENT_TYPES, GALAXIES, MAX_PLANET_INDEX, SIGNIFICANCES, agtStardate, portalCode } from '../lib/logFields';
-import { LOG_LIMITS, checkLog, emptyLog } from '../lib/logInput';
-import { logErrorText, logLabel } from '../lib/logTexts';
+import { baseOf, changedFormFields, formOf, isEditable, isOwnDraft, isProposing, isSameBase, withDraft } from '../lib/logForm';
+import type { LogBase, LogDraft } from '../lib/logForm';
+import { LOG_LIMITS, checkLog, emptyLog, tidyLog } from '../lib/logInput';
+import { logErrorText, logLabel, proposedFields } from '../lib/logTexts';
 import type { LogContent, LogImage, ManagedLogDetails } from '../lib/logs';
 import { formatLogDate } from '../lib/logView';
 import { canReview } from '../lib/pages';
 import { createLog, getManagedLog, proposeChange, replaceLog, takeStep } from '../lib/writingApi';
+import type { SavedLog } from '../lib/writingApi';
 import type { Translations } from '../translations';
 import { StatusChips } from './LogChips';
 import { LatestNote } from './LogReview';
@@ -43,6 +50,8 @@ interface WritePageProps {
   onCreated: (id: string) => void;
   /** Something changed that the header counts. */
   onChanged: () => void;
+  /** The number of the member's private drafts has changed. */
+  onDrafts: () => void;
   /** Back to the log, or to the archive if there is none; with a message once it was sent for review. */
   onLeave: (id: string | null, message?: string) => void;
 }
@@ -51,19 +60,14 @@ const AUTOSAVE_MS = 2500;
 const today = () => new Date().toISOString().slice(0, 10);
 /** What the page itself shows of a log, or says about all of it. The other fields are in Details, which opens when only they need attention. */
 const onPage = (field: string) => ['title', 'body', 'images', 'proposal'].includes(field.split('.')[0]);
-/** A published log that the member may not change in place: what they write is a proposal. */
-const isProposing = (log: ManagedLogDetails | null) => log !== null && !log.actions.includes('edit') && log.actions.includes('revise');
-const isDraft = (log: ManagedLogDetails | null) => log === null || log.status === 'draft';
-
-const contentOf = (log: LogContent): LogContent =>
-  Object.fromEntries(Object.keys(emptyLog('')).map((key) => [key, log[key as keyof LogContent]])) as unknown as LogContent;
 
 /**
  * The form of a log. The title, the text and the images are on the page; the rest is in **Details**. A draft saves itself
  * as its author types, and goes to the Archivists with **Submit for review**. A published log changes at once for a
- * Manager; for everyone else, what they write is a proposed change that waits for an Archivist.
+ * Manager; for everyone else, what they write is a proposed change that waits for an Archivist. What is written in a log
+ * that others already have is the writer's private draft until they save or submit it.
  */
-export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin, onCreated, onChanged, onLeave }: WritePageProps) {
+export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin, onCreated, onChanged, onDrafts, onLeave }: WritePageProps) {
   const [log, setLog] = useState<ManagedLogDetails | null>(null);
   const [form, setForm] = useState<LogContent>(() => ({ ...emptyLog(today()), reportingTraveller: member.displayName }));
   const [loading, setLoading] = useState(id !== null);
@@ -75,6 +79,11 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
   const [autosaved, setAutosaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<'details' | 'upload' | null>(null);
+  /** The member has a private draft of this log. */
+  const [hasDraft, setHasDraft] = useState(false);
+  /** What the form changes. The log has a later version once somebody else has changed it. */
+  const [base, setBase] = useState<LogBase>({ version: 0, proposalVersion: 0 });
+  const [comparing, setComparing] = useState(false);
   const notices = usePageNotices();
   const reviewer = canReview(member);
 
@@ -89,12 +98,13 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
   useEffect(() => {
     if (!id) return undefined;
     const controller = new AbortController();
-    getManagedLog(id, controller.signal).then((loaded) => {
+    Promise.all([getManagedLog(id, controller.signal), getDraftOf<LogDraft>(id, controller.signal)]).then(([loaded, begun]) => {
       logRef.current = loaded;
-      // An open proposal is what goes on being written.
-      formRef.current = contentOf(isProposing(loaded) && loaded.proposal ? loaded.proposal.content : loaded);
       setLog(loaded);
-      setForm(formRef.current);
+      if (begun) draft.begin(begun);
+      setHasDraft(begun !== null);
+      setBase(begun ? { version: begun.target!.version, proposalVersion: begun.content.proposalVersion } : baseOf(loaded));
+      show(begun ? withDraft(loaded, begun.content, reviewer) : formOf(loaded));
       setLoading(false);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
@@ -118,9 +128,27 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
     } else notices.show('error', errorText(error, t));
   };
 
+  /** Shows a form that has nothing to save of its own. */
+  const show = (next: LogContent) => {
+    formRef.current = next;
+    savedChanges.current = changes.current;
+    setForm(next);
+    setDirty(false);
+  };
+  /** The page goes on with the log as it was just saved, from the form at `count` changes. */
+  const accept = (saved: SavedLog, count: number) => {
+    logRef.current = saved.log;
+    savedChanges.current = count;
+    setLog(saved.log);
+    setBase(baseOf(saved.log));
+    setDirty(changes.current !== count);
+    setErrors([]);
+    setRemarks(saved.notices);
+  };
+
   const latest = useRef({ fail, onCreated, t });
   latest.current = { fail, onCreated, t };
-  /** Saves the form, after a save that is still running. Null after a failure, which it shows. */
+  /** Saves a log that is still a draft, after a save that is still running. Null after a failure, which it shows. */
   const save = useCallback((quiet: boolean): Promise<ManagedLogDetails | null> => {
     const run = async () => {
       const { fail, onCreated, t } = latest.current;
@@ -129,14 +157,9 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
       notices.clear();
       try {
         const saved = current ? await replaceLog(current, formRef.current) : await createLog(formRef.current);
-        logRef.current = saved.log;
-        savedChanges.current = count;
-        setLog(saved.log);
-        setDirty(changes.current !== count);
-        setErrors([]);
-        setRemarks(saved.notices);
+        accept(saved, count);
         if (!current) onCreated(saved.log.id);
-        if (!quiet) notices.show('success', isDraft(current) ? t.draftSaved : t.changesSaved);
+        if (!quiet) notices.show('success', t.draftSaved);
         return saved.log;
       } catch (error) {
         fail(error, !quiet);
@@ -148,27 +171,73 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
     return next;
   }, [notices]);
 
-  const proposing = isProposing(log);
-  const draft = isDraft(log);
-  const editable = log === null || proposing || log.actions.includes('edit');
+  const proposing = log !== null && isProposing(log);
+  const editable = isEditable(log);
+  /** Nobody else has the log: it saves itself. Anything else waits for Save or Submit, as a private draft. */
+  const savesItself = isOwnDraft(log) && !hasDraft;
   const locked = busy || !editable;
   const canSubmit = log === null || proposing || log.actions.includes('submit');
 
+  const differs = log !== null && changedFormFields(log, form).length > 0;
+  const isOutdated = log !== null && !savesItself && !isSameBase(base, baseOf(log));
+  // What somebody else saved is what this writer has: there is nothing to compare.
   useEffect(() => {
-    if (!dirty || !draft || locked) return undefined;
+    if (isOutdated && !differs) setBase(baseOf(log));
+  }, [isOutdated, differs]);
+  const draft = useDraft({
+    t, content: { ...form, proposalVersion: base.proposalVersion }, differs, locked: !editable || savesItself, target: log && { id: log.id, version: base.version },
+    onError: (error) => notices.show('error', errorText(error, t)),
+    // "Changes saved." is no longer true.
+    onDraft: (created) => { if (created) notices.clear(); setHasDraft(created !== null); onDrafts(); },
+  });
+
+  useEffect(() => {
+    if (!dirty || !savesItself || locked) return undefined;
     const timer = setTimeout(() => void save(true).then((saved) => { if (saved) setAutosaved(true); }), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [dirty, form, draft, locked, save]);
+  }, [dirty, form, savesItself, locked, save]);
+
+  /** Saves what others already have, or proposes it, and ends the private draft with it. False after a failure, which it shows. */
+  const publish = async (from: ManagedLogDetails): Promise<boolean> => {
+    notices.clear();
+    if (from.status !== 'draft' && !complete()) return false;
+    if (isOutdated) { setComparing(true); return false; }
+    try {
+      await draft.publish(async (begun) => {
+        const count = changes.current;
+        const saved = await (isProposing(from) ? proposeChange : replaceLog)(from, formRef.current, begun);
+        accept(saved, count);
+        // As the server keeps it, unless the writer has gone on meanwhile.
+        if (changes.current === count) show(formOf(saved.log));
+        return saved.log;
+      });
+      return true;
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'conflict')) { fail(error, true); return false; }
+      // Somebody changed it, or what may be done with it.
+      try {
+        const now = await getManagedLog(from.id);
+        logRef.current = now;
+        setLog(now);
+        if (isSameBase(base, baseOf(now)) || !isEditable(now)) fail(error, true);
+        else setComparing(true);
+      } catch (failed) {
+        fail(failed, true);
+      }
+      return false;
+    }
+  };
 
   /** The log with every change so far: waits for a save in flight, then saves what is left. */
   const saveAll = async (): Promise<ManagedLogDetails | null> => {
     await saves.current;
     const current = logRef.current;
+    if (current && !savesItself) return !(differs || hasDraft) || await publish(current) ? logRef.current : null;
     return current && changes.current === savedChanges.current ? current : save(true);
   };
-  // A draft is saved on the way out; for anything else, leaving asks first.
+  // A draft is saved on the way out. So is a private one, by `useDraft`.
   const unsaved = useUnsavedWork({
-    t, dirty, save: draft && editable && !busy ? async () => (await saveAll()) !== null && changes.current === savedChanges.current : null,
+    t, dirty: dirty && savesItself, save: editable && !busy ? async () => (await saveAll()) !== null && changes.current === savedChanges.current : null,
   });
 
   const change = (next: Partial<LogContent>) => {
@@ -186,7 +255,11 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
     return found.length === 0;
   };
   const canSave = !locked && !proposing;
-  const saveNow = () => { if (canSave && (draft || complete())) void save(false); };
+  const saveNow = () => {
+    if (!canSave) return;
+    if (log === null || savesItself) void save(false);
+    else void publish(log).then((saved) => { if (saved) notices.show('success', t.changesSaved); });
+  };
 
   async function submit() {
     notices.clear();
@@ -196,16 +269,16 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
       await saves.current;
       const current = logRef.current;
       if (current && proposing) {
-        await proposeChange(current, formRef.current);
+        if (!await publish(current)) return;
         onChanged();
-        unsaved.finish(() => onLeave(current.id, t.revisionSubmitted));
+        draft.finish(() => onLeave(current.id, t.revisionSubmitted));
         return;
       }
       const saved = await saveAll();
       if (!saved) return;
       await takeStep(saved, 'submit');
       onChanged();
-      unsaved.finish(() => onLeave(saved.id, t.logSubmitted));
+      unsaved.finish(() => draft.finish(() => onLeave(saved.id, t.logSubmitted)));
     } catch (error) {
       fail(error, true);
     } finally {
@@ -240,7 +313,7 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
   const portal = portalCode(form.coordinates, form.planetIndex);
   const detailsWrong = errors.some(({ field }) => !onPage(field));
   const imagesFull = form.images.length >= LOG_LIMITS.images;
-  const submitLabel = proposing ? (log?.proposal ? t.updateRevision : t.submitRevision) : draft ? t.submitForReview : t.resubmit;
+  const submitLabel = proposing ? (log?.proposal ? t.updateRevision : t.submitRevision) : isOwnDraft(log) ? t.submitForReview : t.resubmit;
 
   return (
     <section className="write-page" aria-labelledby="write-title">
@@ -252,6 +325,9 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
             <button type="button" className="button button-secondary" aria-haspopup="dialog" onClick={() => setDialog('details')}>
               <SlidersIcon />{detailsWrong ? formatTranslation(t.editorNeedsAttention, { name: t.detailsButton }) : t.detailsButton}
             </button>
+            {(hasDraft || (editable && !savesItself)) && (
+              <button type="button" className="button danger" disabled={busy || !hasDraft} onClick={draft.discard}>{t.discardDraft}</button>
+            )}
             {canSubmit && editable && (
               <button type="button" className="button button-primary" disabled={busy} onClick={() => void submit()}><SendIcon />{submitLabel}</button>
             )}
@@ -260,7 +336,7 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
         chips={(
           <>
             {log ? <StatusChips t={t} log={log} /> : <Chip>{t.statusNew}</Chip>}
-            <span className="write-saved" role="status">{autosaved && t.draftSaved}</span>
+            {savesItself ? <span className="write-saved" role="status">{autosaved && t.draftSaved}</span> : draft.status}
           </>
         )}
         facts={form.startDate ? [
@@ -269,6 +345,11 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
       {!editable && <p className="admin-notice">{t.readOnlyLog}</p>}
       {proposing && <p className="admin-notice">{t.revisionNotice}</p>}
       {log?.status === 'published' && !proposing && editable && <p className="admin-notice">{t.managerEditNotice}</p>}
+      {isOutdated && editable && (
+        <ChangedMeanwhile t={t} open={comparing} onOpen={setComparing} onKeep={() => setBase(baseOf(log))}>
+          <ProposedChange t={t} fields={proposedFields(t, tidyLog(formOf(log)), tidyLog(form))} />
+        </ChangedMeanwhile>
+      )}
       {log && <LatestNote t={t} log={log} />}
       <div className="write-notices" role="status">
         {remarks.length > 0 && <ul className="admin-notice write-remarks">{remarks.map((remark) => <li key={remark.code}>{logErrorText(t, remark)}</li>)}</ul>}
@@ -339,6 +420,7 @@ export function WritePage({ t, locale, id, member, maxImageBytes, pinned, onPin,
           }} />
       )}
       {unsaved.dialog}
+      {log && draft.dialog(() => { show(formOf(log)); setBase(baseOf(log)); setErrors([]); setRemarks([]); })}
     </section>
   );
 }

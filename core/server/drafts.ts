@@ -23,7 +23,6 @@ export interface DraftsDefinition<Context extends CoreContext = CoreContext, Con
   role: MemberRole;
   /**
    * The form of the page where members write, with its `title`. A draft may be incomplete, so the rules of the fields wait until it is saved.
-   * No field is null: a request makes an empty text of it.
    */
   content: Content;
   /** The uploads that the content shows. */
