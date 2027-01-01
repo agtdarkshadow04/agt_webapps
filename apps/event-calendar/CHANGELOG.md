@@ -7,6 +7,11 @@ All notable changes to AGT Event Calendar are documented in this file. The forma
 
 ## [4.0.0-beta.3] - Unreleased
 
+### Added
+
+- The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
+  `docker compose up -d --build` still builds it.
+
 ### Fixed
 
 - Leaving the form of an event by a link, Back, another tab of the dashboard or **Sign out** asks first while something is not saved, as

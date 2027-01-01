@@ -65,8 +65,11 @@ cp .env.example .env
 Edit `.env` and set a temporary `AGT_DISPATCH_SETUP_PASSWORD` (see [First run](#first-run)). Edit `config.yaml` if you need anything other than the defaults; every key is optional.
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+This downloads the image of this version, for computers with an x86-64 processor. `docker compose up -d --build` builds it from
+this folder instead, on any.
 
 The app is served over plain HTTP on port 8084 of this host only: `http://localhost:8084/`. The admin dashboard is at `http://localhost:8084/admin`. To make it reachable from other machines, put a TLS proxy in front (see [TLS and reverse proxies](#tls-and-reverse-proxies)).
 
@@ -97,14 +100,14 @@ Every release is a `dispatch-vX.Y.Z` tag; [`CHANGELOG.md`](CHANGELOG.md) lists w
 
 1. Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md) for every version between yours and the new one. The dashboard header shows the version you run.
 2. Download a backup (see [Backup & restore](#backup--restore)) and keep it until the new version works. You need it to roll back.
-3. Check out the new release tag and rebuild. Database migrations run automatically at startup. The first start of 2.0.0 on a 1.x database first saves `backups/pre-upgrade-backup-<timestamp>.zip` in the data directory, a backup 1.x can restore.
+3. Check out the new release tag and start it. Database migrations run automatically at startup. The first start of 2.0.0 on a 1.x database first saves `backups/pre-upgrade-backup-<timestamp>.zip` in the data directory, a backup 1.x can restore.
 
 In the `apps/dispatch` folder:
 
 ```bash
 git fetch --tags
 git checkout dispatch-vX.Y.Z
-docker compose up -d --build
+docker compose up -d
 ```
 
 ### Rolling back
@@ -129,7 +132,7 @@ Downgrading in place is not supported: when the newer version has migrated the d
 
 ### A trial beside the live site
 
-A trial has its own port, data and image, so the live site keeps running and is not touched. Don't follow the upgrade notes
+A trial has its own port and data, so the live site keeps running and is not touched. Don't follow the upgrade notes
 for it: they move the live data. It needs Docker Compose 2.24 or newer.
 
 1. Download a backup from the live site. Clone this repository and check out the version to test, as in
@@ -138,7 +141,7 @@ for it: they move the live data. It needs Docker Compose 2.24 or newer.
 3. In the `apps/dispatch` folder, start it:
 
    ```bash
-   docker compose -p dispatch-trial -f docker-compose.yml -f trial.yml up -d --build
+   docker compose -p dispatch-trial -f docker-compose.yml -f trial.yml up -d
    ```
 
 4. Open `http://localhost:8184/admin` in a **private window**. A normal one could sign you out of the live site if that runs on

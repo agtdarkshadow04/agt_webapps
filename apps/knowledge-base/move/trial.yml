@@ -1,8 +1,6 @@
-# A trial beside the installation of version 3 (README.md): its own port, and an image name of its own, because version 3
-# also calls its image agt-knowledge-base:latest and would start this one at its next `docker compose up`.
+# A trial beside the installation of version 3 (README.md): its own port. `-p` gives it its own data.
 services:
   agt-knowledge-base:
-    image: agt-knowledge-base:trial
     restart: "no"
     ports: !override
       - "127.0.0.1:8181:8081"

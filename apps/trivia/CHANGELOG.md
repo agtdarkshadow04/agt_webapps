@@ -7,6 +7,11 @@ All notable changes to AGT Galactic Trivia are documented in this file. The form
 
 ## [3.0.0-beta.2] - Unreleased
 
+### Added
+
+- The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
+  `docker compose up -d --build` still builds it.
+
 ### Fixed
 
 - Leaving the form of a question asks first while something is not saved. So does the browser before the page is closed or loaded

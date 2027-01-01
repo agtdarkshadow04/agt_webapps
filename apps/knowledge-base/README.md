@@ -33,8 +33,11 @@ cp .env.example .env
 Set a temporary `AGT_KNOWLEDGE_BASE_SETUP_PASSWORD` in `.env`, then start the app:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+This downloads the image of this version, for computers with an x86-64 processor. `docker compose up -d --build` builds it from
+this folder instead, on any.
 
 It is at `http://localhost:8081/`, over plain HTTP and on this host only. For other machines, put a TLS proxy in front:
 [`deploy/Caddyfile.example`](deploy/Caddyfile.example) is a complete Caddy configuration. Set `server.trustProxy` in
@@ -82,7 +85,7 @@ Read the **Upgrade notes** in [`CHANGELOG.md`](CHANGELOG.md), and download a bac
 ```bash
 git fetch --tags
 git checkout knowledge-base-vX.Y.Z
-docker compose up -d --build
+docker compose up -d
 ```
 
 An older version can't open the data of a newer one. To go back, check out the earlier tag, start it with an empty data

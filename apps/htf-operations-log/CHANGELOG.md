@@ -7,6 +7,11 @@ All notable changes to HTF Operations Log are documented in this file. The forma
 
 ## [2.0.0-beta.4] - Unreleased
 
+### Added
+
+- The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
+  `docker compose up -d --build` still builds it.
+
 ### Fixed
 
 - Leaving the editor no longer loses what was typed last. A draft saves itself on the way out, by a link, Back or **Close**. Any other

@@ -84,6 +84,13 @@ describe('the code of every app', () => {
     }
   });
 
+  it('runs the published image of its version', () => {
+    for (const app of apps) {
+      const { name, version } = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8')) as { name: string; version: string };
+      assert.deepEqual(readFileSync(path.join(app, 'docker-compose.yml'), 'utf8').match(/(?<=^ +image: ).*/gm), [`ghcr.io/agtdarkshadow04/${name}:${version}`], app);
+    }
+  });
+
   it('uses no router, state library, CSS framework or CORS', () => {
     for (const app of apps) {
       const { dependencies, devDependencies = {} } = JSON.parse(readFileSync(path.join(app, 'package.json'), 'utf8')) as Record<'dependencies' | 'devDependencies', Record<string, string>>;

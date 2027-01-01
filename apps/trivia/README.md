@@ -32,8 +32,11 @@ cp .env.example .env
 Set a temporary `AGT_TRIVIA_SETUP_PASSWORD` in `.env`, then start the app:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+This downloads the image of this version, for computers with an x86-64 processor. `docker compose up -d --build` builds it from
+this folder instead, on any.
 
 It is at `http://localhost:8082/`, over plain HTTP and on this host only. For other machines, put a TLS proxy in front:
 [`deploy/Caddyfile.example`](deploy/Caddyfile.example) is a complete Caddy configuration. Set `server.trustProxy` in
@@ -47,7 +50,7 @@ Otherwise, in this folder:
 ```bash
 git fetch --tags
 git checkout trivia-vX.Y.Z
-docker compose up -d --build
+docker compose up -d
 ```
 
 ### Going back
@@ -67,7 +70,7 @@ An older version can't open the data of a newer one. Changes made since the upgr
 
 ### A trial beside the live site
 
-The trial has its own port, data and image, so the live site keeps running and is not touched. It needs Docker Compose 2.24 or
+The trial has its own port and data, so the live site keeps running and is not touched. It needs Docker Compose 2.24 or
 newer.
 
 1. Download a backup from the live site. Clone this repository as in [Installation](#installation), and make the two files with
@@ -77,7 +80,7 @@ newer.
 3. In the `apps/trivia` folder, start it:
 
    ```bash
-   docker compose -p trivia-trial -f docker-compose.yml -f trial.yml up -d --build
+   docker compose -p trivia-trial -f docker-compose.yml -f trial.yml up -d
    ```
 
 4. Open `http://localhost:8182/admin` in a **private window**. A normal one could sign you out of the live site if that runs on

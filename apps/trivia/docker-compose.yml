@@ -6,7 +6,8 @@ services:
       # The whole suite: the image needs the shared package-lock.json.
       context: ../..
       dockerfile: apps/trivia/Dockerfile
-    image: agt-trivia:latest
+    # The published image of this version. `docker compose up -d --build` builds it from this folder instead.
+    image: ghcr.io/agtdarkshadow04/agt-trivia:3.0.0-beta.2
     restart: unless-stopped
     # Plain HTTP only, so the port is published on this host's loopback interface only (SEC-4).
     # Put a TLS-terminating reverse proxy in front (README: TLS and reverse proxies) and set
