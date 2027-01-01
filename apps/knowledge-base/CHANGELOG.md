@@ -11,11 +11,15 @@ All notable changes to AGT Knowledge Base are documented in this file. The forma
 
 - The Docker image of each version is published, so `docker compose up -d` downloads it instead of building it.
   `docker compose up -d --build` still builds it.
+- **Private drafts.** What an Editor writes saves itself as they type, and on the way out of the editor. Nobody else sees it, not even
+  the Admin, and readers keep the article as it is until **Save**. **My drafts** in the header lists them, and **Discard the draft**
+  throws one away. Backups have them too.
+- When somebody else changed an article meanwhile, the editor shows what differs before one version replaces the other.
 
 ### Fixed
 
-- Leaving the editor by a link, Back or **Sign out** asks first while something is not saved, as **Close** did already. So does the
-  browser before the page is closed or loaded again.
+- Nothing is lost by leaving the editor by a link, Back, **Close** or **Sign out**: the draft is saved first, and the page asks only if that
+  fails. The browser asks before the page is closed or loaded again while something is not saved yet.
 
 ## [4.0.0-beta.4] - 2027-01-01
 

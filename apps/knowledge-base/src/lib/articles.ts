@@ -64,6 +64,16 @@ export interface ArticleVersion extends VersionItem {
   body: string;
 }
 
+/** What a writer has in the form, before they save it. */
+export type DraftArticle = Pick<ArticleInput, 'title' | 'body' | 'securityLevel' | 'tagIds'> & {
+  /** The address of the image, or empty. */
+  thumbnail: string;
+};
+
+/** An article as its form begins with it. */
+export const asDraft = ({ title, body, securityLevel, tags, thumbnail }: Article): DraftArticle =>
+  ({ title, body, securityLevel, tagIds: tags.map(({ id }) => id), thumbnail: thumbnail ?? '' });
+
 /** The ID of an article's thumbnail, as a change of the article names it. */
 export const thumbnailIdOf = ({ thumbnail }: Pick<Article, 'thumbnail'>): string | null => (thumbnail === null ? null : parseUploadUrl(thumbnail)?.id ?? null);
 

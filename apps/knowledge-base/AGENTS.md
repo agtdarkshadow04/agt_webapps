@@ -15,7 +15,7 @@ The app: articles that members write in Markdown, each for readers at or above i
 | `server/repository.ts` | All SQL. A function that writes calls `assertDataWrite()`, and every write of an article keeps its version, its search words, its tags and the images it shows, the thumbnail too |
 | `server/articleRoutes.ts`, `server/tagRoutes.ts`, `server/feedbackRoutes.ts`, `server/schemas.ts` | The routes with their schemas. A field that a schema leaves out is not sent |
 | `server/access.ts` | The reader's level, and the roles that each write needs |
-| `server/images.ts`, `server/backup.ts` | What the core has to know about articles to show their images and to restore them |
+| `server/images.ts`, `server/drafts.ts`, `server/backup.ts` | What the core has to know about articles to show their images, to keep what Editors are writing, and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame` |
 | `src/components/articlePdf.tsx` | An article as a PDF. Loaded with the first download. `html2pdf.js` stops at CSS colours it does not know, so `.article-pdf` in `src/styles.css` replaces them all |
 | `src/lib/` | Shared with the server: roles (`api.ts`), the rules of an article and who may do what (`articles.ts`), tags (`tags.ts`), thumbnails (`thumbnails.ts`), the list's search, filters and orders (`articleList.ts`), "Was this helpful?" (`feedback.ts`), addresses (`pages.ts`), error codes (`errors.ts`) |
@@ -39,6 +39,8 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
   shows a trace of it. The role never decides what someone reads.
 - An article changes only at the `version` it was read at (`409 article_changed`), so nobody overwrites another's work
   unseen. Every change, a pin too, keeps the whole article as a version in `article_revisions`.
+- A draft (`drafts` in the core) is its writer's alone. Readers, versions and the search know nothing of it until it is saved, and
+  that write ends it (`finishDraft()`).
 - A tag is stored once, so a new name or colour, or deleting it, changes no version of an article.
 - An earlier version is for members at or above the level it had, and so is an image that only earlier versions show
   (`server/images.ts`). Changes to reading, levels or images need a test in `server/test/articles.test.ts`.

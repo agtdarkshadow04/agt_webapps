@@ -11,10 +11,12 @@ import { isUuidV4 } from '../lib/validation';
 import { setAudit } from './audit';
 import type { CoreContext } from './context';
 import { decodeCursor, encodeCursor } from './cursor';
+import type { DraftsDefinition } from './drafts';
 import { HttpError, readMultipart } from './http';
 import { deleteUnused, deleteUpload, imageNotFound, imageRejected, sendUpload, storeUpload, uploadAccess } from './images';
 import type { ImageActor, ImagesDefinition, UsingContent } from './images';
 import { getAdmin } from './repository/admin';
+import { DRAFT, draftUse } from './repository/drafts';
 import * as repo from './repository/uploads';
 import type { ImageTarget, UploadListItem, UploadRecord } from './repository/uploads';
 import { route } from './route';
@@ -25,6 +27,7 @@ import type { AppSettings } from './settings';
 /** The parts of an app's definition that its images need. */
 export interface ImagesApp<Context extends CoreContext = CoreContext> {
   images: ImagesDefinition<Context>;
+  drafts?: DraftsDefinition<Context>;
   /** The app's roles, least powerful first. */
   roles: readonly MemberRole[];
   /** With `IMAGE_SETTINGS` among them. */
@@ -53,7 +56,7 @@ const UploadSchema = Type.Object(FileFields,
 const ImageUseSchema = Type.Object({
   targetType: Type.String({ description: 'The kind of content.' }),
   targetId: Uuid,
-  title: Type.String({ description: 'The content\'s title.' }),
+  title: Type.String({ description: 'The content\'s title; empty for a member\'s draft in the Admin\'s list.' }),
   status: Type.String({ description: 'The content\'s status, or `deleted`.' }),
   url: Nullable(Type.String({ description: 'The content\'s page in the public UI, if the caller has one to open.' })),
 });
@@ -117,18 +120,26 @@ function uploaderOf({ uploaderType, uploadedBy, uploaderUsername }: UploadListIt
 const inOrder = (a: ImageTarget & UsingContent, b: ImageTarget & UsingContent) =>
   a.targetType.localeCompare(b.targetType) || a.title.localeCompare(b.title) || a.targetId.localeCompare(b.targetId);
 
-export function imageRoutes<Context extends CoreContext>({ images, roles, settings }: ImagesApp<Context>, context: Context): RouteDefinition[] {
+export function imageRoutes<Context extends CoreContext>({ images, drafts, roles, settings }: ImagesApp<Context>, context: Context): RouteDefinition[] {
   const setting = (key: string) => settings.settingStates(context).find((state) => state.key === key)!.value;
   const roleAtLeast = roleOrder(roles);
 
+  /** What a use is. The core knows its drafts, the app its content. */
+  function contentOf(target: ImageTarget): UsingContent | null {
+    if (target.targetType !== DRAFT) return images.content(context, target);
+    const draft = draftUse(context.db, target.targetId);
+    return draft && { title: draft.title, status: DRAFT, creatorId: draft.memberId, url: drafts?.url({ id: target.targetId, targetId: draft.targetId }) ?? null };
+  }
+
   const usesOf = (upload: UploadRecord) => repo.imageTargets(context.db, upload.id)
     .flatMap((target) => {
-      const content = images.content(context, target);
+      const content = contentOf(target);
       return content ? [{ ...target, ...content }] : [];
     }).sort(inOrder);
 
   function adminImage(upload: UploadListItem) {
-    const uses = usesOf(upload);
+    // That there is a draft, but nothing of it.
+    const uses = usesOf(upload).map((use) => (use.targetType === DRAFT ? { ...use, title: '', url: null } : use));
     return { ...listedFields(upload), sha256: upload.sha256, uploader: uploaderOf(upload), useCount: uses.length, uses: uses.slice(0, ADMIN_USES) };
   }
 
@@ -136,7 +147,7 @@ export function imageRoutes<Context extends CoreContext>({ images, roles, settin
   const memberImage = (member: AdminMember, upload: UploadListItem) => ({
     ...listedFields(upload), inUse: upload.unusedSince === null,
     uses: usesOf(upload).flatMap((use) => {
-      const readable = images.readable(context, use, member);
+      const readable = use.targetType === DRAFT ? use.creatorId === member.id && use : images.readable(context, use, member);
       return readable ? [{ ...use, url: readable.url }] : [];
     }),
   });
@@ -256,7 +267,7 @@ export function imageRoutes<Context extends CoreContext>({ images, roles, settin
         const upload = find(request.params.id);
         if (upload.uploaderType !== 'member' || upload.uploadedBy !== member.id) throw imageNotFound();
         // SQLite runs one write at a time, so the check and the delete see the same uses (UPL-2).
-        if (repo.imageTargets(context.db, upload.id).some((target) => images.content(context, target)?.creatorId !== member.id)) {
+        if (repo.imageTargets(context.db, upload.id).some((target) => contentOf(target)?.creatorId !== member.id)) {
           throw new HttpError(409, 'image_in_use', 'Content you did not create still uses this image. Only the Admin can delete it.');
         }
         deleteFor(request, upload, { actorType: 'member', actorId: member.id, actorName: member.displayName });

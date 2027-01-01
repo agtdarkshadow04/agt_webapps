@@ -13,6 +13,7 @@ below.
 | `AppDefinition` (`server/app.ts`) | The server: security headers, errors, first-run setup and Admin sign-in, settings, backup and restore, both logs, the API document, and the built pages |
 | `members` in it | Member accounts, sessions, Remember me, and the Members tab. `roles` are the app's; another way to sign in is a `SignInMethod` |
 | `images` in it | Uploading, by members and with `adminUploads` by the Admin, who may read an image, My images, the Images tab, and deleting unused ones |
+| `drafts` in it | What a member writes saves itself, for them alone, until the app's own write puts it into the content |
 | `AdminDefinition` (`ui/admin/context.tsx`) | The whole dashboard. The app adds only its own tabs |
 | Its pages, in `SiteFrame` | The header, the messages below it, the maintenance notice and the footer |
 
@@ -25,6 +26,7 @@ below.
 | `authentication.ts`, `adminAuth.ts`, `session.ts`, `passwords.ts` | The Admin: setup, sign-in, sessions and password hashes |
 | `members.ts`, `memberRoutes.ts`, `memberSchemas.ts`, `memberSession.ts` | Members |
 | `images.ts`, `imageRoutes.ts`, `markdownUploads.ts` | Images, and finding those that a text shows |
+| `drafts.ts` | Private drafts: their routes, and what an app says about its content |
 | `config.ts`, `settings.ts`, `settingsRoutes.ts`, `publicSettings.ts` | `config.yaml`, the dashboard's settings, and what visitors may know of them. The file wins, then the dashboard, then the default |
 | `schema.ts`, `sqlite.ts`, `migrations/` | Opening the database. The core, each library and the app have separate lists of migrations. `earlier` in an app's schema moves a database from before the core |
 | `repository/` | The SQL of the core's tables |
@@ -41,6 +43,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 | --- | --- |
 | `SiteFrame`, `SiteHeader`, `SiteFooter`, `HeaderButton`, `NavLink`, `MaintenanceNotice` | The frame of every public page |
 | `useUnsavedWork` | Every page where somebody writes uses it: leaving saves a draft, or asks. Show its `dialog`, and go on with `finish` once the work is sent |
+| `useDraft`, `useDraftCount`, `DraftsPage`, `ChangedMeanwhile` | Private drafts, with `useUnsavedWork` in them: saving as somebody types, their number in the header, their list, and the comparison when the content was changed meanwhile |
 | `useView`, `usePublicSettings`, `useDisplaySettings`, `useMemberSession` | The page that the address names, the settings, and who is signed in |
 | `TitleBar`, `Reader`, `ContentsPane`, `Markdown` | The head of every page, and the page of one article. `Markdown` is the only renderer of what members write |
 | `ShareLinks` | Below an article: its link, and other sites for one that visitors may read |
@@ -61,7 +64,7 @@ An app's stylesheet imports `ui/styles.css` first: tokens, fonts and every share
 Code without React, which the server uses too: the languages and the core's strings (`translations.ts`,
 `adminTranslations.ts`), error codes and their texts (`errors.ts`), calling the API (`client.ts`), display settings,
 members and their roles (`members.ts`; an app names its roles by augmenting `AppMembers`), checks, times, addresses,
-uploads, Markdown, an article as a file (`markdownFile.ts`), share links (`share.ts`), a text's excerpt (`excerpt.ts`), what changed between two texts (`diff.ts`), colours that stay readable (`colors.ts`) and a reader's search words (`search.ts`).
+uploads, drafts (`drafts.ts`), Markdown, an article as a file (`markdownFile.ts`), share links (`share.ts`), a text's excerpt (`excerpt.ts`), what changed between two texts (`diff.ts`), colours that stay readable (`colors.ts`) and a reader's search words (`search.ts`).
 
 ## `public/`, `build/` and `testing/`
 

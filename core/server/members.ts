@@ -18,6 +18,7 @@ import type { CoreContext } from './context';
 import { decodeCursor, encodeCursor } from './cursor';
 import { HttpError } from './http';
 import { checkMemberPassword, hashPassword } from './passwords';
+import { deleteDraftsBy } from './repository/drafts';
 import * as repo from './repository/members';
 import type { RouteDefinition } from './route';
 import { tokenHash } from './session';
@@ -364,10 +365,13 @@ export class AdminMemberService<Context extends CoreContext = CoreContext> {
     return this.get(member.id);
   }
 
-  /** Deletes a member and their sessions. What becomes of what they made is in the app's own tables (MEM-7). */
+  /** Deletes a member with their sessions and drafts. What becomes of what they made is in the app's own tables (MEM-7). */
   delete(id: string): AdminMember {
     const member = this.get(id);
-    repo.deleteMember(this.context.db, member.id);
+    this.context.db.transaction(() => {
+      deleteDraftsBy(this.context.db, member.id);
+      repo.deleteMember(this.context.db, member.id);
+    })();
     return member;
   }
 

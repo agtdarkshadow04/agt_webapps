@@ -144,8 +144,8 @@ export function ImageBrowser<T>({ t, locale, offsetMinutes, headingId, load, toI
                     <ul className="image-uses">
                       {item.uses.map((use) => (
                         <li key={`${use.targetType}:${use.targetId}`}>
-                          {use.url ? <a href={linkHref(use.url)}>{use.title}</a> : use.title}
-                          {' · '}{useLabel(use)}
+                          {use.title && <>{use.url ? <a href={linkHref(use.url)}>{use.title}</a> : use.title}{' · '}</>}
+                          {use.targetType === 'draft' ? t.privateDraft : useLabel(use)}
                         </li>
                       ))}
                     </ul>

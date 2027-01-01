@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { agtAccounts, agtSignIn } from '@agt/agt-sign-in/ui/agtAccount';
 import { resolveTimeZone } from '@agt/core/lib/displaySettings';
+import type { DraftItem } from '@agt/core/lib/drafts';
 import { defaultPublicSettings } from '@agt/core/lib/publicSettings';
 import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
+import { DraftsPage } from '@agt/core/ui/DraftsPage';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { PenIcon, TagIcon, ThumbsUpIcon } from '@agt/core/ui/Icons';
+import { DocumentIcon, PenIcon, TagIcon, ThumbsUpIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -13,6 +15,7 @@ import { SettingsDialog, SettingsField } from '@agt/core/ui/SettingsDialog';
 import { SignInPage } from '@agt/core/ui/SignInPage';
 import { SiteFrame } from '@agt/core/ui/SiteFrame';
 import type { HeaderAccount } from '@agt/core/ui/SiteHeader';
+import { useDraftCount } from '@agt/core/ui/useDraftCount';
 import { useDisplaySettings } from '@agt/core/ui/useDisplaySettings';
 import { useMemberSession } from '@agt/core/ui/useMemberSession';
 import { usePageNotices } from '@agt/core/ui/usePageNotices';
@@ -52,6 +55,7 @@ function App() {
   /** Counts the changes to tags: an article shows them, so it is loaded again. */
   const [revision, setRevision] = useState(0);
   const { tags, reloadTags } = useTags(member);
+  const drafts = useDraftCount(member?.id ?? null, visit);
   const [showAccount, setShowAccount] = useState(false);
   const notices = usePageNotices();
   const t = getTranslations(settings.locale);
@@ -125,6 +129,10 @@ function App() {
       );
     }
     if (view.kind === 'images') return <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes} useLabel={(use) => (use.status === 'earlier' ? t.earlierVersion : t.article)} />;
+    if (view.kind === 'drafts') {
+      const draftView = ({ id, target }: DraftItem): View => (target ? { kind: 'write', id: target.id } : { kind: 'write', id: null, draft: id });
+      return <DraftsPage t={t} locale={locale} offsetMinutes={offsetMinutes} href={(draft) => viewHref(draftView(draft))} onOpen={(draft) => navigation.open(draftView(draft))} onChanged={drafts.recount} />;
+    }
     if (view.kind === 'feedback') return <FeedbackPage t={t} locale={locale} onOpen={(id) => navigation.open({ kind: 'article', id })} />;
     if (view.kind === 'history') {
       const openArticle = () => navigation.open({ kind: 'article', id: view.id });
@@ -134,7 +142,8 @@ function App() {
       );
     }
     return (
-      <WritePage key={visit} t={t} locale={locale} member={member} newLevel={publicSettings.newArticleLevel} tags={tags} onTagsChanged={reloadTags} id={view.id} maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar} onHome={openHome}
+      <WritePage key={visit} t={t} locale={locale} member={member} newLevel={publicSettings.newArticleLevel} tags={tags} onTagsChanged={reloadTags} id={view.id} draftId={view.draft ?? null} maxImageBytes={publicSettings.uploads.maxImageBytes} {...toolbar} onHome={openHome} onDrafts={drafts.recount}
+        onNewDraft={(draft) => { if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id: null, ...(draft && { draft }) }); }}
         // The page stays, now with the article's address, unless the member has left it meanwhile.
         onCreated={(id) => { if (navigation.isCurrent(visit)) navigation.replace({ kind: 'write', id }); }}
         onClose={(article) => navigation.open(article ? { kind: 'article', id: article.id } : HOME)} />
@@ -148,7 +157,11 @@ function App() {
       buttons={member && (
         <>
           <HeaderButton icon={<PenIcon />} label={t.newArticle} href={viewHref({ kind: 'write', id: null })}
-            onNavigate={() => navigation.open({ kind: 'write', id: null })} current={view.kind === 'write' && view.id === null} />
+            onNavigate={() => navigation.open({ kind: 'write', id: null })} current={view.kind === 'write' && view.id === null && !view.draft} />
+          {(drafts.count > 0 || view.kind === 'drafts') && (
+            <HeaderButton icon={<DocumentIcon />} label={t.myDrafts} count={drafts.count} href={viewHref({ kind: 'drafts' })}
+              onNavigate={() => navigation.open({ kind: 'drafts' })} current={view.kind === 'drafts'} />
+          )}
           {isModerator(member) && (
             <>
               <HeaderButton icon={<TagIcon />} label={t.manageTags} dialog={{ id: 'tags-dialog', open: showTags }} onClick={() => setShowTags(true)} />

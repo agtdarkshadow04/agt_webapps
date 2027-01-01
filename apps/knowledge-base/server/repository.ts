@@ -6,6 +6,7 @@ import type { SecurityLevel } from '@agt/core/lib/members';
 import type { SortedPosition } from '@agt/core/server/cursor';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
 import { uploadIdsInMarkdown } from '@agt/core/server/markdownUploads';
+import { deleteDraftsOf } from '@agt/core/server/repository/drafts';
 import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
 import { nameKey } from '@agt/core/lib/validation';
@@ -238,6 +239,7 @@ export function deleteArticle(db: Db, id: string, version: number): boolean {
   assertDataWrite('deleteArticle');
   if (db.prepare('DELETE FROM articles WHERE id = ? AND version = ?').run(id, version).changes === 0) return false;
   db.prepare('DELETE FROM articles_fts WHERE article_id = ?').run(id);
+  deleteDraftsOf(db, id);
   recordImageUses(db, { targetType: ARTICLE, targetId: id }, []);
   for (const level of SECURITY_LEVELS) recordImageUses(db, { targetType: HISTORY, targetId: historyTarget(id, level) }, []);
   return true;

@@ -11,7 +11,7 @@ it('every page has an address that leads back to it', () => {
     { kind: 'home', list: { ...NO_FILTERS, q: 'warp', sort: { sort: 'relevance', order: 'desc' } } },
     { kind: 'home', list: { ...NO_FILTERS, q: '', sort: { sort: 'title', order: 'desc' } } },
     { kind: 'home', list: { q: 'warp', sort: null, tag: '6f1c1b0e-5a7e-4d0a-9a53-0c1f7f7d6c11', level: 0, pinned: true, protected: false, verified: false } },
-    { kind: 'article', id: 'a&b' }, { kind: 'write', id: null }, { kind: 'write', id: 'a&b' }, { kind: 'history', id: 'a&b' }, { kind: 'login' }, { kind: 'images' }, { kind: 'feedback' },
+    { kind: 'article', id: 'a&b' }, { kind: 'write', id: null }, { kind: 'write', id: 'a&b' }, { kind: 'write', id: null, draft: 'a&b' }, { kind: 'drafts' }, { kind: 'history', id: 'a&b' }, { kind: 'login' }, { kind: 'images' }, { kind: 'feedback' },
   ];
   for (const view of views) assert.deepEqual(viewFromSearch(new URL(viewHref(view), 'http://localhost').search), view);
   for (const search of ['?page=unknown', '?page=history']) assert.deepEqual(viewFromSearch(search), { kind: 'home', list: EVERY_ARTICLE });

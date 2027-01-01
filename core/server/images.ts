@@ -13,6 +13,7 @@ import type { UploadExtension, UploadMimeType } from '../lib/uploads';
 import type { CoreContext } from './context';
 import { HttpError } from './http';
 import type { UploadedFile } from './http';
+import { DRAFT } from './repository/drafts';
 import * as repo from './repository/uploads';
 import type { ImageTarget, UploadRecord } from './repository/uploads';
 import type { Db } from './sqlite';
@@ -155,7 +156,8 @@ export function storeUpload(context: CoreContext, uploader: AdminMember | 'admin
 export function uploadAccess<Context extends CoreContext>(
   images: ImagesDefinition<Context>, context: Context, upload: UploadRecord, member: AdminMember | null,
 ): 'public' | 'private' | null {
-  const targets = repo.imageTargets(context.db, upload.id);
+  // A draft opens an image to nobody: its writer uploaded it, or reads the content that shows it.
+  const targets = repo.imageTargets(context.db, upload.id).filter(({ targetType }) => targetType !== DRAFT);
   if (targets.some((target) => images.readable(context, target, null))) return 'public';
   if (!member) return null;
   if (upload.uploaderType === 'member' && upload.uploadedBy === member.id) return 'private';
