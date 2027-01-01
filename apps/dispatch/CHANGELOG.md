@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 [guide](../../docs/guide.md#12-versions-and-releases). Codes such as VER-3 are rules of the
 [specification](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md) that the guide replaces.
 
+## [2.0.0-beta.4] - 2027-01-01
+
+### Changed
+
+- Uses the shared code that came with AGT Galactic Trivia. Nothing looks or works differently.
+
+### Security
+
+- Updated packages with known vulnerabilities (`minimatch`, `glob`). The code they are in does not run in this app.
+
 ## [2.0.0-beta.3] - 2026-12-31
 
 ### Changed

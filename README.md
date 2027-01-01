@@ -9,11 +9,11 @@ they use the same core. Each app is installed and released on its own.
 | [AGT Knowledge Base](apps/knowledge-base/README.md), guides and procedures | `apps/knowledge-base` | 8081 |
 | [HTF Operations Log](apps/htf-operations-log/README.md), the HTF's archive | `apps/htf-operations-log` | 8083 |
 | [AGT Event Calendar](apps/event-calendar/README.md), the AGT's events | `apps/event-calendar` | 8080 |
-| [AGT Galactic Trivia](apps/trivia/README.md), the AGT's trivia game (moving in) | `apps/trivia` | 8082 |
+| [AGT Galactic Trivia](apps/trivia/README.md), the AGT's trivia game | `apps/trivia` | 8082 |
 
-The shared code is in `core/`, and features that only some apps have are in `libraries/`. The first four
+The shared code is in `core/`, and features that only some apps have are in `libraries/`. All five
 apps are in beta: live sites keep the versions from the apps' former repositories until the final ones are
-released. The other AGT apps move in one at a time. The
+released. The
 [roadmap](https://github.com/agtdarkshadow04/agt_webapps/issues/16) shows where we are.
 
 To install an app, follow its README.

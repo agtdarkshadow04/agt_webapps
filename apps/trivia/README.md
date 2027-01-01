@@ -2,6 +2,9 @@
 
 > **AI Disclosure:** This software was created using generative AI.
 
+> **Beta.** Version 3 is being tested. Live sites stay on [version 2](https://github.com/agtdarkshadow04/agt_trivia) until
+> 3.0.0 is released. To test version 3 with a copy of your data, follow [A trial beside the live site](#a-trial-beside-the-live-site).
+
 The trivia game of the Alliance of Galactic Travellers: everyone can choose a category and play a quiz, with seven types of
 questions, and sees after each answer whether it was right and why.
 
@@ -80,7 +83,8 @@ newer.
 4. Open `http://localhost:8182/admin` in a **private window**. A normal one could sign you out of the live site if that runs on
    the same computer. Create any Admin account, restore the backup in **Backup & restore**, and sign in with the Admin account
    of the live site.
-5. Go through [the comparison](docs/move.md#the-comparison).
+5. Compare it with the live site. [`CHANGELOG.md`](CHANGELOG.md) lists what differs on purpose. To see it as each role, create local
+   members in the **Members** tab.
 6. For the next beta, download a backup of the trial, check out the new tag and repeat step 3: the data stays.
 7. When you are done, delete the trial with its data:
 

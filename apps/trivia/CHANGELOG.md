@@ -5,7 +5,7 @@ All notable changes to AGT Galactic Trivia are documented in this file. The form
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 3.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_trivia/blob/main/CHANGELOG.md).
 
-## [3.0.0-beta.1] - Unreleased
+## [3.0.0-beta.1] - 2027-01-01
 
 AGT Galactic Trivia becomes part of the AGT Web Application Suite, one repository with every AGT app. This version also has what
 was written for version 3 in the former repository, which never released it.
@@ -41,23 +41,15 @@ What else changes:
   all categories has its own page.
 - **The Daily Challenge:** the same questions for everyone each day, in UTC. Members have one attempt a day and build a streak, and
   the result can be shared without giving anything away. `daily.enabled` and `daily.questionCount` are its settings.
-- **Ranked mode**, which the Admin turns on with `ranked.enabled`: runs against the clock with questions from every category, in
-  which the server never says what was right, only the totals at the end. Members get a rating, and choose whether they appear on
-  the public board. Seasons begin the board anew, and the Hall of Fame keeps the best places of each. The other settings under
-  `ranked` set the questions, the seconds and what counts for the rating.
+- **Ranked seasons:** the Admin plans them, each begins the board anew, and the Hall of Fame keeps the best places of each.
 - **A page for each question** that Editors and Moderators work on: its correct answer, where it stands, the next step, and the
-  history of its review. The list of questions has a search and filters, which are in the address, and **Moderation** shows what
-  waits, the longest first. The header says how many wait, or how many of an Editor's questions were rejected.
-- **Reports:** members can report a problem with a question after they have answered it, also in the review of their answers.
-  **Reported questions** lists them for Moderators, who close each report on the question's page.
-- **Manage categories**, for Moderators on the page of the categories: create, change and delete them, move their questions to
-  another one, and choose the one that the home page features.
+  history of its review.
+- Moderators choose the category that the home page features.
 - **Ranked and daily**, a tab of the dashboard: the Admin chooses which categories the Daily Challenge and ranked runs draw from, and
   plans the seasons.
-- The server grades the results in **My scores** itself, and keeps each quiz once.
 - A question can have an image, and an explanation with a source that players see after their answer.
 - A category can have a cover image.
-- The search finds categories by any words of their name and description, and is in the address.
+- The search for a category is in the address, so a link keeps it.
 - Remember me at the sign-in, if the Admin allows it, and signing out on every device.
 
 ### Changed
@@ -65,8 +57,17 @@ What else changes:
 - **The shared look and parts of every AGT app:** the header, dialogs, Settings and the Admin dashboard. Links to categories from
   older versions still work.
 - The server checks each answer, so nobody can read the right ones in the browser before answering.
-- Leaving a quiz asks first once a question is answered, with Back as well.
+- **Ranked** is one page with the rules, the member's numbers, the board and the Hall of Fame. The choice to appear on the board is
+  there, and no longer in the account menu. Questions that take longer to answer have more time.
+- My questions and the review queue are one list with a search and filters, which are in the address. **Moderation** shows what waits,
+  the longest first. The header says how many wait, or how many of an Editor's questions were rejected.
+- **Reported questions** is a filter of that list, and Moderators close each report on the question's page. A member can also report
+  that a typed answer should have counted.
+- Moderators manage the categories in a dialog on the page of the categories.
+- The Admin chooses the categories for ranked runs in the **Ranked and daily** tab instead of **Settings**.
 
 ### Removed
 
+- The leaderboards of each category, which 2.2.0 announced. The ranked board replaces them.
+- The time of each member's last sign-in, and its filter, in the dashboard's **Members** tab.
 - The local installation with systemd: Docker Compose is the only one, as for every AGT app.
