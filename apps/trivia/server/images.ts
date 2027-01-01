@@ -1,7 +1,7 @@
 /** What the core has to know about the categories and questions that show images. The core does the rest. */
 import type { ImagesDefinition } from '@agt/core/server/images';
-import { roleAtLeast } from '../src/lib/api';
-import { categoryHref } from '../src/lib/pages';
+import { categoryHref, questionHref } from '../src/lib/pages';
+import { canSeeQuestion } from '../src/lib/questionAccess';
 import { BACKUP } from './backup';
 import type { AppContext } from './context';
 import { getCategory } from './repository/categories';
@@ -17,7 +17,7 @@ export const IMAGES: ImagesDefinition<AppContext> = {
       return category && { title: category.name, status: 'published', creatorId: null, url: categoryHref(category.shortName) };
     }
     const question = getQuestion(db, targetId);
-    return question && { title: question.prompt, status: question.status, creatorId: question.createdBy, url: null };
+    return question && { title: question.prompt, status: question.status, creatorId: question.createdBy, url: questionHref(question.id) };
   },
   // Everyone sees a cover and the image of an approved question. Any other question's, only its writer and Moderators.
   readable: ({ db }, { targetId, targetType }, viewer) => {
@@ -27,7 +27,8 @@ export const IMAGES: ImagesDefinition<AppContext> = {
     }
     const question = getQuestion(db, targetId);
     if (!question) return null;
-    const ownOrReviewed = viewer && (roleAtLeast(viewer.role, 'Moderator') || (roleAtLeast(viewer.role, 'Editor') && viewer.id === question.createdBy));
-    return question.status === 'approved' || ownOrReviewed ? { url: null } : null;
+    // Only those have a page for it.
+    if (viewer && canSeeQuestion(viewer, { createdById: question.createdBy })) return { url: questionHref(question.id) };
+    return question.status === 'approved' ? { url: null } : null;
   },
 };

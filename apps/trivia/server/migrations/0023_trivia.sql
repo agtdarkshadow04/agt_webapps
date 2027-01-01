@@ -69,6 +69,19 @@ CREATE TABLE question_choices (
 CREATE UNIQUE INDEX question_choices_position ON question_choices (question_id, side, position);
 CREATE UNIQUE INDEX question_choices_text ON question_choices (question_id, side, text COLLATE NOCASE);
 
+-- The history of a question's review. The names stay when a member is deleted.
+CREATE TABLE question_events (
+  id TEXT PRIMARY KEY NOT NULL,
+  question_id TEXT NOT NULL REFERENCES questions (id) ON DELETE CASCADE,
+  actor_id TEXT REFERENCES members (id) ON DELETE SET NULL,
+  actor_name TEXT NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('created', 'submitted', 'approved', 'rejected', 'unpublished', 'edited')),
+  note TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 1000),
+  created_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX question_events_question ON question_events (question_id, created_at);
+CREATE INDEX question_events_actor ON question_events (actor_id);
+
 CREATE TABLE question_reports (
   id TEXT PRIMARY KEY NOT NULL,
   question_id TEXT NOT NULL REFERENCES questions (id) ON DELETE CASCADE,

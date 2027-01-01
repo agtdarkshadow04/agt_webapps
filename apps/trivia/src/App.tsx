@@ -6,7 +6,7 @@ import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { ChartIcon, TrophyIcon } from '@agt/core/ui/Icons';
+import { ChartIcon, PenIcon, TrophyIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -23,12 +23,19 @@ import { CategoriesPage } from './components/CategoriesPage';
 import { CategoryPage } from './components/CategoryPage';
 import { DailyPage } from './components/DailyPage';
 import { HomePage } from './components/HomePage';
+import { QuestionPage } from './components/QuestionPage';
+import { QuestionsPage } from './components/QuestionsPage';
 import { RankedPage } from './components/RankedPage';
 import { ScoresPage } from './components/ScoresPage';
-import { roleAtLeast } from './lib/api';
+import { WriteQuestionPage } from './components/WriteQuestionPage';
 import type { PublicCategory, PublicSettings } from './lib/api';
-import { HOME, PLAY, viewFromSearch, viewHref } from './lib/pages';
+import { HOME, PLAY, QUESTIONS, viewFromSearch, viewHref } from './lib/pages';
 import type { View } from './lib/pages';
+import { canWrite, isReviewer } from './lib/questionAccess';
+import { getQuestionCounts } from './lib/questionApi';
+import { EVERY_QUESTION } from './lib/questionFilters';
+import type { QuestionFilters } from './lib/questionFilters';
+import type { QuestionCounts } from './lib/questions';
 import { listCategories } from './lib/quizApi';
 import { settingsStore } from './lib/settings';
 import { getTranslations } from './translations';
@@ -57,6 +64,7 @@ function App() {
   const [showAccount, setShowAccount] = useState(false);
   const [categories, setCategories] = useState<PublicCategory[] | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  const [counts, setCounts] = useState<QuestionCounts | null>(null);
   /** Where a visitor wanted to go before signing in. */
   const afterSignIn = useRef<View>(HOME);
   const notices = usePageNotices();
@@ -71,6 +79,14 @@ function App() {
   useEffect(() => {
     if (member && view.kind === 'login') navigation.replace(HOME);
   }, [member, view, navigation]);
+
+  const writes = Boolean(member && canWrite(member));
+  const refreshCounts = useCallback(() => {
+    if (!writes) setCounts(null);
+    // Without them, the buttons only lack their numbers.
+    else getQuestionCounts().then(setCounts).catch(() => {});
+  }, [writes, member?.id]);
+  useEffect(refreshCounts, [refreshCounts]);
 
   // Each visit of the categories looks for new questions.
   const needsCategories = view.kind === 'play' || view.kind === 'category';
@@ -108,6 +124,8 @@ function App() {
   const openCategories = () => navigation.open(PLAY);
   const openRanked = () => navigation.open({ kind: 'ranked' });
   const openCategory = (shortName: string) => navigation.open({ kind: 'category', shortName });
+  const openQuestions = (filters: QuestionFilters = EVERY_QUESTION) => navigation.open({ kind: 'questions', filters });
+  const openQuestion = (id: string) => navigation.open({ kind: 'question', id });
   const openSignIn = (then: View = HOME) => {
     afterSignIn.current = then;
     navigation.open({ kind: 'login' });
@@ -172,17 +190,49 @@ function App() {
       return (
         <section className="state-panel" aria-labelledby="members-only">
           <h1 id="members-only">{t.membersOnly}</h1>
-          <p>{view.kind === 'scores' ? t.signInForScores : t.signInForImages}</p>
+          <p>{view.kind === 'scores' ? t.signInForScores : view.kind === 'images' ? t.signInForImages : t.signInForQuestions}</p>
           <p><NavLink className="back-link" href={viewHref({ kind: 'login' })} onNavigate={() => openSignIn(view)}>{t.signIn}</NavLink></p>
         </section>
       );
     }
     if (view.kind === 'scores') return <ScoresPage t={t} locale={locale} offsetMinutes={offsetMinutes} onCategory={openCategory} />;
+    if (view.kind === 'questions' || view.kind === 'question' || view.kind === 'write') {
+      if (!canWrite(member)) {
+        return (
+          <section className="state-panel" aria-labelledby="editors-only">
+            <h1 id="editors-only">{t.questions}</h1>
+            <p>{t.editorsOnly}</p>
+          </section>
+        );
+      }
+      if (view.kind === 'questions') {
+        return (
+          <QuestionsPage key={visit} t={t} locale={locale} offsetMinutes={offsetMinutes} filters={view.filters}
+            review={isReviewer(member) ? { waiting: counts?.pending ?? 0 } : null} {...toolbar}
+            onFilters={openQuestions} onOpen={openQuestion} onNew={() => navigation.open({ kind: 'write', id: null })} />
+        );
+      }
+      if (view.kind === 'question') {
+        return (
+          <QuestionPage key={visit} t={t} locale={locale} offsetMinutes={offsetMinutes} id={view.id} {...toolbar}
+            onEdit={() => navigation.open({ kind: 'write', id: view.id })} onQuestions={() => openQuestions()} onChanged={refreshCounts}
+            onDeleted={(done) => { navigation.replace(QUESTIONS); notices.show('success', done); }} />
+        );
+      }
+      return (
+        <WriteQuestionPage key={visit} t={t} locale={locale} member={member} id={view.id} maxImageBytes={publicSettings.uploads.maxImageBytes} onChanged={refreshCounts}
+          onCreated={(id) => navigation.replace({ kind: 'write', id })}
+          onDone={(id, done) => { openQuestion(id); notices.show('success', done); }} />
+      );
+    }
     return (
       <MyImagesPage t={t} locale={locale} offsetMinutes={offsetMinutes}
         useLabel={({ targetType }) => (targetType === 'category' ? t.categoryCover : t.question)} />
     );
   }
+
+  /** For a Moderator what waits for review, for an Editor what was rejected. */
+  const todo = counts ? counts.pending ?? counts.rejected : 0;
 
   return (
     <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
@@ -194,6 +244,10 @@ function App() {
           {member && (
             <HeaderButton icon={<ChartIcon />} label={t.myScores} href={viewHref({ kind: 'scores' })} onNavigate={() => navigation.open({ kind: 'scores' })} current={view.kind === 'scores'} />
           )}
+          {writes && (
+            <HeaderButton icon={<PenIcon />} href={viewHref(QUESTIONS)} onNavigate={() => openQuestions()} current={view.kind === 'questions'}
+              label={todo ? formatTranslation(t.countedLink, { label: t.questions, count: todo }) : t.questions} count={todo} />
+          )}
         </>
       )}
       supportUrl={safeHttpUrl(publicSettings.supportUrl)}
@@ -202,7 +256,7 @@ function App() {
         <>
           <MemberAccount t={t} id="account-dialog" member={member} open={showAccount} onClose={() => setShowAccount(false)} onMember={setMember}
             roleName={({ role }) => t[`role.${role}`]} securityLevels={false} otherAccounts={agtAccounts(t, iamUrl)}>
-            {publicSettings.uploads.membersManage && member && roleAtLeast(member.role, 'Editor') && (
+            {publicSettings.uploads.membersManage && writes && (
               <NavLink href={viewHref({ kind: 'images' })} onNavigate={() => { setShowAccount(false); navigation.open({ kind: 'images' }); }}>{t.myImages}</NavLink>
             )}
           </MemberAccount>

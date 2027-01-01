@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { uploadPath } from '@agt/core/lib/uploads';
 import type { UploadExtension } from '@agt/core/lib/uploads';
 import { assertDataWrite } from '@agt/core/server/dataWrite';
+import { recordImageUses } from '@agt/core/server/repository/uploads';
 import type { Db } from '@agt/core/server/sqlite';
 import type { NormalizedQuestion, QuestionStatus } from '../../src/lib/questionRules';
 import type { NumericAnswer, QuestionContentFields, QuestionType } from '../../src/lib/questionTypes';
+import { QUESTION } from './images';
 
 /**
  * The `questions` and `question_choices` tables. Callers validate
@@ -50,9 +52,10 @@ export interface Question {
   sourceUrl: string;
   /** The question's image and its alt text, or null. */
   image: { url: string; alt: string } | null;
+  imageId: string | null;
 }
 
-interface QuestionRow {
+export interface QuestionRow {
   id: string;
   category_id: string;
   prompt: string;
@@ -90,7 +93,7 @@ interface ChoiceRow {
 const SELECT = `SELECT questions.*, uploads.extension AS image_extension FROM questions LEFT JOIN uploads ON uploads.id = questions.image_id`;
 
 /** The questions of `rows` with their choices, read in one query. */
-function withChoices(db: Db, rows: QuestionRow[]): Question[] {
+export function withChoices(db: Db, rows: QuestionRow[]): Question[] {
   if (!rows.length) return [];
   const choices = new Map<string, { main: Choice[]; match: Choice[] }>(rows.map((row) => [row.id, { main: [], match: [] }]));
   const placeholders = rows.map(() => '?').join(', ');
@@ -122,6 +125,7 @@ function withChoices(db: Db, rows: QuestionRow[]): Question[] {
     explanation: row.explanation,
     sourceUrl: row.source_url,
     image: row.image_id && row.image_extension ? { url: uploadPath(row.image_id, row.image_extension), alt: row.image_alt } : null,
+    imageId: row.image_id,
   }));
 }
 
@@ -152,14 +156,14 @@ function choiceRows(content: ContentInput) {
   }
 }
 
-function insertContent(db: Db, questionId: string, content: ContentInput, at: string) {
+export function insertContent(db: Db, questionId: string, content: ContentInput, at: string) {
   const insert = db.prepare(`INSERT INTO question_choices (id, question_id, side, position, text, is_correct, pair_key, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   for (const row of choiceRows(content)) insert.run(randomUUID(), questionId, row.side, row.position, row.text, row.isCorrect ? 1 : 0, row.pairKey, at, at);
 }
 
 /** The `questions` columns of a question's type and Numeric answer. */
-function typeColumns(content: ContentInput) {
+export function typeColumns(content: ContentInput) {
   const type = content.type ?? 'choice';
   const numeric = type === 'numeric' ? content.numeric ?? null : null;
   return [type, numeric?.answer ?? null, numeric?.tolerance ?? null, numeric ? numeric.unit || null : null] as const;
@@ -200,13 +204,15 @@ export function approvedQuestions(db: Db, categoryId: string): Question[] {
   return withChoices(db, rows);
 }
 
-/** A question's explanation and source link; left out, none. */
-export interface ExplanationInput {
+/** What a question can have or not; left out, it has none. */
+export interface ExtrasInput {
   explanation?: string;
   sourceUrl?: string;
+  imageId?: string | null;
+  imageAlt?: string;
 }
 
-export interface NewQuestion extends Omit<NormalizedQuestion, keyof QuestionContentFields | keyof ExplanationInput>, ContentInput, ExplanationInput {
+export interface NewQuestion extends Omit<NormalizedQuestion, keyof QuestionContentFields | keyof ExtrasInput>, ContentInput, ExtrasInput {
   categoryId: string;
   status: QuestionStatus;
   /** The member who wrote it; null for imported questions. */
@@ -223,18 +229,17 @@ export function insertQuestion(db: Db, input: NewQuestion, now = new Date()): Qu
   db.transaction(() => {
     db.prepare(`INSERT INTO questions (id, category_id, prompt, status, author_credit, created_by, review_note,
       approved_by, approved_at, version, created_at, updated_at, modified_by, type, numeric_answer, numeric_tolerance, numeric_unit,
-      explanation, source_url)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      explanation, source_url, image_id, image_alt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       id, input.categoryId, input.prompt, input.status, input.authorCredit, input.createdBy, input.reviewNote,
       input.status === 'approved' ? input.approvedBy ?? null : null, input.status === 'approved' ? at : null, at, at, input.createdBy,
-      ...typeColumns(input), input.explanation ?? '', input.sourceUrl ?? '',
+      ...typeColumns(input), input.explanation ?? '', input.sourceUrl ?? '', input.imageId ?? null, input.imageAlt ?? '',
     );
     insertContent(db, id, input, at);
+    recordImageUses(db, { targetType: QUESTION, targetId: id }, input.imageId ? [input.imageId] : []);
   })();
   return getQuestion(db, id)!;
 }
-
-// --- Authoring and review ---------------------------------------------------
 
 /** The numbers of the home page. A writer is a member, or a name that a question is credited to. */
 export const archiveNumbers = (db: Db) => db.prepare(`SELECT count(*) AS questions, count(DISTINCT category_id) AS categories,

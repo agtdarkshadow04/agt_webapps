@@ -535,3 +535,89 @@
   gap: 0.5rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* Writing and reviewing questions. */
+.question-page,
+.question-preview,
+.question-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.question-page > *,
+.question-preview > * {
+  margin: 0;
+}
+
+.question-preview-prompt {
+  color: var(--heading);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.question-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+@media (min-width: 64rem) {
+  .question-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.question-remarks:empty {
+  display: none;
+}
+
+.question-remarks ul {
+  margin: 0;
+  padding-left: 2rem;
+}
+
+/* One answer, item or pair, with its buttons. */
+.question-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+.question-entry-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.question-try {
+  margin: 0.5rem 0 0;
+}
+
+.question-image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.question-image-field p {
+  margin: 0;
+}
+
+.question-image-field img {
+  max-width: min(100%, 14rem);
+  height: auto;
+  align-self: flex-start;
+}
+
+.question-image-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.question-preview .explanation p {
+  margin-block: 0.5rem;
+}

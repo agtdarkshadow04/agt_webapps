@@ -11,7 +11,7 @@ last step.
 | 1 | Categories, practice quizzes with every type of question, accounts, and the upgrade of the data | Done |
 | 2 | The home page, the Daily Challenge with streaks, the score history | Done |
 | 3 | Ranked mode with its board, seasons and Hall of Fame | Done |
-| 4 | Writing and reviewing questions, reports, managing categories | |
+| 4 | Writing and reviewing questions, reports, managing categories | Questions are done. Reports and categories come next |
 | 5 | The dashboard's settings for ranked, daily and seasons, and the sheet import | |
 | 6 | Comparing old and new on a copy of the data, then the first beta | |
 
@@ -24,10 +24,10 @@ last step.
 | Types of questions | Multiple choice, true or false, number, short answer, fill in the blank, put in order, match the pairs | Yes |
 | Category links | `?category=` with the short name | Yes |
 | Home page | Featured category, the archive's numbers, the newest questions, the top of the ranked board | Yes. Choosing the featured category comes with step 4. The list of categories is at `?page=play` |
-| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Yes, with the same questions as before. The Admin's choice of categories comes with step 5. A question that is withdrawn during the day has to be left out of open attempts: step 4, with unpublishing |
+| Daily Challenge | The same questions for everyone each day, one attempt for members, streaks, a grid to share | Yes, with the same questions as before. A question that is unpublished during the day is left out of open attempts. The Admin's choice of categories comes with step 5 |
 | My scores | Saved results, numbers for each category, clearing them | Yes |
 | Ranked mode | Timed runs, rating, board, seasons, Hall of Fame | Yes, on one page, with the same rules. The Admin's choice of categories and the planning of seasons come with step 5 |
-| Writing questions | Drafts, review, notes, images, a preview | Step 4. Every question is kept with its status |
+| Writing questions | Drafts, review, notes, images, a preview | Yes, for Editors and Moderators, each question on a page of its own. Saved with the button, as before |
 | Reports | Members report a question, and Moderators resolve it | Step 4. The data is kept |
 | Managing categories | Create, change, cover, move the questions, feature, delete | Step 4 |
 | Members | Players, Editors and Moderators, with local and AGT accounts | Yes, with Remember me and signing out everywhere. The last sign-in is not shown |

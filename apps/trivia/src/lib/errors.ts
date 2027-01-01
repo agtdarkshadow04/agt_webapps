@@ -9,5 +9,5 @@ export const ERROR_CODES = [...CORE_ERROR_CODES, 'setup_password_missing', 'atte
 /** Codes that only the dashboard gets; their texts are in `src/admin/i18n.ts`. */
 export const ADMIN_ERROR_CODES = ['file_required'] as const;
 
-export const FIELD_CODES = [...CORE_FIELD_CODES, ...AGT_SIGN_IN_FIELD_CODES, 'too_few'] as const;
+export const FIELD_CODES = [...CORE_FIELD_CODES, ...AGT_SIGN_IN_FIELD_CODES, 'too_few', 'correct_choice_required', 'too_many_words', 'recommended'] as const;
 export type FieldError = AnyFieldError<(typeof FIELD_CODES)[number]>;

@@ -60,7 +60,7 @@ export function HomePage({ t, locale, offsetMinutes, onCategories, onCategory, o
           <section aria-labelledby="archive-title">
             <h2 id="archive-title">{t.archive}</h2>
             <Numbers items={[
-              [t.archiveQuestions, formatNumber(home.archive.questions, locale)],
+              [t.questions, formatNumber(home.archive.questions, locale)],
               [t.archiveCategories, formatNumber(home.archive.categories, locale)],
               [t.archiveWriters, formatNumber(home.archive.writers, locale)],
             ]} />

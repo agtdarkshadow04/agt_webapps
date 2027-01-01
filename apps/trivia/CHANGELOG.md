@@ -45,6 +45,9 @@ What else changes:
   which the server never says what was right, only the totals at the end. Members get a rating, and choose whether they appear on
   the public board. Seasons begin the board anew, and the Hall of Fame keeps the best places of each. The other settings under
   `ranked` set the questions, the seconds and what counts for the rating.
+- **A page for each question** that Editors and Moderators work on: its correct answer, where it stands, the next step, and the
+  history of its review. The list of questions has a search and filters, which are in the address, and **Moderation** shows what
+  waits, the longest first. The header says how many wait, or how many of an Editor's questions were rejected.
 - The server grades the results in **My scores** itself, and keeps each quiz once.
 - A question can have an image, and an explanation with a source that players see after their answer.
 - A category can have a cover image.

@@ -42,18 +42,35 @@ export function insertDailyAttempt(db: Db, memberId: string, day: string, questi
   return id;
 }
 
-/** Keeps whether the answer at `position` was right. The attempt is finished once no question waits. */
+/** Counts an attempt's answers. It is finished once no question waits. */
+function settleAttempt(db: Db, attemptId: string, at: string): void {
+  db.prepare(`UPDATE daily_attempts SET updated_at = @at,
+    correct_count = (SELECT count(*) FROM daily_answers WHERE attempt_id = @attemptId AND correct = 1),
+    counted_count = (SELECT count(*) FROM daily_answers WHERE attempt_id = @attemptId AND status = 'answered'),
+    finished_at = CASE WHEN EXISTS (SELECT 1 FROM daily_answers WHERE attempt_id = @attemptId AND status = 'pending') THEN NULL ELSE @at END
+    WHERE id = @attemptId`).run({ at, attemptId });
+}
+
+/** Keeps whether the answer at `position` was right. */
 export function recordDailyAnswer(db: Db, attemptId: string, position: number, correct: boolean, now: Date): void {
   assertDataWrite('recordDailyAnswer');
   const at = now.toISOString();
   db.transaction(() => {
     db.prepare(`UPDATE daily_answers SET status = 'answered', correct = ?, answered_at = ?, updated_at = ?
       WHERE attempt_id = ? AND position = ? AND status = 'pending'`).run(correct ? 1 : 0, at, at, attemptId, position);
-    db.prepare(`UPDATE daily_attempts SET updated_at = @at,
-      correct_count = (SELECT count(*) FROM daily_answers WHERE attempt_id = @attemptId AND correct = 1),
-      counted_count = (SELECT count(*) FROM daily_answers WHERE attempt_id = @attemptId AND status = 'answered'),
-      finished_at = CASE WHEN EXISTS (SELECT 1 FROM daily_answers WHERE attempt_id = @attemptId AND status = 'pending') THEN NULL ELSE @at END
-      WHERE id = @attemptId`).run({ at, attemptId });
+    settleAttempt(db, attemptId, at);
+  })();
+}
+
+/** A question that is withdrawn or deleted no longer counts for those who have begun the challenge of `day` but not answered it. */
+export function leaveOutQuestion(db: Db, questionId: string, day: string, now: Date): void {
+  assertDataWrite('leaveOutQuestion');
+  const at = now.toISOString();
+  db.transaction(() => {
+    const attempts = db.prepare(`UPDATE daily_answers SET status = 'left_out', updated_at = @at
+      WHERE question_id = @questionId AND status = 'pending' AND attempt_id IN (SELECT id FROM daily_attempts WHERE day = @day)
+      RETURNING attempt_id`).pluck().all({ at, questionId, day }) as string[];
+    for (const attempt of attempts) settleAttempt(db, attempt, at);
   })();
 }
 
