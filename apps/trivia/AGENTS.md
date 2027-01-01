@@ -1,0 +1,43 @@
+# Agent guide — AGT Galactic Trivia
+
+Read the suite's [`AGENTS.md`](../../AGENTS.md) and its [guide](../../docs/guide.md) first: their rules hold here. This file has only what is the app's own.
+
+The app: quizzes by category that everyone plays. Editors write questions, and Moderators review them. Version 2 is in [its former repository](https://github.com/agtdarkshadow04/agt_trivia); what has moved in so far is in [`docs/move.md`](docs/move.md). Port **8082**, variables `AGT_TRIVIA_*`.
+
+## Where things live
+
+| Path | Purpose |
+| --- | --- |
+| `server/app.ts` | The app as the core sees it: everything below, wired together. `server/index.ts` starts it |
+| `server/config.ts` | The name, the port, and the sections and settings of `config.yaml` (each one also in `config.example.yaml`) |
+| `server/db.ts`, `server/migrations/`, `server/repository/moveToCore.ts` | The app's own tables, and how a database of 2.x, or of the unreleased 3.0.0, becomes one of these. The migrations 1 to 22 are the former repository's and are never edited |
+| `server/repository/` | All SQL. A function that writes calls `assertDataWrite()` |
+| `server/quizRoutes.ts`, `server/quiz.ts`, `server/schemas.ts` | Drawing a quiz and checking an answer, with their schemas. A field that a schema leaves out is not sent |
+| `server/attempts.ts` | The signed attempt of each quiz, and its key. Drawing a quiz writes nothing |
+| `server/images.ts`, `server/backup.ts` | What the core has to know about categories and questions to show their images and to restore them |
+| `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame`. `QuestionView.tsx` is one question of any type |
+| `src/lib/` | Shared with the server: roles (`api.ts`), the types (`questionTypes.ts`), what counts as right (`grading.ts`, `answerMatching.ts`), addresses (`pages.ts`), error codes (`errors.ts`). For the browser: a quiz being played (`quizSession.ts`) |
+| `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
+| `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
+| `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
+
+## Libraries
+
+To leave one out, remove its package from `package.json` and the `Dockerfile`, and what these files import from it.
+
+| Library | Wired in |
+| --- | --- |
+| `@agt/agt-sign-in` | `server/app.ts`, `server/config.ts`, `server/context.ts`, `server/db.ts`, `server/schemas.ts`, `src/lib/api.ts`, `src/lib/errors.ts`, both string files, `src/App.tsx`, `src/admin/dashboard.ts`, `playwright.config.ts`, `config.example.yaml`, `.env.example` |
+
+## Working here
+
+- No answer to a question leaves the server before the player has answered it: not in a field, an error, the order of its items, or a log.
+- An answer is right as a whole or wrong. Only `src/lib/grading.ts` decides it.
+- Questions and categories are in English on every page, so their texts have `lang="en"`. True and False are translated.
+- A new string goes into every language, and a new error code into `src/lib/errors.ts` with its text.
+- A change that ships bumps the version (`npm version X.Y.Z --no-git-tag-version`) and gets an entry in `CHANGELOG.md`.
+- One server test file: `node ../../core/build/bundle.mjs test server/test/quiz.test.ts`.
+
+## Deviations
+
+None from the shared look or behaviour. Each one would be in [`deviations.json`](deviations.json).
