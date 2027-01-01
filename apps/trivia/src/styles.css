@@ -163,7 +163,7 @@
   border-color: var(--line-strong);
 }
 
-.answer:has(input:checked) {
+.answer:has(input:checked:enabled) {
   border-color: var(--agt-orange);
 }
 
