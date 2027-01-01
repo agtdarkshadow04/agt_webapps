@@ -56,7 +56,7 @@ export function seedQuestions(): void {
     db.pragma('foreign_keys = ON');
     db.transaction(() => {
       // Each test file seeds again, and so does the rest of one after a failed test.
-      for (const table of ['quiz_results', 'daily_attempts', 'questions', 'categories', 'uploads']) db.prepare(`DELETE FROM ${table}`).run();
+      for (const table of ['quiz_results', 'daily_attempts', 'ranked_runs', 'ranked_seasons', 'questions', 'categories', 'uploads']) db.prepare(`DELETE FROM ${table}`).run();
       const file = readFileSync('../../core/public/AgtOfficialLogo.webp');
       const image = add('uploads', {
         uploader_type: 'admin', uploaded_by: null, mime_type: 'image/webp', extension: 'webp', size_bytes: file.length, width: 512, height: 512,
@@ -66,7 +66,7 @@ export function seedQuestions(): void {
       writeFileSync(path.join(data, 'uploads', `${image}.webp`), file);
 
       const category = (short_name: string, name: string, description: string, priority: number, cover: string | null = null) => {
-        const id = add('categories', { short_name, name, description, priority, cover_image_id: cover, cover_alt: cover ? 'The emblem' : '', daily: short_name === 'Space' ? 1 : 0 });
+        const id = add('categories', { short_name, name, description, priority, cover_image_id: cover, cover_alt: cover ? 'The emblem' : '', daily: short_name === 'Space' ? 1 : 0, ranked: short_name === 'Space' ? 1 : 0 });
         if (cover) use(cover, 'category', id);
         return id;
       };
@@ -76,6 +76,34 @@ export function seedQuestions(): void {
       for (const [prompt, content] of Object.entries(TYPES)) addQuestion(types, prompt, content);
       addQuestion(category('emblems', 'Écussons', 'Pictures to recognise.', 3), 'Whose emblem is this?', { choices: ['*AGT', 'HTF'], image });
       category('soon', 'Coming soon', 'Nobody has written a question yet.', 4);
+    })();
+  } finally {
+    db.close();
+  }
+}
+
+/** A season that has ended and one that goes on, with runs of a member in both. The server's job keeps the best places of the first. */
+export function seedSeasons(username: string): void {
+  const db = new Database(path.join(process.env.AGT_E2E_DIR ?? '', 'data', 'agt-trivia.sqlite'));
+  const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+  try {
+    db.pragma('busy_timeout = 5000');
+    db.pragma('foreign_keys = ON');
+    db.transaction(() => {
+      const member = db.prepare('SELECT id FROM members WHERE username = ?').pluck().get(username);
+      db.prepare(`INSERT INTO member_preferences (member_id, leaderboard_opt_in, created_at, updated_at) VALUES (@member, 1, @now, @now)
+        ON CONFLICT (member_id) DO UPDATE SET leaderboard_opt_in = 1`).run({ member, now: at(0) });
+      db.prepare('DELETE FROM ranked_seasons').run();
+      for (const [name, from, to, closed] of [['Winter', -60, -30, at(-30)], ['Spring', -20, 20, null]] as const) {
+        const id = randomUUID();
+        db.prepare('INSERT INTO ranked_seasons (id, name, starts_at, ends_at, finalized_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(id, name, at(from), at(to), closed, at(from), at(from));
+        if (closed) db.prepare('INSERT INTO ranked_hall_of_fame (season_id, place, member_id, rating, runs, accuracy, created_at, updated_at) VALUES (?, 1, ?, 1100, 12, 90, ?, ?)').run(id, member, closed, closed);
+      }
+      for (let run = 1; run <= 3; run += 1) {
+        db.prepare(`INSERT INTO ranked_runs (id, member_id, status, question_count, seconds_per_question, score, correct_count, counted_count, started_at, finished_at, created_at, updated_at)
+          VALUES (?, ?, 'finished', 3, 20, ?, 2, 3, ?, ?, ?, ?)`).run(randomUUID(), member, run * 100, at(-run), at(-run), at(-run), at(-run));
+      }
     })();
   } finally {
     db.close();

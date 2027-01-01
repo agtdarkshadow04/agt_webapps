@@ -294,6 +294,16 @@ export function ShieldCheckIcon({ className }: Omit<IconProps, 'children'>) {
   );
 }
 
+/** A competition: a cup with two handles. */
+export function TrophyIcon({ className }: Omit<IconProps, 'children'>) {
+  return (
+    <Icon className={className}>
+      <path d="M7 4h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 6H3v1a4 4 0 0 0 4 4M17 6h4v1a4 4 0 0 1-4 4M12 15v5M8 20h8" />
+    </Icon>
+  );
+}
+
 /** The header's Statistics button (#55): three bars. */
 export function ChartIcon({ className }: Omit<IconProps, 'children'>) {
   return (

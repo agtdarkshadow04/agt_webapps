@@ -13,6 +13,7 @@ import { categoryHref } from '../lib/pages';
 import { clearResults, getMemberStats, listResults } from '../lib/quizApi';
 import type { Translations } from '../translations';
 import { Numbers, Streak } from './Numbers';
+import { MyRankedNumbers } from './RankedParts';
 
 interface ScoresPageProps {
   t: Translations;
@@ -56,6 +57,28 @@ export function ScoresPage({ t, locale, offsetMinutes, onCategory }: ScoresPageP
           <h2 id="streak-title">{t.daily}</h2>
           <Streak t={t} locale={locale} streak={stats.dailyStreak} />
           <p className="row-facts">{t.dailyStreakHelp}</p>
+        </section>
+      )}
+      {stats?.ranked && (
+        <section aria-labelledby="ranked-title">
+          <h2 id="ranked-title">{t.rankedTitle}</h2>
+          <MyRankedNumbers t={t} locale={locale} mine={stats.ranked} />
+          {stats.ranked.history.length > 0 && (
+            <>
+              <h3>{t.latestRuns}</h3>
+              <ol className="plain-rows">
+                {stats.ranked.history.map(({ id, forfeited, score, correctCount, countedCount, finishedAt }) => (
+                  <li key={id}>
+                    <p>{formatTranslation(t.rankedRunScore, { score: formatNumber(score, locale), correct: formatNumber(correctCount, locale), total: formatNumber(countedCount, locale) })}</p>
+                    <p className="row-facts">
+                      <time dateTime={finishedAt}>{formatTimestamp(finishedAt, locale, offsetMinutes)}</time>
+                      {forfeited && <>{' · '}{t.rankedForfeited}</>}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
         </section>
       )}
       {stats && stats.categories.length > 0 && (

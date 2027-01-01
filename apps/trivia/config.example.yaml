@@ -116,6 +116,21 @@
   # How many questions it has, 3–20.
   # questionCount: 5
 
+# ranked:
+  # Lets members play ranked runs, and shows the ranked board to everyone.
+  # enabled: false
+  # Questions in a run, 3–50, and seconds to choose an answer, 5–120. Typing a number gets half as much again, and other answers
+  # twice as much.
+  # questionsPerRun: 10
+  # secondsPerQuestion: 20
+  # How many of a member's latest runs make their rating, 1–50.
+  # ratingRuns: 10
+  # Days before a member can get the same question again, 0–365.
+  # cooldownDays: 14
+  # Members on the board, 3–100, and the places that the Hall of Fame keeps of each season, 1–20.
+  # boardSize: 20
+  # hallOfFameSize: 3
+
 # uploads:
   # The largest image a member may upload, in bytes; at most 10 MB.
   # maxImageBytes: 10485760

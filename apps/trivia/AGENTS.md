@@ -15,11 +15,12 @@ The app: quizzes by category that everyone plays. Editors write questions, and M
 | `server/quizRoutes.ts`, `server/quiz.ts`, `server/schemas.ts` | Drawing a quiz and checking an answer, with their schemas. A field that a schema leaves out is not sent |
 | `server/attempts.ts`, `server/keys.ts` | The signed attempt of each quiz, and the app's keys. Drawing a quiz writes nothing |
 | `server/dailyRoutes.ts`, `server/daily.ts` | The Daily Challenge, worked out from the day and a key. Only members' attempts are stored |
+| `server/rankedRoutes.ts`, `server/rankedRuns.ts`, `server/rankedBoard.ts` | Ranked mode: runs by the server's clock, with the job that ends those that were left; the ratings, the board, seasons and the Hall of Fame |
 | `server/resultRoutes.ts`, `server/results.ts` | Members' score history, graded by the server |
 | `server/homeRoutes.ts` | Everything on the home page, in one answer |
 | `server/images.ts`, `server/backup.ts` | What the core has to know about categories and questions to show their images and to restore them |
 | `src/App.tsx`, `src/components/` | The pages, in the core's `SiteFrame`. `QuestionView.tsx` is one question of any type |
-| `src/lib/` | Shared with the server: roles (`api.ts`), the types (`questionTypes.ts`), what counts as right (`grading.ts`, `answerMatching.ts`), addresses (`pages.ts`), error codes (`errors.ts`). the days and streaks (`daily.ts`). For the browser: a quiz being played (`quizSession.ts`) |
+| `src/lib/` | Shared with the server: roles (`api.ts`), the types (`questionTypes.ts`), what counts as right (`grading.ts`, `answerMatching.ts`), addresses (`pages.ts`), error codes (`errors.ts`), the days and streaks (`daily.ts`), the points and times of ranked runs (`ranked.ts`). For the browser: a quiz being played (`quizSession.ts`) |
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
@@ -34,7 +35,7 @@ To leave one out, remove its package from `package.json` and the `Dockerfile`, a
 
 ## Working here
 
-- No answer to a question leaves the server before the player has answered it: not in a field, an error, the order of its items, or a log.
+- No answer to a question leaves the server before the player has answered it: not in a field, an error, the order of its items, or a log. A ranked run does not say it afterwards either.
 - An answer is right as a whole or wrong. Only `src/lib/grading.ts` decides it.
 - Questions and categories are in English on every page, so their texts have `lang="en"`. True and False are translated.
 - A new string goes into every language, and a new error code into `src/lib/errors.ts` with its text.

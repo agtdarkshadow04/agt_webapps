@@ -1,6 +1,6 @@
 /** The calls of the game's pages. */
 import { ApiError, apiRequest } from '@agt/core/lib/client';
-import type { AnswerCheck, Daily, DailyAnswerResult, HomeContent, MemberStats, PublicCategory, PublicQuiz, QuizLength, QuizResultRecord } from './api';
+import type { AnswerCheck, Daily, DailyAnswerResult, HomeContent, MemberStats, PublicCategory, PublicQuiz, QuizLength, QuizResultRecord, Ranked, RankedStep } from './api';
 import type { PlayerAnswer } from './questionTypes';
 
 export const listCategories = (signal?: AbortSignal) => apiRequest<{ items: PublicCategory[] }>('/api/categories', { signal }).then(({ items }) => items);
@@ -44,3 +44,16 @@ export function listResults(categoryId: string, cursor: string | null, signal?: 
 }
 
 export const clearResults = () => apiRequest<void>('/api/member/results', { method: 'DELETE' });
+
+export const getRanked = (signal?: AbortSignal) => apiRequest<Ranked>('/api/ranked', { signal });
+
+/** Shows the member on the public board, or hides them. */
+export const setOnBoard = (onBoard: boolean) => apiRequest<void>('/api/member/ranked/board', { method: 'PUT', json: { onBoard } });
+
+export const startRankedRun = () => apiRequest<{ run: { id: string } }>('/api/member/ranked/runs', { method: 'POST' }).then(({ run }) => run.id);
+
+const runUrl = (runId: string) => `/api/member/ranked/runs/${encodeURIComponent(runId)}`;
+/** Shows the next question, or the totals once the run has ended. */
+export const nextRanked = (runId: string) => apiRequest<RankedStep>(`${runUrl(runId)}/next`, { method: 'POST' });
+export const answerRanked = (runId: string, position: number, answer: PlayerAnswer) =>
+  apiRequest<{ late: boolean }>(`${runUrl(runId)}/answers`, { method: 'POST', json: { position, answer } });

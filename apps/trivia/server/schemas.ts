@@ -16,6 +16,7 @@ const object = <T extends TProperties>(properties: T, description?: string) =>
 export const PUBLIC_SETTINGS = {
   iam: PublicAgtSignInSchema,
   quiz: object({ shortLength: Type.Integer(), longLength: Type.Integer() }, 'How many questions a short and a long quiz have.'),
+  ranked: Type.Boolean({ description: 'Whether Ranked mode is on.' }),
 };
 
 const ImageSchema = Nullable(object({ url: Type.String({ description: 'On this site.' }), alt: Type.String({ description: 'What it shows, for players who cannot see it.' }) }));
@@ -63,14 +64,18 @@ const correctAnswerFields = {
   acceptedAnswers: Type.Array(Type.String(), { description: '`short_answer` and `fill_blank`: the answers that count.' }),
 };
 
-export const QuestionSchema = object({
-  id: Uuid,
+const askedFields = {
   type: QuestionTypeSchema,
   prompt: Type.String(),
   choices: Type.Array(ItemRef, { description: 'Choices in random order; True and False; items to put in order, never already in the right one; or the left-hand items to match. Empty for typed answers.' }),
   matches: Type.Array(ItemRef, { description: '`matching`: the right-hand items in random order.' }),
   unit: Type.String({ description: '`numeric`: the unit, or empty.' }),
   multiAnswer: Type.Boolean({ description: 'Whether more than one choice is correct.' }),
+};
+
+export const QuestionSchema = object({
+  id: Uuid,
+  ...askedFields,
   image: ImageSchema,
   authorCredit: Nullable(Type.String({ description: 'Who submitted it.' })),
 }, 'An approved question, without its answer.');
@@ -131,6 +136,69 @@ export const DailySchema = object({
 export const DailyAnswerBody = object({ day: DailyDay, questionId: Type.String({ maxLength: 64 }), answer: AnswerCheckBody.properties.answer });
 export const DailyAnswerResultSchema = object({ check: AnswerCheckSchema, attempt: DailyAttemptSchema, streak: DailyStreakSchema });
 
+const standingFields = {
+  displayName: Type.String(),
+  rating: Type.Integer({ description: 'The average score of their latest `ratingRuns` runs of the season.' }),
+  runs: Type.Integer({ description: 'All of the season.' }),
+  accuracy: Percent,
+};
+const BoardSchema = Type.Array(object({ rank: Type.Integer(), ...standingFields }), { description: 'The best first.' });
+
+const MyRankedSchema = object({
+  season: Nullable(Type.String({ description: 'The name of the season now. The rating, rank, runs and accuracy are of it, or of the time since the last one.' })),
+  rating: Nullable(Type.Integer()),
+  rank: Nullable(Type.Integer({ description: 'On the board. Null without enough runs, and for a member who is not on it.' })),
+  runs: Type.Integer(),
+  accuracy: Nullable(Percent),
+  activeRunId: Nullable(Uuid),
+  onBoard: Type.Boolean({ description: 'The member chose to be on the board.' }),
+  history: Type.Array(object({
+    id: Uuid, forfeited: Type.Boolean({ description: 'The member began another one.' }), score: Type.Integer(),
+    correctCount: Type.Integer(), countedCount: Type.Integer({ description: 'Questions that were not withdrawn during the run.' }), finishedAt: Timestamp,
+  }), { description: 'The latest 20 runs, of any season.' }),
+});
+
+export const RankedSchema = object({
+  questionsPerRun: Type.Integer(),
+  secondsPerQuestion: Type.Integer({ description: 'To choose an answer. Typing a number gets half as much again, and other answers twice as much.' }),
+  ratingRuns: Type.Integer(),
+  period: object({
+    season: Nullable(Type.String({ description: 'Its name; null between two seasons.' })),
+    startsAt: Nullable(Timestamp),
+    endsAt: Nullable(Timestamp),
+  }, 'What the board counts: the season, or the time between two.'),
+  board: BoardSchema,
+  provisional: Type.Array(object(standingFields), { description: 'Members with fewer than 3 runs, who have no rank yet.' }),
+  hallOfFame: Type.Array(object({ id: Uuid, name: Type.String(), startsAt: Timestamp, endsAt: Timestamp, entries: BoardSchema }), {
+    description: 'The best places of each season that has ended, the latest first. The place of a member who is no longer on the board is missing.',
+  }),
+  mine: Nullable(MyRankedSchema),
+}, '`mine` is null for a visitor.');
+
+export const OnBoardBody = object({ onBoard: MyRankedSchema.properties.onBoard });
+export const RunParams = Type.Object({ id: Type.String({ maxLength: 64 }) });
+export const RankedRunCreatedSchema = object({ run: object({ id: Uuid, questionCount: Type.Integer() }), notices: Type.Array(NoticeSchema) });
+const Position = Type.Integer({ minimum: 0, description: 'The place of the question in the run, from 0.' });
+export const RankedStepSchema = object({
+  question: Nullable(object({
+    ...askedFields,
+    position: Position,
+    questionCount: Type.Integer(),
+    limitMs: Type.Integer({ description: 'The time for this question.' }),
+    remainingMs: Type.Integer({ description: 'What is left of it.' }),
+  })),
+  totals: Nullable(object({
+    score: Type.Integer(),
+    correctCount: Type.Integer(),
+    countedCount: Type.Integer({ description: 'Questions that were not withdrawn during the run.' }),
+    averageMs: Nullable(Type.Integer({ description: 'Of the answers given in time.' })),
+    rating: Type.Integer({ description: 'After this run.' }),
+    ratingChange: Nullable(Type.Integer({ description: 'Null for the first run of the season.' })),
+  })),
+}, 'Either the question or, once the run has ended, its totals.');
+export const RankedAnswerBody = object({ position: Position, answer: AnswerCheckBody.properties.answer });
+export const RankedAnswerResultSchema = object({ late: Type.Boolean({ description: 'It came after the time was up, and earns nothing.' }) });
+
 export const HomeSchema = object({
   featured: Nullable(object({
     category: CategorySchema,
@@ -145,6 +213,7 @@ export const HomeSchema = object({
     id: Uuid, prompt: Type.String(), authorCredit: Nullable(Type.String()), approvedAt: Timestamp, shortName: Type.String(), categoryName: Type.String(),
   }), { description: 'The questions approved last, without choices or answers.' }),
   daily: Nullable(object({ questionCount: Type.Integer(), ...DailyProgress }, 'Null while the Daily Challenge is off.')),
+  board: Nullable(Type.Array(BoardSchema.items, { description: 'The best 3 of Ranked mode; null while it is off.' })),
 });
 
 const ResultSchema = object({
@@ -185,4 +254,5 @@ export const MemberStatsSchema = object({
     recentPercents: Type.Array(Percent, { description: 'Of the latest results, at most 10, the oldest first.' }),
   })),
   dailyStreak: Nullable(DailyStreakSchema),
+  ranked: Nullable(MyRankedSchema),
 });

@@ -14,6 +14,7 @@ import { getHome } from '../lib/quizApi';
 import type { Translations } from '../translations';
 import { Prompt } from './AnswerFields';
 import { Numbers, Streak } from './Numbers';
+import { RankedList } from './RankedParts';
 
 interface HomePageProps {
   t: Translations;
@@ -23,10 +24,11 @@ interface HomePageProps {
   /** By its short name. */
   onCategory: (shortName: string) => void;
   onDaily: () => void;
+  onRanked: () => void;
 }
 
 /** The front page: the challenge of today, a category to start with, and what is new. */
-export function HomePage({ t, locale, offsetMinutes, onCategories, onCategory, onDaily }: HomePageProps) {
+export function HomePage({ t, locale, offsetMinutes, onCategories, onCategory, onDaily, onRanked }: HomePageProps) {
   const [home, setHome] = useState<HomeContent | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   useEffect(() => {
@@ -49,6 +51,12 @@ export function HomePage({ t, locale, offsetMinutes, onCategories, onCategory, o
             {home.daily && <DailyCard t={t} locale={locale} daily={home.daily} onOpen={onDaily} />}
             {home.featured && <FeaturedCard t={t} locale={locale} featured={home.featured} onOpen={onCategory} />}
           </CardList>
+          {home.board && (
+            <section aria-labelledby="ranked-title">
+              <h2 id="ranked-title"><NavLink href={viewHref({ kind: 'ranked' })} onNavigate={onRanked}>{t.rankedBoard}</NavLink></h2>
+              {home.board.length ? <RankedList t={t} locale={locale} entries={home.board} /> : <p>{t.boardEmpty}</p>}
+            </section>
+          )}
           <section aria-labelledby="archive-title">
             <h2 id="archive-title">{t.archive}</h2>
             <Numbers items={[

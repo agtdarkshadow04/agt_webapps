@@ -10,6 +10,8 @@ export interface PublicSettings extends CorePublicSettings, MemberPublicSettings
   iam: PublicAgtSignIn;
   /** How many questions a short and a long quiz have. */
   quiz: { shortLength: number; longLength: number };
+  /** Ranked mode is on. */
+  ranked: boolean;
 }
 
 /** Least powerful first: Players play, Editors also write questions, Moderators also review them and manage the categories. */
@@ -117,7 +119,68 @@ export interface HomeContent {
   recentQuestions: { id: string; prompt: string; authorCredit: string | null; approvedAt: string; shortName: string; categoryName: string }[];
   /** Null while the Daily Challenge is off. */
   daily: { questionCount: number; attempt: DailyAttempt | null; streak: DailyStreak | null } | null;
+  /** The best of Ranked mode, or null while it is off. */
+  board: BoardEntry[] | null;
 }
+
+/** A member in the standings of a season. */
+export interface Standing {
+  displayName: string;
+  rating: number;
+  runs: number;
+  /** In percent. */
+  accuracy: number;
+}
+export interface BoardEntry extends Standing { rank: number }
+
+/** A member's own ranked numbers, of the season now or of the time since the last one. */
+export interface MyRanked {
+  season: string | null;
+  rating: number | null;
+  rank: number | null;
+  runs: number;
+  accuracy: number | null;
+  activeRunId: string | null;
+  /** They chose to be on the board. */
+  onBoard: boolean;
+  /** The latest runs, of any season. */
+  history: { id: string; forfeited: boolean; score: number; correctCount: number; countedCount: number; finishedAt: string }[];
+}
+
+export interface Ranked {
+  questionsPerRun: number;
+  secondsPerQuestion: number;
+  ratingRuns: number;
+  /** What the board counts: a season, or the time between two. */
+  period: { season: string | null; startsAt: string | null; endsAt: string | null };
+  board: BoardEntry[];
+  /** Members without enough runs for a rank. */
+  provisional: Standing[];
+  hallOfFame: { id: string; name: string; startsAt: string; endsAt: string; entries: BoardEntry[] }[];
+  /** Null for a visitor. */
+  mine: MyRanked | null;
+}
+
+/** A question of a ranked run. It has no ID, which could be used to look up its answer. */
+export interface RankedQuestion extends Omit<PublicQuestion, 'id' | 'image' | 'authorCredit'> {
+  /** From 0. */
+  position: number;
+  questionCount: number;
+  limitMs: number;
+  remainingMs: number;
+}
+
+export interface RankedTotals {
+  score: number;
+  correctCount: number;
+  countedCount: number;
+  averageMs: number | null;
+  rating: number;
+  /** Null for the first run of a season. */
+  ratingChange: number | null;
+}
+
+export type RankedStep = { question: RankedQuestion; totals: null } | { question: null; totals: RankedTotals };
 
 /** A finished quiz in a member's history. */
 export interface QuizResultRecord {
@@ -148,4 +211,6 @@ export interface MemberStats {
   categories: CategoryStats[];
   /** Null while the Daily Challenge is off. */
   dailyStreak: DailyStreak | null;
+  /** Null while Ranked mode is off and they never played it. */
+  ranked: MyRanked | null;
 }

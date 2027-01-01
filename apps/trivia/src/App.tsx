@@ -6,7 +6,7 @@ import { formatTranslation } from '@agt/core/lib/translations';
 import { safeHttpUrl } from '@agt/core/lib/urls';
 import { ConfirmDialog } from '@agt/core/ui/Dialog';
 import { HeaderButton } from '@agt/core/ui/HeaderButton';
-import { ChartIcon } from '@agt/core/ui/Icons';
+import { ChartIcon, TrophyIcon } from '@agt/core/ui/Icons';
 import { MemberAccount } from '@agt/core/ui/MemberAccount';
 import { MyImagesPage } from '@agt/core/ui/MyImagesPage';
 import { NavLink } from '@agt/core/ui/NavLink';
@@ -23,6 +23,7 @@ import { CategoriesPage } from './components/CategoriesPage';
 import { CategoryPage } from './components/CategoryPage';
 import { DailyPage } from './components/DailyPage';
 import { HomePage } from './components/HomePage';
+import { RankedPage } from './components/RankedPage';
 import { ScoresPage } from './components/ScoresPage';
 import { roleAtLeast } from './lib/api';
 import type { PublicCategory, PublicSettings } from './lib/api';
@@ -33,7 +34,7 @@ import { settingsStore } from './lib/settings';
 import { getTranslations } from './translations';
 
 const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
-  ...defaultPublicSettings('AGT Galactic Trivia'), iam: { signIn: false }, quiz: { shortLength: 10, longLength: 30 },
+  ...defaultPublicSettings('AGT Galactic Trivia'), iam: { signIn: false }, quiz: { shortLength: 10, longLength: 30 }, ranked: false,
 };
 
 /** The public site: the core's frame around the page that the address names. */
@@ -105,6 +106,7 @@ function App() {
 
   const openHome = () => navigation.open(HOME);
   const openCategories = () => navigation.open(PLAY);
+  const openRanked = () => navigation.open({ kind: 'ranked' });
   const openCategory = (shortName: string) => navigation.open({ kind: 'category', shortName });
   const openSignIn = (then: View = HOME) => {
     afterSignIn.current = then;
@@ -131,7 +133,7 @@ function App() {
       case 'home':
         return (
           <HomePage key={`${visit} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} onCategories={openCategories} onCategory={openCategory}
-            onDaily={() => navigation.open({ kind: 'daily' })} />
+            onDaily={() => navigation.open({ kind: 'daily' })} onRanked={openRanked} />
         );
       case 'play': return <CategoriesPage {...list} q={view.q} onSearch={(q) => navigation.open({ kind: 'play', q })} />;
       case 'category':
@@ -146,6 +148,11 @@ function App() {
         return (
           <DailyPage key={`${visit} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} member={member} publicUrl={publicSettings.publicUrl}
             onSignIn={() => openSignIn(view)} onInProgress={onInProgress} />
+        );
+      case 'ranked':
+        if (member === undefined) break;
+        return (
+          <RankedPage key={`${visit} ${member?.id}`} t={t} locale={locale} offsetMinutes={offsetMinutes} onSignIn={() => openSignIn(view)} onInProgress={onInProgress} />
         );
       case 'login':
         return (
@@ -179,8 +186,15 @@ function App() {
 
   return (
     <SiteFrame t={t} productName={t.productName} onHome={openHome} account={account} view={viewHref(view)}
-      buttons={member && (
-        <HeaderButton icon={<ChartIcon />} label={t.myScores} href={viewHref({ kind: 'scores' })} onNavigate={() => navigation.open({ kind: 'scores' })} current={view.kind === 'scores'} />
+      buttons={(
+        <>
+          {publicSettings.ranked && (
+            <HeaderButton icon={<TrophyIcon />} label={t.ranked} href={viewHref({ kind: 'ranked' })} onNavigate={openRanked} current={view.kind === 'ranked'} />
+          )}
+          {member && (
+            <HeaderButton icon={<ChartIcon />} label={t.myScores} href={viewHref({ kind: 'scores' })} onNavigate={() => navigation.open({ kind: 'scores' })} current={view.kind === 'scores'} />
+          )}
+        </>
       )}
       supportUrl={safeHttpUrl(publicSettings.supportUrl)}
       settings={{ dialog: { id: 'settings-dialog', open: showSettings }, onOpen: () => setShowSettings(true) }}
@@ -193,7 +207,10 @@ function App() {
             )}
           </MemberAccount>
           {leave && (
-            <ConfirmDialog title={t.leaveQuizTitle} text={t.leaveQuizText} confirmLabel={t.leaveQuiz} cancelLabel={t.keepPlaying} onCancel={() => setLeave(null)}
+            <ConfirmDialog cancelLabel={t.keepPlaying} onCancel={() => setLeave(null)}
+              {...(view.kind === 'ranked'
+                ? { title: t.leaveRunTitle, text: t.leaveRunText, confirmLabel: t.leaveRun }
+                : { title: t.leaveQuizTitle, text: t.leaveQuizText, confirmLabel: t.leaveQuiz })}
               onConfirm={() => {
                 setLeave(null);
                 inProgress.current = false;

@@ -6,6 +6,7 @@ import type { RouteDefinition } from '@agt/core/server/route';
 import { NoContent } from '@agt/core/server/schemas';
 import type { AppContext } from './context';
 import { dailyEnabled, memberStreak } from './daily';
+import { myRanked, rankedEnabled } from './rankedBoard';
 import * as repo from './repository/results';
 import { memberStats, resultRecord, saveResult } from './results';
 import { MemberStatsSchema, ResultCreateBody, ResultCreatedSchema, ResultListQuery, ResultPageSchema } from './schemas';
@@ -52,11 +53,17 @@ export function resultRoutes(context: AppContext): RouteDefinition[] {
 
     route({
       method: 'GET', url: '/api/member/stats', auth: 'member', writesData: false,
-      operationId: 'getMemberStats', tag: 'results', summary: 'Returns how the member did in each category, the one played last first, and their Daily Challenge streak.',
+      operationId: 'getMemberStats', tag: 'results', summary: 'Returns how the member did in each category, the one played last first, their Daily Challenge streak, and their ranked runs.',
       schema: { response: { 200: MemberStatsSchema } },
-      handler: async ({ member }) => ({
-        categories: memberStats(context, member!.id), dailyStreak: dailyEnabled(context) ? memberStreak(context, member!.id) : null,
-      }),
+      handler: async ({ member }) => {
+        const { id } = member!;
+        const ranked = myRanked(context, id);
+        return {
+          categories: memberStats(context, id),
+          dailyStreak: dailyEnabled(context) ? memberStreak(context, id) : null,
+          ranked: rankedEnabled(context) || ranked.history.length ? ranked : null,
+        };
+      },
     }),
   ];
 }

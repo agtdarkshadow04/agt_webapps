@@ -9,6 +9,7 @@ export const API_DESCRIPTION: ApiDescription = {
     { name: 'public', description: 'Anonymous reads.' },
     { name: 'quiz', description: 'The categories, drawing a quiz, and checking an answer.' },
     { name: 'daily', description: 'The Daily Challenge.' },
+    { name: 'ranked', description: 'Ranked mode: timed runs, the board of each season, and the Hall of Fame.' },
     { name: 'results', description: 'A member\'s own score history.' },
     { name: 'images', description: 'Uploaded images: the Admin\'s Images tab and members\' own images.' },
     { name: 'auth', description: 'First-run setup, admin sign-in, and members\' sign-in, session and password.' },

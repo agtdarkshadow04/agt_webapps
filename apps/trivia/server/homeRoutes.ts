@@ -6,11 +6,13 @@ import type { HomeContent } from '../src/lib/api';
 import type { AppContext } from './context';
 import { dailyEnabled, dailyProgress, drawDaily } from './daily';
 import { publicCategory } from './quiz';
+import { rankedEnabled, topOfBoard } from './rankedBoard';
 import { featuredCategoryId, listCategories } from './repository/categories';
 import { archiveNumbers, recentlyApproved } from './repository/questions';
 import { HomeSchema } from './schemas';
 
 const RECENT_QUESTIONS = 5;
+const BEST_RANKED = 3;
 const DAY_MS = 86_400_000;
 
 /** The category that a Moderator chose, or else another one each day (UTC). Only one that can be played. */
@@ -29,6 +31,7 @@ export function homeContent(context: AppContext, memberId: string | null, now = 
     archive: archiveNumbers(context.db),
     recentQuestions: recentlyApproved(context.db, RECENT_QUESTIONS),
     daily: dailyEnabled(context) ? { questionCount: drawDaily(context, dayOf(now)).length, ...dailyProgress(context, memberId, now) } : null,
+    board: rankedEnabled(context) ? topOfBoard(context, BEST_RANKED, now) : null,
   };
 }
 
