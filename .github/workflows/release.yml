@@ -1,40 +1,82 @@
-# Publishes the Docker image of a released app: a tag such as trivia-v3.0.0 builds apps/trivia and pushes the image that its
-# docker-compose.yml names, ghcr.io/agtdarkshadow04/agt-trivia:3.0.0.
+# Releases every app whose newest CHANGELOG heading has a date and whose version has no tag yet (scripts/release.mjs).
+# The maintainer starts it with Actions > Release > Run workflow. For each app it publishes the Docker image that its
+# docker-compose.yml names, then creates the tag and the GitHub release. If one fails, run it again: it does what is missing.
 name: Release
 
 on:
-  push:
-    tags: ['*-v[0-9]*']
+  workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
+
+concurrency: release
 
 jobs:
-  image:
-    name: Docker image of ${{ github.ref_name }}
+  plan:
+    name: What to release
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
     steps:
       - uses: actions/checkout@v7
-      - name: The tag names an app and its version
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Only main, once its CI has passed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          app="apps/${GITHUB_REF_NAME%-v*}"
-          test "$(jq -r .version "$app/package.json")" = "${GITHUB_REF_NAME##*-v}"
-          echo "APP=$app" >> "$GITHUB_ENV"
-      - name: Build it, and start it until it is healthy
-        working-directory: ${{ env.APP }}
+          test "$GITHUB_REF" = refs/heads/main || { echo '::error::Choose the branch main.'; exit 1; }
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq .total_count)"
+          test "$passed" -gt 0 || { echo '::error::CI has not passed on this commit of main. Wait for it, then run this again.'; exit 1; }
+      - id: plan
+        run: |
+          releases="$(node scripts/release.mjs plan)"
+          test "$releases" != '[]' || { echo '::error::Nothing to release: every dated version has its tag.'; exit 1; }
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "- \(.title)"' <<< "$releases" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: ${{ matrix.release.tag }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.plan.outputs.releases) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    env:
+      APP: ${{ matrix.release.app }}
+      TAG: ${{ matrix.release.tag }}
+      TITLE: ${{ matrix.release.title }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build the image, and start it until it is healthy
+        working-directory: apps/${{ matrix.release.app }}
         run: |
           cp config.example.yaml config.yaml
           docker compose up -d --build --wait --wait-timeout 180
-      - name: Publish it
-        working-directory: ${{ env.APP }}
-        env:
-          TOKEN: ${{ github.token }}
+      - name: Publish the image
+        working-directory: apps/${{ matrix.release.app }}
         run: |
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker compose push
+      - name: Create the tag and the release
+        run: |
+          node scripts/release.mjs notes "$APP" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" ${{ matrix.release.prerelease && '--prerelease' || '' }}
       - name: Logs
-        if: failure() && env.APP != ''
-        working-directory: ${{ env.APP }}
+        if: failure()
+        working-directory: apps/${{ matrix.release.app }}
         run: docker compose logs --no-color

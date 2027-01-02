@@ -26,6 +26,7 @@ The app: notes that Editors write in Markdown and everyone reads. Port **8089**,
 | `src/translations.ts`, `src/admin/i18n.ts` | The app's own strings, each in all 10 languages |
 | `src/admin/dashboard.ts` | What the core's Admin dashboard has to know. The app's own tabs go in `tabs` |
 | `server/test/`, `src/lib/*.test.ts`, `tests/e2e/` | Tests, with the helpers and checks of `@agt/core/testing/` |
+| `tests/upgrade.mjs` | What CI stores in the last release before it tests the update to this version |
 
 ## Libraries
 

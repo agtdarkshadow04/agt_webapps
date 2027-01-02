@@ -105,6 +105,47 @@ jobs:
       - run: docker compose down -v
         if: always()
 
+      # An update from the last release and back, as the README's Upgrading says (core/testing/upgrade.mjs). An app without a
+      # release has nothing to update from. The data is made by the last release's own code, which fits its API.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: The last release
+        working-directory: .
+        env:
+          FOLDER: ${{ matrix.app.folder }}
+        run: |
+          name="${FOLDER##*/}"
+          git fetch -q --depth 1 origin "refs/tags/$name-v*:refs/tags/$name-v*"
+          tag="$(git -c versionsort.suffix=- tag --list "$name-v*" --sort=-v:refname | head -1)"
+          test -n "$tag" || { echo 'No release yet.'; exit 0; }
+          last="$RUNNER_TEMP/last"
+          git worktree add -q --detach "$last" "$tag"
+          for app in "$last/$FOLDER" "$PWD/$FOLDER"; do
+            echo "site: { publicUrl: 'http://127.0.0.1:$PORT' }" > "$app/config.yaml"
+            cp "$FOLDER/.env" "$app/.env" 2> /dev/null || true
+          done
+          # Releases from before this test existed.
+          test -f "$last/core/testing/upgrade.mjs" || cp core/testing/upgrade.mjs "$last/core/testing/"
+          test -f "$last/$FOLDER/tests/upgrade.mjs" || cp "$FOLDER/tests/upgrade.mjs" "$last/$FOLDER/tests/"
+          echo "LAST=$last/$FOLDER" >> "$GITHUB_ENV"
+          echo "Updating from $tag"
+      - name: This version keeps the data of the last release, which a backup brings back
+        if: env.LAST != ''
+        run: |
+          up() { docker compose --project-directory "$1" -f "$1/docker-compose.yml" up -d --wait --wait-timeout 180 "${@:2}"; }
+          step() { node "$2/$(git rev-parse --show-cdup)core/testing/upgrade.mjs" "$1" "$2" "http://127.0.0.1:$PORT" "$RUNNER_TEMP/upgrade"; }
+          up "$LAST"
+          step seed "$LAST"
+          up "$PWD" --build
+          step upgraded "$PWD"
+          docker compose down -v
+          up "$LAST"
+          step restored "$LAST"
+      - name: Logs of the update
+        if: failure() && env.LAST != ''
+        run: docker compose logs --no-color
+
   move:
     name: Converting a Knowledge Base 3 backup
     runs-on: ubuntu-24.04

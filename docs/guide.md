@@ -203,10 +203,14 @@ the app:
   corrections). Live sites run only final versions. Each stage has its own `CHANGELOG.md` section with what is new since
   the one before, and the final version's section combines them and replaces them.
 - An update from one beta to the next keeps the data, as between final versions. A new app starts at `0.1.0` and becomes `1.0.0` when it goes live.
+- Every pull request tests the update of each app from its last release, and the way back ✓. What an app stores for it is in its
+  `tests/upgrade.mjs`, which stays as the last release's API wants it until the next one.
 - Only the maintainer decides on a release. The release pull request follows the
-  [checklist](../.github/PULL_REQUEST_TEMPLATE/release.md). The tag is `<name>-vX.Y.Z`, and is never moved or deleted.
-  It publishes the Docker image, `ghcr.io/agtdarkshadow04/agt-<name>:X.Y.Z`. GitHub keeps an app's first image private until the
-  maintainer makes it public. Push one tag at a time: GitHub starts nothing for more than three at once.
+  [checklist](../.github/PULL_REQUEST_TEMPLATE/release.md) and gives the version its date. Once it is merged and CI has passed on
+  `main`, the maintainer runs the workflow **Release** (**Actions > Release > Run workflow**). For every app whose dated version has
+  no tag yet, it publishes the Docker image, `ghcr.io/agtdarkshadow04/agt-<name>:X.Y.Z`, and creates the tag, `<name>-vX.Y.Z`, and the
+  GitHub release with the `CHANGELOG.md` entries. Nobody creates a tag by hand, and a tag is never moved or deleted. GitHub keeps
+  an app's first image private until the maintainer makes it public.
 
 ## 13. An app's documents
 

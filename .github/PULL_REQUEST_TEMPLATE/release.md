@@ -1,7 +1,7 @@
 <!--
 Release PR checklist (docs/guide.md, Versions and releases). Open it with
 https://github.com/agtdarkshadow04/agt_webapps/compare/main...<branch>?template=release.md
-The release PR only dates the version's CHANGELOG heading. Do not tag while any item below fails: fix it in a new PR first.
+The release PR only dates the version's CHANGELOG heading. Do not release while any item below fails: fix it in a new PR first.
 -->
 
 # Release <app>-vX.Y.Z
@@ -42,13 +42,13 @@ Results (OS, Docker and Node versions, anything unexpected):
 
 ## Upgrade and rollback test, from the second release on (1.0.0 has no previous release)
 
-- [ ] Installed the previous release tag with Docker, completed setup, changed at least one dashboard setting, and downloaded a backup.
-- [ ] Upgraded to the release commit as the README's *Upgrading* section and this version's upgrade notes say.
-- [ ] The data is intact, the server log shows the migrations, and the dashboard header shows the new version.
-- [ ] Rolled back as *Rolling back* says: the previous version runs with the restored data.
+- [ ] **The data:** CI updates the last release with Docker, compares every row, and goes back with the backup from before (the `docker`
+  job, from *The last release* on): link its run on the release commit.
+- [ ] **A major version:** its upgrade notes, and *Upgrading* in the README, were followed by hand, word for word.
 
 Results:
 
 ## After the merge, once the maintainer says so
 
-- [ ] Push each tag by itself. Its *Release* run passes, and `docker pull ghcr.io/agtdarkshadow04/agt-<name>:X.Y.Z` works without signing in.
+- [ ] CI has passed on `main`, and the maintainer ran **Actions > Release > Run workflow**. Every job passed.
+- [ ] `docker pull ghcr.io/agtdarkshadow04/agt-<name>:X.Y.Z` works without signing in.
