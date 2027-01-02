@@ -6,10 +6,10 @@ import { ADMIN_STATE, E2E_ADMIN, expect, expectGoodPage, expectNoAxeViolations, 
 const EDITOR = { username: 'editor1', password: 'member password 1234', displayName: 'Editor One' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-async function signIn(page: Page) {
+async function signIn(page: Page, username = EDITOR.username) {
   await page.goto('/');
   await page.getByRole('link', { name: 'Sign in' }).click();
-  await page.getByLabel('Username').fill(EDITOR.username);
+  await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(EDITOR.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('Signed in as Editor One.')).toBeVisible();
@@ -126,6 +126,54 @@ test.describe.serial('notes', () => {
     await expect(page.getByText('Signed in as Vega Editor.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'New note' })).toBeVisible();
   });
+});
+
+test('the Admin changes the username of a member, and their own', async ({ browser, page }) => {
+  await signIn(page);
+  const context = await browser.newContext({ storageState: ADMIN_STATE });
+  const admin = await context.newPage();
+  await admin.goto('/admin');
+  await admin.getByRole('tab', { name: 'Members' }).click();
+  const row = admin.getByRole('listitem').filter({ hasText: EDITOR.displayName });
+  await row.getByText(`Edit ${EDITOR.displayName}`).click();
+  const username = row.getByLabel('Username');
+  await expect(username).toHaveValue(EDITOR.username);
+  await username.fill('no spaces');
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(row.getByText('Username has an invalid format.')).toBeVisible();
+  await username.fill('Editor.One');
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(row).toContainText('editor.one · Editor');
+  await expect(username).toHaveValue('editor.one');
+  await expectGoodPage(admin, 'the form of a member');
+  // An AGT account has no username here.
+  const traveller = admin.getByRole('listitem').filter({ hasText: 'Vega Editor' });
+  await traveller.getByText('Edit Vega Editor').click();
+  await expect(traveller.getByLabel('Username')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await signIn(page, 'editor.one');
+
+  await admin.getByRole('tab', { name: 'Account' }).click();
+  const form = admin.getByRole('region', { name: 'Change username' });
+  const rename = async (name: string, password: string) => {
+    await form.getByLabel('Username').fill(name);
+    await form.getByLabel('Current password').fill(password);
+    await form.getByRole('button', { name: 'Change username' }).click();
+  };
+  await rename('captain', 'not the password');
+  await expect(form.getByRole('alert')).toBeVisible();
+  await rename('captain', E2E_ADMIN.password);
+  await expect(admin.getByText('Username changed. Other sessions were signed out.')).toBeVisible();
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(admin.getByText('captain')).toBeVisible();
+  await expectGoodPage(admin, 'the Account tab');
+  await rename(E2E_ADMIN.username, E2E_ADMIN.password);
+  await expect(admin.getByText('captain')).toHaveCount(0);
+  // Each change ended the saved session, so the new one takes its place.
+  await context.storageState({ path: ADMIN_STATE });
+  await context.close();
 });
 
 test('the Admin signs in to the dashboard', async ({ page }) => {

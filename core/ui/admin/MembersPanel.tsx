@@ -180,6 +180,7 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
   const { roleName, securityLevels, otherAccounts } = membersOf(admin);
   const local = member.authSource === LOCAL;
   const other = otherAccounts?.[member.authSource];
+  const [username, setUsername] = useState(member.username);
   const [displayName, setDisplayName] = useState(member.displayName);
   const [role, setRole] = useState<MemberRole>(member.role);
   const [securityLevel, setSecurityLevel] = useState<SecurityLevel>(member.securityLevel);
@@ -197,10 +198,13 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
     event.preventDefault();
     setErrors({});
     setFormError('');
-    const problems = local ? errorsOf(displayNameError(displayName)) : [];
+    const problems = local ? errorsOf(memberUsernameError(username), displayNameError(displayName)) : [];
     if (problems.length > 0) { setErrors(Object.fromEntries(problems.map((problem) => [problem.field, fieldText(problem)]))); return; }
     try {
-      const result = await apiRequest<{ member: AdminMember }>(`/api/admin/members/${member.id}`, { method: 'PUT', json: { displayName, role, isActive, ...(securityLevels ? { securityLevel } : {}) } });
+      const result = await apiRequest<{ member: AdminMember }>(`/api/admin/members/${member.id}`, {
+        method: 'PUT', json: { ...(local ? { username } : {}), displayName, role, isActive, ...(securityLevels ? { securityLevel } : {}) },
+      });
+      setUsername(result.member.username);
       onSaved(result.member, t.memberSaved);
     } catch (error) {
       fail(error);
@@ -240,6 +244,15 @@ function MemberRow({ member, fieldText, onSaved, onDelete, onSignOut }: {
         {other && <p className="field-help">{other.managedNote(t)}</p>}
         {formError && <p className="error-note" role="alert">{formError}</p>}
         <form className="member-form" onSubmit={(event) => void save(event)}>
+          {local && (
+            <label className="field">
+              <span>{t.username}</span>
+              <input value={username} autoComplete="off" autoCapitalize="none" aria-invalid={errors.username ? true : undefined}
+                onChange={(change) => setUsername(change.target.value)} />
+              <small className="field-help">{t.memberUsernameHelp}</small>
+              {errors.username && <small className="field-error">{errors.username}</small>}
+            </label>
+          )}
           {local && (
             <label className="field">
               <span>{pt.accountDisplayName}</span>

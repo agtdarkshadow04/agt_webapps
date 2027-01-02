@@ -114,6 +114,26 @@ describe('the Admin (AUTH-3, AUTH-4, AUTH-9)', () => {
     assert.equal((await get('/api/admin/session', { cookie: third })).statusCode, 401);
   });
 
+  it('changes the username with the current password, which ends every other session', async () => {
+    const { context, post, get } = await example();
+    const first = cookieOf(await post('/api/setup', SETUP));
+    const second = cookieOf(await post('/api/admin/login', LOGIN));
+    const change = (username: string, currentPassword = LOGIN.password, cookie = second) => post('/api/admin/username', { currentPassword, username }, { cookie });
+    assert.equal((await change('captain', LOGIN.password, '')).statusCode, 401);
+    assert.deepEqual([(await change('captain', 'wrong')).json().error, (await change('  ')).json().fields], ['invalid_credentials', [{ field: 'username', code: 'required' }]]);
+    assert.equal((await change('x'.repeat(65))).statusCode, 400);
+    assert.equal((await get('/api/admin/session', { cookie: first })).statusCode, 200, 'a refused change ends nothing');
+    const response = await change(' Captain ');
+    assert.deepEqual(response.json(), { username: 'Captain' });
+    const third = cookieOf(response);
+    for (const [cookie, status] of [[first, 401], [second, 401], [third, 200]] as const) {
+      assert.equal((await get('/api/admin/session', { cookie })).statusCode, status);
+    }
+    assert.equal((await post('/api/admin/login', LOGIN)).statusCode, 401);
+    assert.equal((await post('/api/admin/login', { ...LOGIN, username: 'Captain' })).statusCode, 200);
+    assert.equal((context.db.prepare('SELECT count(*) AS n FROM admin').get() as { n: number }).n, 1);
+  });
+
   it('guards the admin routes, and an address under them without a route', async () => {
     const { app, post, get } = await example();
     assert.equal((await get('/api/admin/thing')).statusCode, 401);

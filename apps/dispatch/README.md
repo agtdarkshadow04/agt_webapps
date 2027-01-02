@@ -168,7 +168,7 @@ for it: they move the live data. It needs Docker Compose 2.24 or newer.
 
 The setup password is used **only on first run**. Once the admin account exists it is ignored permanently and the setup endpoint is disabled, even if the variable is still set. While it is still set, the server logs a warning at every startup and the dashboard shows a reminder to remove it. If no admin exists and the variable is unset or empty, setup is refused with a message telling you to set it and restart.
 
-There is exactly one admin account. Its password is stored only as a salted one-way scrypt hash; the plaintext is never stored or logged. The admin can change it under **Account**.
+There is exactly one admin account. Its password is stored only as a salted one-way scrypt hash; the plaintext is never stored or logged. The admin can change it, and the username, under **Account**.
 
 ## Configuration reference
 
@@ -275,7 +275,7 @@ size, language and time zone), which the site and the dashboard share. The dashb
 - **Server log**: warnings, errors and other entries the server recorded by itself. A badge on the tab (red when there are errors) and a button in the header show new warnings and errors; opening the tab marks them as seen. See [Logs](#logs).
 - **Audit log**: what users did, read-only. See [Logs](#logs).
 - **Backup & restore**: see below.
-- **Account**: change the admin password (other sessions are signed out).
+- **Account**: change the admin's username or password, with the current password (other sessions are signed out).
 
 ## Members
 
@@ -305,9 +305,9 @@ While signed in, a member's name and role are in the header; the account button 
 (security level included), **Change password** (local members; their other sessions are signed out, this one stays),
 **Sign out**, and **Sign out on all devices**, which ends every session of theirs, this one included.
 
-In the **Members** tab you can search members, change a local member's display name, role, security level and whether
-they are active, set their password, sign them out on all devices, and delete them. Changing a role or a security
-level, deactivating a member and setting their password sign them out everywhere. Deleting a member signs them out and
+In the **Members** tab you can search members, change a local member's username, display name, role, security level and
+whether they are active, set their password, sign them out on all devices, and delete them. Changing a username, a role or
+a security level, deactivating a member and setting their password sign them out everywhere. Deleting a member signs them out and
 removes their account; their articles stay, with their name kept as text. An AGT member's name, role, security level
 and password come from AGT IAM: you can only activate, deactivate, sign out or delete them.
 

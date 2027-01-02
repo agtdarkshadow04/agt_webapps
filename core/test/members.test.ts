@@ -189,6 +189,7 @@ describe('member accounts of an app without security levels', () => {
     const same = { displayName: 'The ana', role: 'Writer', isActive: true };
     for (const [name, act, expected] of [
       ['a new name', () => send('PUT', url, admin, { ...same, displayName: 'Ana B.' }), 200],
+      ['the same username', () => send('PUT', url, admin, { ...same, username: ' ANA ' }), 200],
       ['another role', () => send('PUT', url, admin, { ...same, role: 'Reviewer' }), 401],
       ['a new password', () => send('POST', `${url}/password`, admin, { password: PASSWORD }), 401],
       ['the Admin', () => send('POST', `${url}/logout`, admin), 401],
@@ -200,6 +201,31 @@ describe('member accounts of an app without security levels', () => {
       assert.ok(response.statusCode < 300, `${name}: ${response.body}`);
       assert.equal(await status(cookie), expected, name);
     }
+  });
+
+  it('get a new username from the Admin, with everything else as it was (AUTH-4, LOG-14)', async () => {
+    const { send, admin, create, signIn, status } = await people();
+    const ana = await create('ana');
+    await create('bob');
+    const { cookie } = await signIn('ana');
+    const put = (username: string, more = {}) =>
+      send('PUT', `/api/admin/members/${ana.id}`, admin, { username, displayName: 'The ana', role: 'Writer', isActive: true, ...more });
+    for (const [username, code] of [['Bob', 'duplicate'], ['an', 'too_short'], ['ana b', 'invalid_format'], [' ', 'required']]) {
+      const refused = await put(username);
+      assert.deepEqual([refused.statusCode, refused.json().fields.map((field: { field: string; code: string }) => [field.field, field.code])],
+        [400, [['username', code]]], username);
+    }
+    assert.deepEqual((await put('bob', { displayName: 'The BOB' })).json().fields.map((field: { field: string }) => field.field), ['username', 'displayName']);
+    assert.equal(await status(cookie), 200, 'a refused change ends nothing');
+
+    const { member } = (await put(' Ana.B ')).json();
+    assert.deepEqual({ ...member, updatedAt: '' }, { ...ana, username: 'ana.b', updatedAt: '' });
+    assert.equal(await status(cookie), 401);
+    assert.deepEqual([(await signIn('ana')).status, (await signIn('ana.b')).body.id], [401, ana.id]);
+    const { items } = (await send('GET', '/api/admin/logs/audit?action=replaceMember&outcome=success', admin)).json();
+    assert.deepEqual(items.map((item: { details: object }) => item.details), [{ username: 'ana.b', changed: ['username'], previousUsername: 'ana' }]);
+    const successor = await send('POST', '/api/admin/members', admin, { username: 'ana', displayName: 'Another Ana', role: 'Writer', password: PASSWORD });
+    assert.equal(successor.statusCode, 201, 'the old name is free again');
   });
 
   it('change their own password, which ends their other sessions', async () => {
@@ -262,7 +288,7 @@ describe('another way to sign in', () => {
     const url = `/api/admin/members/${response.json().id}`;
     const same = { displayName: 'Badge 9', role: 'Writer', isActive: true };
     for (const [method, path, body] of [
-      ['PUT', url, { ...same, role: 'Reviewer' }], ['PUT', url, { ...same, displayName: 'Nine' }], ['POST', `${url}/password`, { password: PASSWORD }],
+      ['PUT', url, { ...same, role: 'Reviewer' }], ['PUT', url, { ...same, displayName: 'Nine' }], ['PUT', url, { ...same, username: 'nine' }], ['POST', `${url}/password`, { password: PASSWORD }],
     ] as const) assert.equal((await send(method, path, admin, body)).json().error, 'managed_by_badge');
     const own = await send('POST', '/api/member/password', cookieOf(response), { currentPassword: PASSWORD, password: PASSWORD });
     assert.equal(own.json().error, 'managed_by_badge');

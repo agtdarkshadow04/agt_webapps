@@ -271,8 +271,9 @@ export class MemberAuthService<Context extends CoreContext = CoreContext> {
 
 /** The routes' schemas have checked the role and the level. */
 export interface MemberInput { username: string; displayName: string; role: MemberRole; securityLevel?: number; password: string }
-export interface MemberChange { displayName: string; role: MemberRole; securityLevel?: number; isActive: boolean }
+export interface MemberChange { username?: string; displayName: string; role: MemberRole; securityLevel?: number; isActive: boolean }
 
+const usernameTaken = () => coreFieldError('username', 'duplicate', 'The username');
 const nameTaken = () => coreFieldError('displayName', 'duplicate', 'The display name');
 
 /** The Admin's Members tab (MEM-7). There is no self-registration. */
@@ -309,7 +310,7 @@ export class AdminMemberService<Context extends CoreContext = CoreContext> {
     const username = normalizeMemberUsername(input.username);
     const problems = errorsOf(memberUsernameError(input.username), displayNameError(input.displayName), newPasswordError(input.password));
     if (problems.every((problem) => problem.field !== 'username') && repo.memberUsernameTaken(this.context.db, username)) {
-      problems.push(coreFieldError('username', 'duplicate', 'The username'));
+      problems.push(usernameTaken());
     }
     if (problems.every((problem) => problem.field !== 'displayName') && repo.memberNameTaken(this.context.db, input.displayName)) {
       problems.push(nameTaken());
@@ -323,32 +324,39 @@ export class AdminMemberService<Context extends CoreContext = CoreContext> {
   }
 
   /**
-   * Replaces the display name, role, security level and active flag. A role or level change or a deactivation ends
-   * the member's sessions in the same transaction (AUTH-4, MEM-7). Of a member another service manages, only the
-   * active flag may change (IAM-8).
+   * Replaces the username, display name, role, security level and active flag. A new username, role or level or a
+   * deactivation ends the member's sessions in the same transaction (AUTH-4, MEM-7). Of a member another service
+   * manages, only the active flag may change (IAM-8). `previous` is the member as they were.
    */
-  replace(id: string, input: MemberChange): { member: AdminMember; changed: string[] } {
+  replace(id: string, input: MemberChange): { member: AdminMember; previous: AdminMember; changed: string[] } {
     const current = this.get(id);
     const local = current.authSource === LOCAL;
-    const next: repo.MemberUpdate = {
+    const username = input.username === undefined ? current.username : local ? normalizeMemberUsername(input.username) : input.username;
+    const next = {
+      username,
       displayName: local ? input.displayName.trim() : input.displayName, role: input.role,
       securityLevel: (input.securityLevel ?? current.securityLevel) as SecurityLevel, isActive: input.isActive,
     };
-    const changed = (['displayName', 'role', 'securityLevel', 'isActive'] as const).filter((key) => current[key] !== next[key]);
+    const changed = (['username', 'displayName', 'role', 'securityLevel', 'isActive'] as const).filter((key) => current[key] !== next[key]);
     if (changed.some((key) => key !== 'isActive')) requireLocal(this.app, current);
     if (local) {
-      const problems = errorsOf(displayNameError(input.displayName));
-      if (problems.length === 0 && changed.includes('displayName') && repo.memberNameTaken(this.context.db, next.displayName, current.id)) {
+      const problems = errorsOf(changed.includes('username') ? memberUsernameError(username) : null, displayNameError(input.displayName));
+      if (problems.every((problem) => problem.field !== 'username') && changed.includes('username') && repo.memberUsernameTaken(this.context.db, username, current.id)) {
+        problems.push(usernameTaken());
+      }
+      if (problems.every((problem) => problem.field !== 'displayName') && changed.includes('displayName') && repo.memberNameTaken(this.context.db, next.displayName, current.id)) {
         problems.push(nameTaken());
       }
       if (problems.length > 0) validation(problems);
     }
     const member = this.context.db.transaction(() => {
+      if (changed.includes('username')) repo.updateMemberUsername(this.context.db, current.id, username);
       const updated = repo.updateMember(this.context.db, current.id, next);
-      if (changed.includes('role') || changed.includes('securityLevel') || !next.isActive) repo.deleteMemberSessions(this.context.db, current.id);
+      const ends = (['username', 'role', 'securityLevel'] as const).some((key) => changed.includes(key)) || !next.isActive;
+      if (ends) repo.deleteMemberSessions(this.context.db, current.id);
       return updated;
     })();
-    return { member, changed };
+    return { member, previous: current, changed };
   }
 
   /** Sets a local member's password and ends their sessions (AUTH-4). */

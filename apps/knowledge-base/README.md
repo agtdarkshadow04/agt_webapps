@@ -61,7 +61,7 @@ site. They read and write articles up to their own security level (0–5), whate
 What an Editor writes is kept as a private draft until **Save**, and **My drafts** in the header lists them. Nobody else sees a
 draft, and deleting a member deletes theirs.
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member. Its **Data** tab counts
+The Admin creates local members in the dashboard's **Members** tab, and can change their usernames there. The Admin account is not a member. Its **Data** tab counts
 the articles and lists them all, at every level, without their text.
 
 ### AGT sign-in

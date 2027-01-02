@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 [guide](../../docs/guide.md#12-versions-and-releases). Codes such as VER-3 are rules of the
 [specification](https://github.com/agtdarkshadow04/agt_webapp_specification/blob/v8.1.0/agt-webapp-spec.md) that the guide replaces.
 
+## [2.0.0-beta.6] - Unreleased
+
+### Added
+
+- **The Admin can change usernames.** In the **Members** tab, a local member gets a new username and keeps their account and everything
+  in it. They are signed out everywhere and sign in with the new name. AGT accounts keep the name that AGT IAM gives them.
+- In the **Account** tab, the Admin can change their own username with the current password.
+
 ## [2.0.0-beta.5] - 2027-01-01
 
 ### Added

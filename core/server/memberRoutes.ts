@@ -98,17 +98,18 @@ export function memberRoutes<Context extends CoreContext>(app: MembersApp<Contex
     route({
       method: 'PUT', url: '/api/admin/members/:id', auth: 'admin', writesData: true,
       operationId: 'replaceMember', tag: 'members',
-      summary: 'Replaces what the Admin sets about a member: their display name, role and whether they are active.',
-      description: 'A change of what the member may do, or a deactivation, signs them out everywhere (AUTH-4, MEM-7). Of a member who '
+      summary: 'Replaces what the Admin sets about a member: their username, display name, role and whether they are active.',
+      description: 'A new username, a change of what the member may do, or a deactivation signs them out everywhere (AUTH-4, MEM-7). Of a member who '
         + 'signs in with another account only `isActive` may change (`409` otherwise).',
       schema: { params: MemberIdParams, body: Replace, response: { 200: result(Admin) } },
       handler: async (request) => {
-        const { member, changed } = accounts.replace(request.params.id, request.body);
-        // LOG-14: the changed field names, the new role and level, never the display name.
+        const { member, previous, changed } = accounts.replace(request.params.id, request.body);
+        // LOG-14: the changed field names, the old and new username, the new role and level, never the display name.
         setAudit(request, {
           targetType: 'member', targetId: member.id,
           details: {
             username: member.username, changed,
+            ...(changed.includes('username') ? { previousUsername: previous.username } : {}),
             ...(changed.includes('role') ? { role: member.role } : {}),
             ...(changed.includes('securityLevel') ? levelOf(member.securityLevel) : {}),
           },

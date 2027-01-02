@@ -127,7 +127,7 @@ sees it, not even the Admin, until **Save** or **Submit the revision**. **My dra
 and **Discard the draft** throws one away. If somebody else changed the log meanwhile, the page shows what differs before one version
 replaces the other. Deleting a member deletes their private drafts.
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member. In the dashboard's
+The Admin creates local members in the dashboard's **Members** tab, and can change their usernames there. The Admin account is not a member. In the dashboard's
 **Operations logs** tab, the Admin reads every log that is no draft, and can publish it, ask for changes, reject, unpublish or
 delete it, but never edits one. The tab also shows the first rows of the published CSV.
 

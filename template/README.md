@@ -65,7 +65,7 @@ Everyone reads notes. Members with an account sign in on the public site:
 | Reader | Read |
 | Editor | Also write, change and delete notes, and upload images |
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
+The Admin creates local members in the dashboard's **Members** tab, and can change their usernames there. The Admin account is not a member.
 
 ### AGT sign-in
 

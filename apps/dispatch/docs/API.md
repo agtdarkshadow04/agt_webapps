@@ -63,12 +63,13 @@ submit a release date before today (UTC). The Admin moderates but never edits co
 | `GET /api/setup/status` | Whether the Admin exists and the setup password is configured |
 | `POST /api/setup` | First-run setup: creates the Admin with the setup password (AUTH-5, AUTH-6) |
 | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session` | The Admin's session (AUTH-3, AUTH-8) |
+| `POST /api/admin/username` | The Admin's new username, with `currentPassword`; other sessions end (AUTH-4) |
 | `POST /api/admin/password` | The Admin's password change; other sessions end (AUTH-4) |
 | `POST /api/member/login`, `POST /api/member/iam/login` | A member signs in with a local or an AGT account, optionally `rememberMe` (MEM-6, IAM-6, MEM-11) |
 | `POST /api/member/logout`, `GET /api/member/session` | Ends the session, or with `{ "allDevices": true }` every session of the member (MEM-11); the signed-in member |
 | `POST /api/member/password` | A local member's own password change; their other sessions end (MEM-6). `409 managed_by_iam` for AGT members |
 | `GET /api/admin/members`, `POST /api/admin/members` | The Members tab: list (`limit`, `cursor`, `q`) and create a local member (MEM-7) |
-| `PUT /api/admin/members/{id}`, `DELETE /api/admin/members/{id}` | Change a member's display name, role, security level and activation, or delete them (MEM-7, IAM-8) |
+| `PUT /api/admin/members/{id}`, `DELETE /api/admin/members/{id}` | Change a member's username (optional; local members only), display name, role, security level and activation, or delete them (MEM-7, IAM-8) |
 | `POST /api/admin/members/{id}/password`, `POST /api/admin/members/{id}/logout` | Set a local member's password; sign a member out on every device (MEM-7, MEM-11) |
 | `GET /api/admin/iam` | AGT sign-in's status: `{ enabled, available, missing }` (IAM-1) |
 | `GET /api/admin/discord` | Discord's status (DSC-5): per webhook (`announce`, `staff`) `{ name, enabled, available, missing, counts: { pending, sent, failed } }`, and the latest messages given up (`failed`: webhook, event, `subjectId` and `subjectTitle` of the article, attempts, reason code; `restored` after a restore, `unavailable` once the webhook was turned off), never the webhook URLs or message text |

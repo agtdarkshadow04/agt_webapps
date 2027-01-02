@@ -1,6 +1,6 @@
 /**
  * The Admin's account over the API: first-run setup (AUTH-5, AUTH-6), signing in and out (AUTH-3), the session and
- * the password change (AUTH-4).
+ * changing the username or the password (AUTH-4).
  */
 import { randomBytes } from 'node:crypto';
 import { Type } from '@sinclair/typebox';
@@ -14,7 +14,7 @@ import type { FieldError } from './http';
 import { ADMIN_LOGIN_ROUTE, route } from './route';
 import type { RouteDefinition } from './route';
 import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH, MIN_PASSWORD_LENGTH, checkAdminPassword, hashPassword, secretsEqual } from './passwords';
-import { createAdmin, deleteAllSessions, getAdmin, updateAdminPassword } from './repository/admin';
+import { createAdmin, deleteAllSessions, getAdmin, updateAdminPassword, updateAdminUsername } from './repository/admin';
 import { CSRF_HEADER, endSession, startSession } from './session';
 
 const SetupStatusSchema = Type.Object({ adminExists: Type.Boolean(), setupPasswordConfigured: Type.Boolean() });
@@ -25,6 +25,7 @@ const SessionSchema = Type.Object({
   csrfHeader: Type.String(),
   version: Type.String({ description: 'The app version (SemVer), as in `package.json`.' }),
 });
+const usernameRequired = () => coreFieldError('username', 'required', 'The admin username');
 const OkSchema = Type.Object({ ok: Type.Literal(true) });
 
 export function adminAuthRoutes(context: CoreContext): RouteDefinition[] {
@@ -39,6 +40,15 @@ export function adminAuthRoutes(context: CoreContext): RouteDefinition[] {
   };
   // Checked when there is no admin, so timing does not tell (AUTH-3).
   const dummyHash = hashPassword(randomBytes(16).toString('hex'));
+
+  /** The signed-in Admin, once their current password is right. */
+  const confirmedAdmin = async (request: FastifyRequest, currentPassword: string) => {
+    const admin = getAdmin(context.db);
+    if (!admin || !(await checkAdminPassword(request.log, currentPassword, admin.password_hash))) {
+      throw new HttpError(401, 'invalid_credentials', 'The current password is incorrect.');
+    }
+    return admin;
+  };
 
   return [
     route({
@@ -79,7 +89,7 @@ export function adminAuthRoutes(context: CoreContext): RouteDefinition[] {
         const username = request.body.username.trim();
         const { password } = request.body;
         const fields: FieldError[] = [];
-        if (!username) fields.push(coreFieldError('username', 'required', 'The admin username'));
+        if (!username) fields.push(usernameRequired());
         if (password.length < MIN_PASSWORD_LENGTH) {
           fields.push(coreFieldError('password', 'too_short', 'The admin password', { min: MIN_PASSWORD_LENGTH }));
         }
@@ -152,6 +162,32 @@ export function adminAuthRoutes(context: CoreContext): RouteDefinition[] {
     }),
 
     route({
+      method: 'POST', url: '/api/admin/username', auth: 'admin', writesData: true, rateLimit: 'login',
+      operationId: 'changeUsername', tag: 'admin',
+      summary: 'Changes the admin username and ends all other sessions.',
+      schema: {
+        body: Type.Object({
+          currentPassword: Type.String({ maxLength: MAX_PASSWORD_LENGTH }),
+          username: Type.String({ maxLength: MAX_USERNAME_LENGTH }),
+        }, { additionalProperties: false }),
+        response: { 200: UsernameSchema },
+      },
+      handler: async (request, reply) => {
+        const admin = await confirmedAdmin(request, request.body.currentPassword);
+        const username = request.body.username.trim();
+        if (!username) {
+          const error = usernameRequired();
+          throw new HttpError(400, 'validation_failed', error.message, [error]);
+        }
+        updateAdminUsername(context.db, username);
+        deleteAllSessions(context.db);
+        setAudit(request, { targetType: 'admin', details: { username, previousUsername: admin.username } });
+        startSession(context, request, reply);
+        return { username };
+      },
+    }),
+
+    route({
       method: 'POST', url: '/api/admin/password', auth: 'admin', writesData: true, rateLimit: 'login',
       operationId: 'changePassword', tag: 'admin',
       summary: 'Changes the admin password and ends all other sessions.',
@@ -163,10 +199,7 @@ export function adminAuthRoutes(context: CoreContext): RouteDefinition[] {
         response: { 200: OkSchema },
       },
       handler: async (request, reply) => {
-        const admin = getAdmin(context.db);
-        if (!admin || !(await checkAdminPassword(request.log, request.body.currentPassword, admin.password_hash))) {
-          throw new HttpError(401, 'invalid_credentials', 'The current password is incorrect.');
-        }
+        await confirmedAdmin(request, request.body.currentPassword);
         if (request.body.newPassword.length < MIN_PASSWORD_LENGTH) {
           const error = coreFieldError('newPassword', 'too_short', 'The new password', { min: MIN_PASSWORD_LENGTH });
           throw new HttpError(400, 'validation_failed', error.message, [error]);
