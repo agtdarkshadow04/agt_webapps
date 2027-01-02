@@ -116,9 +116,10 @@ jobs:
           FOLDER: ${{ matrix.app.folder }}
         run: |
           name="${FOLDER##*/}"
-          git fetch -q --depth 1 origin "refs/tags/$name-v*:refs/tags/$name-v*"
-          tag="$(git -c versionsort.suffix=- tag --list "$name-v*" --sort=-v:refname | head -1)"
-          test -n "$tag" || { echo 'No release yet.'; exit 0; }
+          tags="$(git -c versionsort.suffix=- ls-remote --tags --refs --sort=-v:refname origin "$name-v*")"
+          test -n "$tags" || { echo 'No release yet.'; exit 0; }
+          tag="$(head -1 <<< "$tags" | sed 's#.*refs/tags/##')"
+          git fetch -q --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
           last="$RUNNER_TEMP/last"
           git worktree add -q --detach "$last" "$tag"
           for app in "$last/$FOLDER" "$PWD/$FOLDER"; do
