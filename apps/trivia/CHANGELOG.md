@@ -5,6 +5,14 @@ All notable changes to AGT Galactic Trivia are documented in this file. The form
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Versions before 3.0.0 are in
 [the former repository](https://github.com/agtdarkshadow04/agt_trivia/blob/main/CHANGELOG.md).
 
+## [3.0.0-beta.3] - Unreleased
+
+### Added
+
+- **The Admin can change usernames.** In the **Members** tab, a local member gets a new username and keeps their account and everything
+  in it. They are signed out everywhere and sign in with the new name. AGT accounts keep the name that AGT IAM gives them.
+- In the **Account** tab, the Admin can change their own username with the current password.
+
 ## [3.0.0-beta.2] - 2027-01-01
 
 ### Added

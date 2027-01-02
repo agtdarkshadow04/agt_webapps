@@ -43,8 +43,9 @@ export function getMember(db: Db, id: string): AdminMember | null {
 
 export const memberCount = (db: Db): number => (db.prepare('SELECT count(*) AS n FROM members').get() as { n: number }).n;
 
-export function memberUsernameTaken(db: Db, username: string): boolean {
-  return db.prepare('SELECT 1 FROM members WHERE username = ?').get(username) !== undefined;
+/** Whether another member (any but `exceptId`) has this username. */
+export function memberUsernameTaken(db: Db, username: string, exceptId?: string): boolean {
+  return db.prepare('SELECT 1 FROM members WHERE username = ? AND id <> ?').get(username, exceptId ?? '') !== undefined;
 }
 
 /** Whether another member (any but `exceptId`) has this display name, ignoring case. */
@@ -107,6 +108,12 @@ export function updateMember(db: Db, id: string, input: MemberUpdate): AdminMemb
   db.prepare('UPDATE members SET display_name = ?, name_key = ?, role = ?, security_level = ?, is_active = ?, updated_at = ? WHERE id = ?')
     .run(input.displayName, nameKey(input.displayName), input.role, input.securityLevel, input.isActive ? 1 : 0, now(), id);
   return getMember(db, id)!;
+}
+
+/** A new username for a local member; the callers have checked it. */
+export function updateMemberUsername(db: Db, id: string, username: string): void {
+  assertDataWrite('updateMemberUsername()');
+  db.prepare('UPDATE members SET username = ?, updated_at = ? WHERE id = ?').run(username, now(), id);
 }
 
 export function updateMemberPassword(db: Db, id: string, passwordHash: string): void {

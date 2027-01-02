@@ -26,6 +26,11 @@ export function updateAdminPassword(db: Db, passwordHash: string): void {
   db.prepare('UPDATE admin SET password_hash = ?, updated_at = ? WHERE id = 1').run(passwordHash, now());
 }
 
+export function updateAdminUsername(db: Db, username: string): void {
+  assertDataWrite('updateAdminUsername()');
+  db.prepare('UPDATE admin SET username = ?, updated_at = ? WHERE id = 1').run(username, now());
+}
+
 export function createSession(db: Db, tokenHash: string, ttlHours: number): string {
   const created = new Date();
   const expires = new Date(created.getTime() + ttlHours * 3600_000).toISOString();

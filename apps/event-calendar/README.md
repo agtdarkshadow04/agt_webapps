@@ -134,7 +134,7 @@ Everyone reads the published events. Members with an account sign in on the publ
 | Editor | Submit events without a captcha, with images in the description, and change them while they wait |
 | Moderator | Also edit, publish, reject and unpublish everyone's events |
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
+The Admin creates local members in the dashboard's **Members** tab, and can change their usernames there. The Admin account is not a member.
 
 ### AGT sign-in
 

@@ -151,7 +151,9 @@ export function AdminApp<T extends CoreAdminTranslations, P extends CoreTranslat
     { id: 'serverLog', label: t.tabServerLog, panel: <ServerLogPanel onCleared={() => void refreshLogSummary(true)} /> },
     { id: 'auditLog', label: t.tabAuditLog, panel: <AuditLogPanel /> },
     { id: 'backup', label: t.tabBackup, panel: <BackupPanel onSessionEnded={endSession} /> },
-    { id: 'account', label: t.tabAccount, panel: <AccountPanel /> },
+    { id: 'account', label: t.tabAccount, panel: phase.kind === 'dashboard' && (
+      <AccountPanel username={phase.username} onUsername={(username) => setPhase({ ...phase, username })} />
+    ) },
   ];
   const current = tabs.find((tab) => tab.id === shown) ?? tabs[0];
   const unseen = logSummary.unseenWarnings + logSummary.unseenErrors;

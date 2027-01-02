@@ -193,7 +193,7 @@ Everyone plays. Members with an account sign in on the public site:
 | Editor | Also write questions |
 | Moderator | Also review the questions of others, and manage the categories |
 
-The Admin creates local members in the dashboard's **Members** tab. The Admin account is not a member.
+The Admin creates local members in the dashboard's **Members** tab, and can change their usernames there. The Admin account is not a member.
 
 ### AGT sign-in
 

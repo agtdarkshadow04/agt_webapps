@@ -63,6 +63,9 @@ export function memberSchemas<Context extends CoreContext>({ roles, securityLeve
     Admin,
     Page: Type.Object({ items: Type.Array(Admin), nextCursor: Nullable(Type.String()) }),
     Create: Type.Object({ username: Type.String({ maxLength: 256 }), displayName: DisplayName, role, ...optionalLevel, password: Password }, closed),
-    Replace: Type.Object({ displayName: Type.String({ maxLength: 256 }), role, ...level, isActive: Type.Boolean() }, closed),
+    Replace: Type.Object({
+      username: Type.Optional(Type.String({ maxLength: 256, description: 'A local member\'s new username. Without it, the username stays.' })),
+      displayName: Type.String({ maxLength: 256 }), role, ...level, isActive: Type.Boolean(),
+    }, closed),
   };
 }

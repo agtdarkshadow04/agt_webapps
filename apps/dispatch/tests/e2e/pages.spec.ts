@@ -241,11 +241,12 @@ test.describe('admin dashboard', () => {
     test('keeps the error of the short password form in the form', async ({ page }) => {
       await page.goto('/admin');
       await page.getByRole('tab', { name: 'Account' }).click();
-      await page.getByLabel('Current password').fill('not the password');
-      await page.getByLabel('New password', { exact: true }).fill('a new password 123');
-      await page.getByLabel('Confirm password').fill('a different password');
-      await page.getByRole('button', { name: 'Change password' }).click();
-      await expect(page.getByRole('tabpanel').getByRole('alert')).toBeVisible();
+      const form = page.getByRole('region', { name: 'Change password' });
+      await form.getByLabel('Current password').fill('not the password');
+      await form.getByLabel('New password', { exact: true }).fill('a new password 123');
+      await form.getByLabel('Confirm password').fill('a different password');
+      await form.getByRole('button', { name: 'Change password' }).click();
+      await expect(form.getByRole('alert')).toBeVisible();
     });
 
     test('the site title and the support link follow the dashboard settings', async ({ page }) => {
