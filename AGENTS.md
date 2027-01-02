@@ -10,8 +10,8 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
 | `libraries/` | Features that some apps use: [`agt-sign-in`](libraries/agt-sign-in/README.md), [`discord`](libraries/discord/README.md) and [`markdown-editor`](libraries/markdown-editor/README.md). Like the core, only source that each app compiles |
 | `apps/` | One folder per app, with only what makes it unique |
 | [`template/`](template/README.md) | AGT Template: a small working app, from which every new app starts, and the core's test app. A change to what an app has to do changes it too |
-| `scripts/` | `new-app.mjs` starts a new app |
-| `.github/` | CI for every app, and the release checklist |
+| `scripts/` | `new-app.mjs` starts a new app, and `release.mjs` finds what the Release workflow publishes |
+| `.github/` | CI for every app, the Release workflow, and the release checklist |
 
 ## Rules
 
@@ -33,5 +33,5 @@ One repository (npm workspaces) for every AGT web app and the code they share. T
 - There is one `package-lock.json`, in the root. `allowScripts` in the root `package.json` lists the approved install
   scripts.
 - Only apps are released, with SemVer and tags like `dispatch-v2.0.0`. Major: someone has to do something by hand.
-  Minor: something new that needs no action. Patch: a fix. Tag only when the maintainer asks.
+  Minor: something new that needs no action. Patch: a fix. Only the maintainer starts the Release workflow, which creates the tags.
 - Never commit `.env` files, secrets or production data.

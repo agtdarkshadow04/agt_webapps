@@ -72,7 +72,7 @@ uploads, drafts (`drafts.ts`), Markdown, an article as a file (`markdownFile.ts`
 `build/bundle.mjs` bundles an app's server and runs its tests.
 
 `testing/` is what the apps' tests share: a test server with helpers (`server.ts`), the checks that every app has to pass
-(`checks.ts`, `translations.ts`), and the setup and helpers of the browser tests (`browser.ts`, `playwright.ts`).
+(`checks.ts`, `translations.ts`), and the setup and helpers of the browser tests (`browser.ts`, `playwright.ts`). `upgrade.mjs` tests the update from an app's last release in CI, with the data of the app's `tests/upgrade.mjs`.
 
 `core/test/` tests the core, and checks what holds for the whole suite: `boundaries.test.ts` who may use whom,
 `look.test.ts` the shared look, and `apps.test.ts` the code of every app.
